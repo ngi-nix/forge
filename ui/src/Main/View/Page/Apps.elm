@@ -283,6 +283,7 @@ viewSortDropdown model pageApps =
                                 [ Update_SetPreferences
                                     { preferences_theme = model.model_preferences.preferences_theme
                                     , preferences_sort = PreferencesSort_Random
+                                    , preferences_imageVariant = model.model_preferences.preferences_imageVariant
                                     }
                                 , Update_ToggleAppsSortDropdown
                                 , Update_RouteWithoutHistory (Route_Apps pageApps.pageApps_route)
@@ -300,6 +301,7 @@ viewSortDropdown model pageApps =
                                 [ Update_SetPreferences
                                     { preferences_theme = model.model_preferences.preferences_theme
                                     , preferences_sort = PreferencesSort_Alphabetical
+                                    , preferences_imageVariant = model.model_preferences.preferences_imageVariant
                                     }
                                 , Update_ToggleAppsSortDropdown
                                 , Update_RouteWithoutHistory (Route_Apps pageApps.pageApps_route)

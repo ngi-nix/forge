@@ -112,6 +112,19 @@ in
       '';
     };
 
+    # Outside of `result`, to be in the forge config of the UI.
+    imageVariants = lib.mkOption {
+      internal = true;
+      readOnly = true;
+      type = with lib.types; listOf str;
+      default = lib.attrNames config.result.images;
+      defaultText = lib.literalMD "image variants of `system.build.images`";
+      description = ''
+        Image variants supported by `nixos-rebuild build-image`.
+        The images are available as `apps.<name>.images.<variant>`.
+      '';
+    };
+
     result = {
       build = lib.mkOption {
         internal = true;
@@ -141,6 +154,20 @@ in
         description = "NixOS evaluation of the virtual machine.";
       };
 
+      images = lib.mkOption {
+        internal = true;
+        readOnly = true;
+        type = with lib.types; lazyAttrsOf package;
+        description = "NixOS disk images of the app, as built by `nixos-rebuild build-image` (`images` output).";
+      };
+
+      imageEval = lib.mkOption {
+        internal = true;
+        readOnly = true;
+        type = lib.types.raw;
+        description = "NixOS evaluation of the disk images, without the virtual machine modules.";
+      };
+
       # HACK:
       # Prevent toJSON from attempting to convert the results, which contain
       # a whole NixOS evaluation (`eval`).
@@ -156,7 +183,10 @@ in
   config.result = {
     build = config.result.eval.config.system.build.vm;
 
+    images = config.result.imageEval.config.system.build.images;
+
     modules = {
+      base = import ./nixos/modules/base.nix args;
       general = import ./nixos/modules/general.nix args;
       trial = import ./nixos/modules/trial.nix args;
       firewall = import ./nixos/modules/firewall.nix args;
@@ -198,6 +228,21 @@ in
     eval = forge-inputs.nixpkgs.lib.nixosSystem {
       inherit system;
       modules = lib.attrValues config.result.modules;
+    };
+
+    # Do not use the modules of the virtual machine (for example the default
+    # credentials of `general.nix` and the default secrets of `trial.nix`),
+    # because the images can go on public networks.
+    imageEval = forge-inputs.nixpkgs.lib.nixosSystem {
+      inherit system;
+      modules = [
+        config.result.modules.base
+        config.result.nixosModule
+        (lib.optionalAttrs app.services.reverseProxy.enable {
+          # The images have no domain. Use a self-signed certificate.
+          forge.apps.${app.name}.reverseProxy.orderCertificate = false;
+        })
+      ];
     };
   };
 }

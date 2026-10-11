@@ -1,9 +1,9 @@
 module Main.View.Page.App.Run exposing (..)
 
 import Dict
-import Html exposing (Html, a, br, button, code, details, div, h5, hr, li, p, small, span, summary, text, ul)
-import Html.Attributes exposing (attribute, class, href, id, style, tabindex, target, title)
-import Html.Events exposing (stopPropagationOn)
+import Html exposing (Html, a, br, button, code, details, div, h5, hr, label, li, option, p, select, small, span, summary, text, ul)
+import Html.Attributes exposing (attribute, class, for, href, id, selected, style, tabindex, target, title, value)
+import Html.Events exposing (onInput, stopPropagationOn)
 import Json.Decode as Decode
 import Main.Config exposing (..)
 import Main.Config.App exposing (..)
@@ -347,6 +347,69 @@ viewPageAppRunNixOS model pageApp =
                 ]
         , viewPageAppRunParameters model pageApp "run" "vm"
         , viewPageAppRunSecrets pageApp
+        , hr [] []
+        , viewPageAppRunNixOSBuildImage model pageApp
+        ]
+
+
+viewPageAppRunNixOSBuildImage : Model -> PageApp -> Html Update
+viewPageAppRunNixOSBuildImage model pageApp =
+    let
+        preferences =
+            model.model_preferences
+
+        imageVariants =
+            pageApp.pageApp_app.app_services.appServices_runtimes.appServicesRuntimes_nixos.imageVariants
+
+        -- Use the last selected variant if this application supports it.
+        imageVariant =
+            if List.member preferences.preferences_imageVariant imageVariants then
+                preferences.preferences_imageVariant
+
+            else
+                List.head imageVariants |> Maybe.withDefault preferences.preferences_imageVariant
+
+        imageOutput =
+            String.concat
+                [ pageApp.pageApp_app.app_outputName
+                , ".images."
+                , imageVariant
+                ]
+    in
+    details [ attribute "data-testid" "run-nixos-build-image" ]
+        [ summary [] [ text "Build disk images for deployment" ]
+        , br [] []
+        , div [ class "d-flex align-items-center gap-2 mb-2" ]
+            [ label [ for "run-nixos-image-variant", class "text-nowrap" ] [ text "Image variant" ]
+            , select
+                [ id "run-nixos-image-variant"
+                , class "form-select form-select-sm w-auto"
+                , attribute "data-testid" "run-nixos-image-variant"
+                , onInput (\variant -> Update_SetPreferences { preferences | preferences_imageVariant = variant })
+                ]
+                (imageVariants
+                    |> List.map
+                        (\variant ->
+                            option [ value variant, selected (variant == imageVariant) ] [ text variant ]
+                        )
+                )
+            ]
+        , bashCodeBlock <|
+            String.concat
+                [ "nix build "
+                , showForgeInputFlakes model
+                , "#"
+                , imageOutput
+                ]
+        , p [ class "mt-2 mb-0" ]
+            [ small []
+                [ text "The image is in the "
+                , code [] [ text "./result" ]
+                , text " directory. Unlike the VM, images have no root password. Cloud image variants get SSH keys from the provider. "
+                , a [ href "https://nixos.org/manual/nixos/stable/#sec-image-nixos-rebuild-build-image", target "_blank" ]
+                    [ text "Learn more about image variants." ]
+                ]
+            ]
         ]
 
 

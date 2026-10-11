@@ -1,6 +1,5 @@
 {
   app,
-  forgeConfig,
 
   lib,
   ...
@@ -15,7 +14,6 @@
   };
 
   networking = {
-    hostName = app.name;
     useDHCP = lib.mkForce true;
     firewall.enable = lib.mkForce false;
   };
@@ -24,6 +22,4 @@
   forge.apps.${app.name} = lib.optionalAttrs app.services.reverseProxy.enable {
     reverseProxy.publicPort = app.services.reverseProxy.endpoint.forwardedPort;
   };
-
-  system.stateVersion = forgeConfig.forge.nixosStateVersion;
 }
