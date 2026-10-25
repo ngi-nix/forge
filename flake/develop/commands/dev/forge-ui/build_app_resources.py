@@ -104,6 +104,21 @@ def populate_resources_dir():
                 )
                 os.chmod(dest_screenshots, 0o755)
 
+            # Copy the WASI program of the browser runtime if it is built.
+            browser = app.get("programs", {}).get("runtimes", {}).get("browser", {})
+            wasm_package = browser.get("wasmPackage")
+            if browser.get("enable") and wasm_package:
+                wasm_name = f"{browser['wasmProgram']}.wasm"
+                wasm_file = Path(wasm_package) / "bin" / wasm_name
+                if wasm_file.is_file():
+                    dest_wasm = app_dir / wasm_name
+                    _ = shutil.copyfile(wasm_file, dest_wasm)
+                else:
+                    print(
+                        f"[build-app-resources] {wasm_file} not found, "
+                        + f"run `nix build .#apps.{app_name}.browser` to build it"
+                    )
+
             app_count += 1
 
         print(
