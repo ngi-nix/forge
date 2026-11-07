@@ -25,6 +25,7 @@
             inherit pkgs;
           })
           ./environment.nix
+          ./config-files.nix
           ./references.nix
           {
             options = {
