@@ -174,7 +174,10 @@ in
           "--server-port"
           (toString app.parameters.port)
         ];
-        # https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/ENV.md
+        process.references = {
+          commandLine = "https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/CLI.md";
+          environment = "https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/ENV.md";
+        };
         process.environment = {
           CDXGEN_DEBUG_MODE = {
             description = "Verbosity of the service logs.";

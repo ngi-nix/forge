@@ -25,6 +25,7 @@
             inherit pkgs;
           })
           ./environment.nix
+          ./references.nix
           {
             options = {
               command = lib.mkOption {
