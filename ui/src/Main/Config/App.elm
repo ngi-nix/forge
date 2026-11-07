@@ -254,12 +254,13 @@ type alias EnvironmentVariable =
     { environmentVariable_description : String
     , environmentVariable_default : Maybe String
     , environmentVariable_enum : Maybe (List String)
+    , environmentVariable_flag : Maybe String
     }
 
 
 decodeEnvironmentVariable : Decoder EnvironmentVariable
 decodeEnvironmentVariable =
-    Decode.map3 EnvironmentVariable
+    Decode.map4 EnvironmentVariable
         (Decode.field "description" Decode.string)
         (Decode.field "default"
             (Decode.nullable
@@ -280,6 +281,7 @@ decodeEnvironmentVariable =
             )
         )
         (Decode.field "enum" (Decode.nullable (Decode.list Decode.string)))
+        (Decode.field "flag" (Decode.nullable Decode.string))
 
 
 type alias AppReferences =

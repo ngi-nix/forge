@@ -333,18 +333,32 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
 
         volumeOptions =
             List.map (\path -> "-v " ++ shellQuote ("./" ++ path ++ ":/config/" ++ path ++ ":ro,z")) configFiles
+
+        flagArguments =
+            List.filterMap
+                (\( _, variable ) ->
+                    Maybe.map
+                        (\flag -> flag ++ "=" ++ shellQuote (Maybe.withDefault "value" variable.environmentVariable_default))
+                        variable.environmentVariable_flag
+                )
+                variables
     in
     [ h6 [] [ text name ]
+    , p [ class "mb-1" ]
+        [ text "Show the configuration of the image:" ]
+    , bashCodeBlock (String.join " " [ "podman run --rm", image, "--forge-help" ])
     , if List.isEmpty variables then
         text ""
 
       else
         div []
-            [ p [ class "mb-1" ] [ text "Set these environment variables:" ]
+            [ p [ class "mb-1" ]
+                [ text "Set these environment variables, or give their flags after the image name. A flag replaces the value of its variable." ]
             , table [ class "table table-sm" ]
                 [ thead []
                     [ tr []
                         [ th [] [ text "Variable" ]
+                        , th [] [ text "Flag" ]
                         , th [] [ text "Default" ]
                         , th [] [ text "Description" ]
                         ]
@@ -353,12 +367,17 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
                 ]
             , bashCodeBlock (String.join " " ([ "podman run" ] ++ environmentOptions ++ [ image ]))
             ]
+    , if List.isEmpty flagArguments then
+        text ""
+
+      else
+        bashCodeBlock (String.join " " ([ "podman run", image ] ++ flagArguments))
     , if List.isEmpty configFiles then
         text ""
 
       else
         div []
-            [ p [ class "mb-1" ] [ text "Replace a configuration file with a mount at /config. Add arguments for the service after the image name:" ]
+            [ p [ class "mb-1" ] [ text "Replace a configuration file with a mount at /config:" ]
             , ul [] (List.map (\path -> li [] [ code [] [ text path ] ]) configFiles)
             , bashCodeBlock (String.join " " ([ "podman run" ] ++ volumeOptions ++ [ image ]))
             ]
@@ -414,6 +433,7 @@ viewPageAppRunContainerVariable : ( String, EnvironmentVariable ) -> Html Update
 viewPageAppRunContainerVariable ( key, variable ) =
     tr []
         [ td [] [ code [] [ text key ] ]
+        , td [] [ code [] [ text (Maybe.withDefault "" variable.environmentVariable_flag) ] ]
         , td [] [ code [] [ text (Maybe.withDefault "" variable.environmentVariable_default) ] ]
         , td []
             [ text
