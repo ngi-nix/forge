@@ -4,9 +4,15 @@
 # temporary directory if the variable is not set), runs
 # `process.preStart` and then runs `process.command`.
 #
+# If `configOverrideDir` contains a file at the `path` of a `process.configData`
+# item, the service gets that file instead of the file from the build.
+#
 # The service gets `process.argv` as double-quoted shell words. Thus, `$VAR` and
 # `${VAR}` expand at service start and each item stays one argument. `$$` is a
 # literal `$`. Other shell syntax has no special meaning.
+#
+# The service then gets the flags of `process.environment` and last the arguments
+# of the executable. Thus, a user can give more arguments to a built service.
 {
   lib,
   pkgs,
@@ -18,6 +24,7 @@
   # after a failure and forwards termination signals to the service. It also
   # collects orphaned processes when it runs as PID 1.
   supervise ? false,
+  configOverrideDir ? null,
 }:
 let
   inherit (service) process;
@@ -29,9 +36,14 @@ let
 
   # `"${file.source}"` copies a path value to the store. `toString` does not.
   linkConfigFile = file: ''
-    echo ${esc "Config: ${file.path} -> ${file.source}"} >&2
+    source=${esc "${file.source}"}
+    ${lib.optionalString (configOverrideDir != null) ''
+      override=${esc "${configOverrideDir}/${file.path}"}
+      if [ -e "$override" ]; then source=$override; fi
+    ''}
+    echo ${esc "Config: ${file.path} -> "}"$source" >&2
     mkdir --parents "$XDG_CONFIG_HOME"/${esc (dirOf file.path)}
-    ln --symbolic --force ${esc "${file.source}"} "$XDG_CONFIG_HOME"/${esc file.path}
+    ln --symbolic --force "$source" "$XDG_CONFIG_HOME"/${esc file.path}
   '';
 
   setupScript = pkgs.writeShellScript "${name}-setup" setup;
@@ -40,9 +52,28 @@ let
     arg:
     ''"${lib.replaceStrings [ "\\" "\"" "`" "$(" "$$" ] [ "\\\\" "\\\"" "\\`" "\\$(" "\\$" ] arg}"'';
 
+  addFlag =
+    name: variable:
+    let
+      value = "\"\${${name}:-}\"";
+      flag = esc variable.flag;
+    in
+    if variable.type == "boolean" then
+      ''
+        if [ ${value} = true ]; then args+=(${flag}); fi
+      ''
+    else
+      ''
+        if [ -n ${value} ]; then args+=(${flag} ${value}); fi
+      '';
+
+  flagVariables = lib.filterAttrs (_: variable: variable.flag != null) process.environment;
+
   startScript = pkgs.writeShellScript "${name}-start" ''
     command=${esc (if lib.isDerivation command then lib.getExe command else command)}
     args=(${lib.concatMapStringsSep " " quoteArg process.argv})
+    ${lib.concatStrings (lib.mapAttrsToList addFlag flagVariables)}
+    args+=("$@")
 
     ${lib.optionalString (process.preStart != null) "${process.preStart} || exit"}
     echo "Running: $command ''${args[*]}" >&2
@@ -96,7 +127,7 @@ let
     # Restart the service after each failure. The first `stopping` test
     # prevents a start after a signal that came during `setup` or `sleep`.
     # The second test prevents a restart of a service that the signal stopped.
-    while [ -z "$stopping" ] && ! run ${startScript} && [ -z "$stopping" ]; do
+    while [ -z "$stopping" ] && ! run ${startScript} "$@" && [ -z "$stopping" ]; do
       echo "${name}: service failed, restarting" >&2
       run sleep 1 || true
     done
@@ -109,6 +140,6 @@ pkgs.writeShellApplication {
     XDG_CONFIG_HOME=''${XDG_CONFIG_HOME:-$(mktemp --directory)}
     export XDG_CONFIG_HOME
     ${lib.concatMapStrings linkConfigFile enabledConfigFiles}
-    ${if supervise then runSupervisor else "exec ${startScript}"}
+    ${if supervise then runSupervisor else "exec ${startScript} \"$@\""}
   '';
 }

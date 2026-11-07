@@ -397,16 +397,45 @@ viewPageAppDeployFlake model pageApp deployTarget =
             ]
 
         flakeAppConfig =
-            [ "            # Custom application recipe configuration"
-            , "            # services.components.<name>.process.environment.VARIABLE = \"value\";"
-            , "          };"
-            , ""
-            , "          # Shell environment"
-            , "          devShells.default = pkgs.mkShell {"
-            , "            packages = ["
-            , "              pkgs.nixos-anywhere"
-            , "              pkgs.nixos-rebuild"
-            ]
+            "            # Custom application recipe configuration"
+                :: flakeParameters
+                ++ [ "          };"
+                   , ""
+                   , "          # Shell environment"
+                   , "          devShells.default = pkgs.mkShell {"
+                   , "            packages = ["
+                   , "              pkgs.nixos-anywhere"
+                   , "              pkgs.nixos-rebuild"
+                   ]
+
+        flakeParameters =
+            case
+                appConfigurableComponents pageApp.pageApp_app
+                    |> List.concatMap
+                        (\( name, component ) ->
+                            component.appComponent_environment
+                                |> Dict.toList
+                                |> List.concatMap
+                                    (\( variable, setting ) ->
+                                        [ "            # " ++ setting.environmentVariable_description
+                                        , String.concat
+                                            [ "            # services.components."
+                                            , name
+                                            , ".process.environment."
+                                            , variable
+                                            , " = \""
+                                            , Maybe.withDefault "value" setting.environmentVariable_default
+                                            , "\";"
+                                            ]
+                                        ]
+                                    )
+                        )
+            of
+                [] ->
+                    [ "            # services.components.<name>.process.environment.VARIABLE = \"value\";" ]
+
+                lines ->
+                    lines
 
         flakeEnd =
             [ "            ];"

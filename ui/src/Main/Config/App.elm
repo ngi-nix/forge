@@ -250,14 +250,84 @@ decodeAppResource =
         decodeAppEndpoints
 
 
+type alias EnvironmentVariable =
+    { environmentVariable_description : String
+    , environmentVariable_default : Maybe String
+    , environmentVariable_enum : Maybe (List String)
+    }
+
+
+decodeEnvironmentVariable : Decoder EnvironmentVariable
+decodeEnvironmentVariable =
+    Decode.map3 EnvironmentVariable
+        (Decode.field "description" Decode.string)
+        (Decode.field "default"
+            (Decode.nullable
+                (Decode.oneOf
+                    [ Decode.string
+                    , Decode.map String.fromInt Decode.int
+                    , Decode.map
+                        (\value ->
+                            if value then
+                                "true"
+
+                            else
+                                "false"
+                        )
+                        Decode.bool
+                    ]
+                )
+            )
+        )
+        (Decode.field "enum" (Decode.nullable (Decode.list Decode.string)))
+
+
 type alias AppComponent =
     { appComponent_endpoints : List AppEndpoint
+    , appComponent_environment : Dict String EnvironmentVariable
+    , appComponent_configFiles : List String
     }
 
 
 decodeAppComponent : Decoder AppComponent
 decodeAppComponent =
-    Decode.map AppComponent decodeAppEndpoints
+    Decode.map3 AppComponent
+        decodeAppEndpoints
+        (Decode.at [ "process", "publicEnvironment" ] (Decode.dict decodeEnvironmentVariable))
+        (Decode.at [ "process", "configData" ]
+            (Decode.dict decodeAppConfigFile
+                |> Decode.map (Dict.values >> List.filterMap identity)
+            )
+        )
+
+
+{-| Path of an enabled configuration file.
+-}
+decodeAppConfigFile : Decoder (Maybe String)
+decodeAppConfigFile =
+    Decode.map2
+        (\enable path ->
+            if enable then
+                Just path
+
+            else
+                Nothing
+        )
+        (Decode.field "enable" Decode.bool)
+        (Decode.field "path" Decode.string)
+
+
+{-| Service components that have settings to change after the build.
+-}
+appConfigurableComponents : App -> List ( String, AppComponent )
+appConfigurableComponents app =
+    app.app_services.appServices_components
+        |> Dict.toList
+        |> List.filter
+            (\( _, component ) ->
+                not (Dict.isEmpty component.appComponent_environment)
+                    || not (List.isEmpty component.appComponent_configFiles)
+            )
 
 
 type alias AppServices =

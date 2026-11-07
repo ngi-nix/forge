@@ -1,7 +1,7 @@
 module Main.View.Page.App.Run exposing (..)
 
 import Dict
-import Html exposing (Html, a, br, button, code, details, div, h5, hr, li, p, small, span, summary, text, ul)
+import Html exposing (Html, a, br, button, code, details, div, h5, h6, hr, li, p, small, span, summary, table, tbody, td, text, th, thead, tr, ul)
 import Html.Attributes exposing (attribute, class, href, id, style, tabindex, target, title)
 import Html.Events exposing (stopPropagationOn)
 import Json.Decode as Decode
@@ -9,6 +9,7 @@ import Main.Config exposing (..)
 import Main.Config.App exposing (..)
 import Main.Helpers.Html exposing (..)
 import Main.Helpers.Nix exposing (..)
+import Main.Helpers.String exposing (shellQuote)
 import Main.Icons exposing (..)
 import Main.Model exposing (..)
 import Main.Model.Page exposing (..)
@@ -214,20 +215,25 @@ viewPageAppRunShell model pageApp =
         ]
 
 
+appRunContainerCommand : Model -> PageApp -> String
+appRunContainerCommand model pageApp =
+    String.concat
+        [ "nix run "
+        , showForgeInputFlakes model
+        , "#"
+        , pageApp.pageApp_app.app_outputName
+        , ".container"
+        ]
+
+
 viewPageAppRunContainer : Model -> PageApp -> Html Update
 viewPageAppRunContainer model pageApp =
     div []
         [ p [ style "margin-bottom" "0em" ] [ text "Run application services in OCI containers" ]
         , br [] []
-        , bashCodeBlock <|
-            String.concat
-                [ "nix run "
-                , showForgeInputFlakes model
-                , "#"
-                , pageApp.pageApp_app.app_outputName
-                , ".container"
-                ]
+        , bashCodeBlock (appRunContainerCommand model pageApp)
         , viewPageAppRunParameters model pageApp "run" "container"
+        , viewPageAppRunContainerConfigure model pageApp
         ]
 
 
@@ -287,15 +293,102 @@ viewPageAppRunParameters model pageApp command output =
             ]
 
 
-{-| Quote the argument for the shell, if needed.
--}
-shellQuote : String -> String
-shellQuote argument =
-    if String.all (\c -> Char.isAlphaNum c || String.contains (String.fromChar c) "-_=.,:/@%+") argument then
-        argument
+viewPageAppRunContainerConfigure : Model -> PageApp -> Html Update
+viewPageAppRunContainerConfigure model pageApp =
+    case appConfigurableComponents pageApp.pageApp_app of
+        [] ->
+            text ""
 
-    else
-        "'" ++ String.replace "'" "'\\''" argument ++ "'"
+        components ->
+            div [ attribute "data-testid" "run-container-configure" ]
+                [ hr [] []
+                , details []
+                    (summary [] [ text "Configure services" ]
+                        :: br [] []
+                        :: List.concatMap (viewPageAppRunContainerConfigureComponent model pageApp) components
+                    )
+                ]
+
+
+viewPageAppRunContainerConfigureComponent : Model -> PageApp -> ( String, AppComponent ) -> List (Html Update)
+viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
+    let
+        app =
+            pageApp.pageApp_app
+
+        variables =
+            Dict.toList component.appComponent_environment
+
+        run =
+            appRunContainerCommand model pageApp
+
+        assignment ( key, variable ) =
+            key ++ "=" ++ shellQuote (Maybe.withDefault "value" variable.environmentVariable_default)
+
+        podmanOptions =
+            List.map (\variable -> "-e " ++ assignment variable) variables
+                ++ List.map (\path -> "-v " ++ shellQuote ("./" ++ path ++ ":/config/" ++ path ++ ":ro,z")) component.appComponent_configFiles
+    in
+    [ h6 [] [ text name ]
+    , if List.isEmpty variables then
+        text ""
+
+      else
+        div []
+            [ p [ class "mb-1" ] [ text "Set these environment variables:" ]
+            , table [ class "table table-sm" ]
+                [ thead []
+                    [ tr []
+                        [ th [] [ text "Variable" ]
+                        , th [] [ text "Default" ]
+                        , th [] [ text "Description" ]
+                        ]
+                    ]
+                , tbody [] (List.map viewPageAppRunContainerVariable variables)
+                ]
+            , bashCodeBlock (String.join " " (List.map assignment variables ++ [ run ]))
+            ]
+    , if List.isEmpty component.appComponent_configFiles then
+        text ""
+
+      else
+        div []
+            [ p [ class "mb-1" ]
+                [ text "Replace configuration files with files in "
+                , code [] [ text "$FORGE_CONFIG_DIR" ]
+                , text ":"
+                ]
+            , ul [] (List.map (\path -> li [] [ code [] [ text (name ++ "/" ++ path) ] ]) component.appComponent_configFiles)
+            , bashCodeBlock ("FORGE_CONFIG_DIR=./config " ++ run)
+            ]
+    , p [ class "mb-1" ] [ text "Or set them on one container, and add arguments for the service after the image name:" ]
+    , bashCodeBlock
+        (String.join " "
+            ([ "podman run" ]
+                ++ podmanOptions
+                ++ [ "localhost/" ++ app.app_name ++ "-" ++ name ++ ":latest" ]
+            )
+        )
+    ]
+
+
+viewPageAppRunContainerVariable : ( String, EnvironmentVariable ) -> Html Update
+viewPageAppRunContainerVariable ( key, variable ) =
+    tr []
+        [ td [] [ code [] [ text key ] ]
+        , td [] [ code [] [ text (Maybe.withDefault "" variable.environmentVariable_default) ] ]
+        , td []
+            [ text
+                (String.join " "
+                    (variable.environmentVariable_description
+                        :: (variable.environmentVariable_enum
+                                |> Maybe.map (\values -> [ "One of: " ++ String.join ", " values ++ "." ])
+                                |> Maybe.withDefault []
+                           )
+                    )
+                )
+            ]
+        ]
 
 
 viewPageAppRunNixOS : Model -> PageApp -> Html Update

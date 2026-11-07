@@ -24,6 +24,7 @@
           (lib.modules.importApply (forge-inputs.nixpkgs + "/lib/services/config-data.nix") {
             inherit pkgs;
           })
+          ./environment.nix
           {
             options = {
               command = lib.mkOption {
@@ -44,24 +45,6 @@
                   "--config"
                   "service.toml"
                 ];
-              };
-
-              environment = lib.mkOption {
-                type = lib.types.attrsOf (lib.types.coercedTo lib.types.int toString lib.types.str);
-                default = { };
-                description = ''
-                  Environment variables passed to the service.
-
-                  Integers are converted to strings, for example
-                  `PORT = app.parameters.port`.
-                '';
-                example = lib.literalExpression ''
-                  {
-                    DEBUG = "1";
-                    LOG_LEVEL = "info";
-                    PORT = 8080;
-                  }
-                '';
               };
 
               preStart = lib.mkOption {
