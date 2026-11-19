@@ -17,7 +17,15 @@ python3.pkgs.buildPythonApplication (finalAttrs: {
   version = "0.0.0";
   pyproject = true;
 
-  src = ./.;
+  src = lib.fileset.toSource {
+    root = ./.;
+    fileset = lib.fileset.unions [
+      ./default.nix
+      ./forge_update
+      ./pyproject.toml
+      ./tests
+    ];
+  };
 
   makeWrapperArgs = [
     "--prefix"
