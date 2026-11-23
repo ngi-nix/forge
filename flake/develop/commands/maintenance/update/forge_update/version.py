@@ -3,21 +3,16 @@ import re
 import subprocess
 import tempfile
 import urllib.request
-from dataclasses import dataclass
 
 from . import regexes
 from .errors import VersionDetectionError
-from .types import ForgeHost, GitSource, Recipe, Source, SourceType
+from .interfaces import VersionDetectorProtocol
+from .types import ForgeHost, GitSource, Recipe, Source, SourceType, VersionResult
 
 
-@dataclass
-class VersionResult:
-    version: str
-    rev: str
-    self_ref: bool = False
+class GitVersionDetector(VersionDetectorProtocol):
+    """Resolve versions by querying git remotes, tags, and commit hashes."""
 
-
-class VersionDetector:
     def detect(self, recipe: Recipe) -> VersionResult:
         pkg = recipe.packages[0]
         current_version = pkg.version
