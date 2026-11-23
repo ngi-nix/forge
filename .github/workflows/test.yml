@@ -36,6 +36,42 @@ jobs:
           nix build --accept-flake-config .#formatter.x86_64-linux
           ./result/bin/treefmt --ci
 
+  test-forge-update:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Test forge-update
+            command: >-
+              nix build .#forge-update
+              --no-link --accept-flake-config
+          # If this fails, a recipe that no longer parses must be added to
+          # KNOWN_UNSUPPORTED or fixed in the parser.
+          - name: Test repository recipes
+            command: >-
+              nix develop .#forge-update
+              --accept-flake-config
+              --command python3 -m pytest -q -m contract flake/develop/commands/maintenance/update
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Install Nix
+        uses: cachix/install-nix-action@8aa03977d8d733052d78f4e008a241fd1dbf36b3 # v31.10.6
+
+      - uses: cachix/cachix-action@5f2d7c5294214f71b873db4b969586b980625e71 # v17
+        with:
+          name: ngi-forge
+
+      - name: Run tests
+        run: ${{ matrix.command }}
+
   build-preview-ui:
     name: Build UI artifact
     runs-on: ubuntu-latest
