@@ -30,6 +30,15 @@ class ForgeHost(Enum):
 
 
 @dataclass
+class VersionResult:
+    """The version and revision a detector resolved for a recipe."""
+
+    version: str
+    rev: str
+    self_ref: bool = False
+
+
+@dataclass
 class GitSource:
     host: ForgeHost
     owner: str

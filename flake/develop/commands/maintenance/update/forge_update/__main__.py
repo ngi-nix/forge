@@ -12,11 +12,12 @@ from pathlib import Path
 from colorama import Fore, Style
 from colorama import init as colorama_init
 
-from .builder import NixHashUpdater
+from .builder import NixBuildHashUpdater
 from .errors import ForgeUpdateError
+from .interfaces import HashUpdaterProtocol, VersionDetectorProtocol
 from .recipe import RecipeParser, RecipeWriter
-from .types import PackageEntry, Recipe
-from .version import VersionDetector, VersionResult
+from .types import PackageEntry, Recipe, VersionResult
+from .version import GitVersionDetector
 
 colorama_init()
 
@@ -105,8 +106,8 @@ def parse_args(argv: list[str] | None = None) -> Args:
 def main(
     argv: list[str] | None = None,
     *,
-    detector: VersionDetector | None = None,
-    hash_updater: NixHashUpdater | None = None,
+    detector: VersionDetectorProtocol | None = None,
+    hash_updater: HashUpdaterProtocol | None = None,
 ) -> int:
     args = parse_args(argv)
 
@@ -118,10 +119,10 @@ def main(
         build_parser().error("--all cannot be used with recipe names")
 
     if detector is None:
-        detector = VersionDetector()
+        detector = GitVersionDetector()
 
     if hash_updater is None:
-        hash_updater = NixHashUpdater(
+        hash_updater = NixBuildHashUpdater(
             dry_run=args.dry_run,
             source_timeout=args.prefetch_timeout,
         )
