@@ -7,8 +7,9 @@
 }:
 let
   app = config.apps.forgejo;
-  endpoints = app.services.components.forgejo.endpoints;
-  stateDir = app.services.components.forgejo.process.stateDir;
+  component = app.services.components.forgejo;
+  endpoints = component.endpoints;
+  stateDir = component.process.stateDir;
   customDir = "${stateDir}/custom";
 
   inherit (app.parameters)
@@ -16,8 +17,10 @@ let
     sshPort
     hostname
     adminUser
-    adminPassword
     ;
+
+  # The default password of the administrator (in containers, in the NixOS VM and in tests).
+  adminPassword = component.secrets.admin-password.value;
 
   # An empty `publicUrl` parameter gives an address with the host name and the forwarded port.
   # Thus a changed `hostname` or `httpPort` parameter also changes the address.
@@ -30,7 +33,7 @@ let
   forgejo = pkgs.pkgsOriginal.forgejo;
   forgejoExe = lib.getExe forgejo;
 
-  settingsFormat = pkgs.formats.ini { };
+  # The `__<secret>__` placeholders get the secrets when the service starts.
   settings = {
     DEFAULT = {
       RUN_MODE = "prod";
@@ -56,10 +59,10 @@ let
     session.COOKIE_NAME = "session";
     security = {
       INSTALL_LOCK = true;
-      SECRET_KEY_URI = "file:${customDir}/conf/secret_key";
-      INTERNAL_TOKEN_URI = "file:${customDir}/conf/internal_token";
+      SECRET_KEY = "__secret-key__";
+      INTERNAL_TOKEN = "__internal-token__";
     };
-    oauth2.JWT_SECRET_URI = "file:${customDir}/conf/jwt_secret";
+    oauth2.JWT_SECRET = "__jwt-secret__";
     service.DISABLE_REGISTRATION = true;
   };
 in
@@ -89,7 +92,7 @@ in
       git clone ssh://git@${hostname}:${toString endpoints.ssh.forwardedPort}/${adminUser}/<repository>.git
       ```
 
-      This configuration is for evaluation only. Before you use Forgejo in production, change the `adminPassword`, `hostname` and `publicUrl` parameters and configure TLS, for example with a reverse proxy.
+      Before you use Forgejo in production, change the `hostname` and `publicUrl` parameters and configure TLS, for example with a reverse proxy.
     '';
 
     categories = with forge-lib.categories; [ Development ];
@@ -116,10 +119,6 @@ in
       adminUser = {
         value = "demo";
         description = "Name of the administrator user. Forgejo does not accept the name `admin`.";
-      };
-      adminPassword = {
-        value = "demo1234";
-        description = "Password of the administrator user. Forgejo requires at least 8 characters.";
       };
     };
 
@@ -148,34 +147,32 @@ in
             FORGEJO_CUSTOM = customDir;
           };
           configData."app.ini" = {
-            source = settingsFormat.generate "app.ini" settings;
+            # `builtins.toFile`, because evaluation reads the file to find the placeholders.
+            source = builtins.toFile "app.ini" (lib.generators.toINI { } settings);
             path = "app.ini";
+            secrets = [
+              "secret-key"
+              "internal-token"
+              "jwt-secret"
+            ];
           };
           # Forgejo reads the configuration from `$FORGEJO_CUSTOM/conf/app.ini`.
           # It must be a file that Forgejo can write.
           preStart = ''
             umask 027
             mkdir --parents ${customDir}/conf ${stateDir}/data ${stateDir}/log
-
-            for secret in SECRET_KEY INTERNAL_TOKEN JWT_SECRET; do
-              file=${customDir}/conf/''${secret,,}
-              if [ ! -s "$file" ]; then
-                (umask 077; ${forgejoExe} generate secret "$secret" > "$file")
-              fi
-            done
-
             install --mode=0640 "$XDG_CONFIG_HOME/app.ini" ${customDir}/conf/app.ini
 
             ${forgejoExe} migrate
             ${forgejoExe} admin regenerate hooks
 
-            # Make the administrator, or set the password from the parameter.
-            if ${forgejoExe} admin user list --admin | ${lib.getExe pkgs.gnugrep} -qw ${lib.escapeShellArg adminUser}; then
-              ${forgejoExe} admin user change-password --username ${lib.escapeShellArg adminUser} \
-                --password ${lib.escapeShellArg adminPassword} --must-change-password=false
-            else
+            # Make the administrator at the first start. Later starts do not change the user,
+            # thus a password change in the web interface stays.
+            # `admin user create` reads the password only from the command line. The process list
+            # shows the password while the command runs, at the first start only.
+            if ! ${forgejoExe} admin user list | ${lib.getExe pkgs.gnugrep} -qw ${lib.escapeShellArg adminUser}; then
               ${forgejoExe} admin user create --admin --username ${lib.escapeShellArg adminUser} \
-                --password ${lib.escapeShellArg adminPassword} --email ${lib.escapeShellArg "${adminUser}@${hostname}"} \
+                --password "$(< "$CREDENTIALS_DIRECTORY"/admin-password)" --email ${lib.escapeShellArg "${adminUser}@${hostname}"} \
                 --must-change-password=false
             fi
           '';
@@ -187,6 +184,27 @@ in
             pkgs.git
             pkgs.gnupg
           ];
+        };
+        secrets = {
+          secret-key = {
+            value = "insecure-default-secret-key";
+            description = "Secret key of Forgejo (`SECRET_KEY`), for example for the encryption of two-factor authentication secrets.";
+            generator = "${forgejoExe} generate secret SECRET_KEY";
+          };
+          internal-token = {
+            value = "insecure-default-internal-token";
+            description = "Token for the internal API of Forgejo (`INTERNAL_TOKEN`), used by the Git hooks.";
+            generator = "${forgejoExe} generate secret INTERNAL_TOKEN";
+          };
+          jwt-secret = {
+            value = "aW5zZWN1cmUtZGVmYXVsdC1qd3Qtc2VjcmV0LWtleSE"; # "insecure-default-jwt-secret-key!"
+            description = "Key for the signatures of the OAuth2 access tokens (`JWT_SECRET`). Forgejo requires 32 bytes, base64url encoded without padding.";
+            generator = "${forgejoExe} generate secret JWT_SECRET";
+          };
+          admin-password = {
+            value = "demo1234";
+            description = "Initial password of the administrator user. The first start sets this password. Forgejo requires at least 8 characters.";
+          };
         };
         endpoints = {
           web.port = httpPort;
