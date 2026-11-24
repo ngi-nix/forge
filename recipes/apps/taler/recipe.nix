@@ -7,11 +7,14 @@
 }:
 let
   app = config.apps.taler;
-  inherit (app.parameters) port currency adminPassword;
+  inherit (app.parameters) port currency;
   webPort = toString app.services.components.merchant-httpd.endpoints.web.forwardedPort;
 
   taler-merchant = pkgs.pkgsOriginal.taler-merchant;
   dbName = "taler-merchant";
+
+  # The default password of the `admin` instance (in containers, in the NixOS VM and in tests).
+  adminPassword = app.services.components.merchant-httpd.secrets.admin-password.value;
 
   # The configuration that all merchant processes use.
   # `database` is the host name of the database resource.
@@ -74,7 +77,7 @@ in
 
       The backend uses the currency `${currency}`. To receive payments, add a bank account to the instance and connect to an exchange for this currency.
 
-      This configuration is for evaluation only. Before you use the merchant backend in production, change the `adminPassword` and `currency` parameters, add a bank account and configure TLS.
+      This configuration is for evaluation only. Before you use the merchant backend in production, change the `currency` parameter, add a bank account and configure TLS.
     '';
 
     categories = with forge-lib.categories; [ Finance ];
@@ -89,10 +92,6 @@ in
       currency = {
         value = "KUDOS";
         description = "Currency of the merchant backend. `KUDOS` is a test currency.";
-      };
-      adminPassword = {
-        value = "admin-password";
-        description = "Password of the `admin` instance.";
       };
     };
 
@@ -119,13 +118,21 @@ in
             taler-merchant
             pkgs.postgresql
           ];
+          secrets.admin-password = {
+            value = "admin-password";
+            description = "Initial password of the `admin` instance. The first start sets this password.";
+          };
           process.preStart = ''
             ${lib.getExe' taler-merchant "taler-merchant-dbinit"} -c "$XDG_CONFIG_HOME/taler.conf"
 
-            # Make the `admin` instance with a demo password.
-            # The `taler-merchant-passwd` command makes this instance if it does not exist.
+            # Make the `admin` instance with the initial password, if the instance does not exist.
+            # Later starts do not change the password, thus a password change in the web interface stays.
+            # The `taler-merchant-passwd` command makes the instance if it does not exist.
             # The password is an argument, because the `TALER_MERCHANT_PASSWORD` variable does not work in version 1.3.0.
-            ${lib.getExe' taler-merchant "taler-merchant-passwd"} -c "$XDG_CONFIG_HOME/taler.conf" -i admin ${lib.escapeShellArg adminPassword}
+            if ! psql ${lib.escapeShellArg "postgres://${dbName}@database/${dbName}"} --tuples-only --no-align \
+              --command "SELECT 1 FROM merchant.merchant_instances WHERE merchant_id = 'admin'" | ${lib.getExe pkgs.gnugrep} -q 1; then
+              ${lib.getExe' taler-merchant "taler-merchant-passwd"} -c "$XDG_CONFIG_HOME/taler.conf" -i admin "$(< "$CREDENTIALS_DIRECTORY"/admin-password)"
+            fi
           '';
           endpoints.web.port = port;
           healthcheck = {
