@@ -1,5 +1,6 @@
 {
   name,
+  config,
   forge-inputs,
   pkgs,
 
@@ -13,9 +14,10 @@
     name = lib.mkOption {
       internal = true;
       readOnly = true;
-      type = lib.types.str;
+      # Used in names of systemd units, containers, volumes and in paths.
+      type = lib.types.strMatching "^(‹name›|[a-zA-Z0-9-]+)$";
       default = name;
-      description = "Name of service component.";
+      description = "Name of service component. Only letters, numbers and hyphens are allowed.";
     };
 
     process = lib.mkOption {
@@ -24,6 +26,27 @@
           (lib.modules.importApply (forge-inputs.nixpkgs + "/lib/services/config-data.nix") {
             inherit pkgs;
           })
+          # Secrets in configuration files, added to the `configData` entries.
+          {
+            options.configData = lib.mkOption {
+              type = lib.types.lazyAttrsOf (
+                lib.types.submodule {
+                  options.secrets = lib.mkOption {
+                    type = lib.types.listOf lib.types.str;
+                    default = [ ];
+                    description = ''
+                      Names of service secrets to put into the file. Each `__<secret-name>__`
+                      placeholder in the file is replaced with the secret.
+
+                      The file is copied instead of linked, readable only by the service,
+                      and placeholders are replaced before each start of the service.
+                    '';
+                    example = [ "access-token" ];
+                  };
+                }
+              );
+            };
+          }
           {
             options = {
               command = lib.mkOption {
@@ -109,7 +132,7 @@
 
               stateDir = lib.mkOption {
                 type = lib.types.strMatching "^/var/lib/[^/].*$";
-                default = "/var/lib/${name}";
+                default = "/var/lib/${config.name}";
                 description = ''
                   Path to the service state directory.
 
@@ -131,6 +154,51 @@
         ];
       };
       description = "Process configuration.";
+    };
+
+    secrets = lib.mkOption {
+      type = lib.types.attrsOf (
+        lib.types.submoduleWith {
+          specialArgs = {
+            inherit pkgs;
+            componentName = config.name;
+          };
+          modules = [ ./secret.nix ];
+        }
+      );
+      default = { };
+      description = ''
+        Secrets of the service.
+
+        Each secret is a file in the `$CREDENTIALS_DIRECTORY` directory, named after the secret.
+        On NixOS runtime, the secret is loaded with systemd's `LoadCredential`.
+
+        Names of secrets can contain only letters, digits, `_`, `.` and `-`, and can't start with `.`.
+      '';
+      example = lib.literalExpression ''
+        {
+          secret-key = {
+            value = "insecure-default-key-change-in-production";
+            description = "Secret key for signing session cookies.";
+            environment = "SECRET_KEY";
+          };
+        }
+      '';
+    };
+
+    defaultSecretsDir = lib.mkOption {
+      type = lib.types.package;
+      internal = true;
+      readOnly = true;
+      default = pkgs.linkFarm "${config.name}-default-secrets" (
+        lib.mapAttrs (_: secret: secret.defaultFile) config.secrets
+      );
+      defaultText = lib.literalMD "directory with the default values of the secrets";
+      description = ''
+        Directory with the insecure default values of the secrets, as files named
+        after the secrets. Used as `$CREDENTIALS_DIRECTORY` where the default values
+        are used (e.g. in tests).
+      '';
     };
 
     healthcheck = lib.mkOption {

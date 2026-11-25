@@ -19,5 +19,7 @@
     firewall.enable = lib.mkForce false;
   };
 
+  forge.apps.${app.name}.useDefaultSecrets = true;
+
   system.stateVersion = "25.11";
 }
