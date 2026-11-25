@@ -32,12 +32,8 @@ in
       podman-compose -f result/mox/compose.yaml exec mox bash
       ```
 
-      Set admin password:
-
-      ```bash
-      echo "adminpassword" | mox -config /var/lib/mox/config/mox.conf setadminpassword
-      chown mox /var/lib/mox/config/adminpasswd
-      ```
+      Log in to the admin web interface with the password
+      `${app.services.components.mox.secrets.admin-password.value}`.
 
       ##### URLs
 
@@ -98,6 +94,20 @@ in
           path = "domains.conf";
         };
         process.user = "root";
+        process.packages = [
+          pkgs.coreutils # `chown` in `preStart`
+          pkgs.mox
+        ];
+        # Set the admin password on each start. Mox writes it next to its config,
+        # and reads it as the `mox` user.
+        process.preStart = ''
+          mox -config "$XDG_CONFIG_HOME/mox.conf" setadminpassword < "$CREDENTIALS_DIRECTORY/admin-password"
+          chown mox "$XDG_CONFIG_HOME/adminpasswd"
+        '';
+        secrets.admin-password = {
+          value = "adminpassword";
+          description = "Password of the admin web interface.";
+        };
         process.command = pkgs.mox;
         process.argv = [
           "-config"
