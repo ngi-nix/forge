@@ -120,7 +120,6 @@ in
           environment = baseEnv // {
             HOME = "/var/lib/livebook";
             RELEASE_TMP = "/var/lib/livebook/tmp";
-            RELEASE_COOKIE = "livebook_cookie";
             LIVEBOOK_DATA_PATH = "/var/lib/livebook/data";
             LIVEBOOK_HOME = "/var/lib/livebook";
             LIVEBOOK_IP = "0.0.0.0";
@@ -131,6 +130,12 @@ in
             mkdir -p /var/lib/livebook/{tmp,data}
             ${fhsCompatSetup}
           '';
+        };
+
+        secrets.release-cookie = {
+          value = "livebook_cookie";
+          description = "Erlang distribution cookie of the Livebook node.";
+          environment = "RELEASE_COOKIE";
         };
 
         endpoints = {

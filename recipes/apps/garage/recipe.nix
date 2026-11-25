@@ -11,6 +11,9 @@ let
   configFile = pkgs.replaceVars ./garage.toml {
     inherit (app.parameters) rpcPort s3ApiPort adminApiPort;
   };
+
+  # The default value of the RPC secret (in containers, in the NixOS VM and in tests).
+  rpcSecret = app.services.components.garage.secrets.rpc-secret.value;
 in
 {
   pkgs.garage = {
@@ -34,6 +37,13 @@ in
 
       ```
       garage -c /path/to/garage.toml status
+      ```
+
+      The `garage` command connects to the server with the RPC secret, which by
+      default is set to `${rpcSecret}`:
+
+      ```
+      export GARAGE_RPC_SECRET=${rpcSecret}
       ```
 
       #### Example
@@ -121,6 +131,11 @@ in
           "${configFile}"
           "server"
         ];
+        secrets.rpc-secret = {
+          value = "1799bccfd7411eddcf9ebd316bc1f5287ad12a68094e1c6ac6abde7e6feae1ec";
+          description = "Secret shared by the nodes of the cluster, 32 bytes hex encoded.";
+          environment = "GARAGE_RPC_SECRET";
+        };
         endpoints = {
           rpc = {
             port = app.parameters.rpcPort;
@@ -158,9 +173,9 @@ in
       curl -s -f --retry 10 --retry-max-time 120 --retry-all-errors http://localhost:${toString app.parameters.adminApiPort}/metrics > /dev/null
 
       if command -v podman >/dev/null 2>&1; then
-        EXEC="podman exec garage_garage_1"
+        EXEC="podman exec -e GARAGE_RPC_SECRET=${rpcSecret} garage_garage_1"
       else
-        EXEC=""
+        EXEC="env GARAGE_RPC_SECRET=${rpcSecret}"
       fi
 
       node_id=$($EXEC garage -c ${configFile} status | awk '/^[0-9a-f]{16}/ {print $1}')
