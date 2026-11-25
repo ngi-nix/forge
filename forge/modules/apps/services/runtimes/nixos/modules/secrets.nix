@@ -1,0 +1,110 @@
+# Secrets of the service components, loaded with systemd's `LoadCredential`.
+#
+# Each secret is a NixOS option, which deployments can set to a secret file,
+# e.g. from agenix or sops-nix. Otherwise, the secret is generated with its
+# `generator` on first boot. The NixOS VM and tests use default secrets.
+{
+  app,
+
+  lib,
+  ...
+}:
+{ config, ... }:
+let
+  cfg = config.forge.apps.${app.name};
+
+  componentsWithSecrets = lib.filterAttrs (
+    _: component: component.secrets != { }
+  ) app.services.components;
+
+  secretsDir = "/var/lib/forge/secrets/${app.name}";
+
+  generatedFile = componentName: secret: "${secretsDir}/${componentName}/${secret.name}";
+
+  # A secret is generated if its option still points to the generated file,
+  # i.e. it is not set to a secrets manager file or to the default secret.
+  isGenerated =
+    componentName: secret:
+    cfg.secrets.${componentName}.${secret.name} == generatedFile componentName secret;
+
+  # Generated secrets of all components, as `{ componentName, secret }`.
+  generatedSecrets = lib.concatLists (
+    lib.mapAttrsToList (
+      componentName: component:
+      map (secret: { inherit componentName secret; }) (
+        lib.filter (isGenerated componentName) (lib.attrValues component.secrets)
+      )
+    ) componentsWithSecrets
+  );
+
+  # Units of the components which use generated secrets.
+  generatedSecretsUnits = lib.unique (map (s: s.componentName + ".service") generatedSecrets);
+in
+{
+  options.forge.apps.${app.name} = {
+    secrets = lib.mapAttrs (
+      componentName: component:
+      lib.mapAttrs (
+        secretName: secret:
+        lib.mkOption {
+          type = lib.types.strMatching "/.*";
+          default =
+            if cfg.useDefaultSecrets then "${secret.defaultFile}" else generatedFile componentName secret;
+          defaultText = lib.literalMD "`${secretsDir}/${componentName}/${secretName}`, generated on first boot";
+          description = ''
+            Absolute path to the file with the `${secretName}` secret of the `${componentName}` service.
+
+            By default, the secret is generated on first boot.
+            Set it to manage the secret yourself, for example with agenix or sops-nix.
+          '';
+          example = "/run/agenix/${app.name}-${secretName}";
+        }
+      ) component.secrets
+    ) componentsWithSecrets;
+
+    useDefaultSecrets = lib.mkOption {
+      type = lib.types.bool;
+      internal = true;
+      default = false;
+      description = ''
+        Whether to use the insecure default values of the secrets instead of
+        generated ones (e.g. in the NixOS VM and in tests).
+      '';
+    };
+  };
+
+  config = {
+    warnings = lib.optional (
+      cfg.useDefaultSecrets && componentsWithSecrets != { }
+    ) "This ${app.name} configuration is using insecure default secrets. Don't use in production!";
+
+    systemd.services = lib.mkMerge [
+      (lib.mapAttrs (componentName: component: {
+        serviceConfig.LoadCredential = lib.mapAttrsToList (
+          secretName: _: "${secretName}:${cfg.secrets.${componentName}.${secretName}}"
+        ) component.secrets;
+      }) componentsWithSecrets)
+
+      # Generate the secrets which do not exist yet. Existing secrets are kept.
+      {
+        "${app.name}-generate-secrets" = lib.mkIf (generatedSecrets != [ ]) {
+          description = "Generate secrets of ${app.name}.";
+          wantedBy = [ "multi-user.target" ];
+          before = generatedSecretsUnits;
+          requiredBy = generatedSecretsUnits;
+          script = lib.concatMapStringsSep "\n" (
+            { componentName, secret }:
+            import ../../generateSecret.nix {
+              inherit secret;
+              file = generatedFile componentName secret;
+            }
+          ) generatedSecrets;
+          serviceConfig = {
+            Type = "oneshot";
+            RemainAfterExit = true;
+          };
+        };
+      }
+    ];
+  };
+}
