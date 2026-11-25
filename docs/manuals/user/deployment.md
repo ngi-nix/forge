@@ -193,6 +193,336 @@ hcloud server create \
   --ssh-key <ssh-key-name>
 ```
 
+### Application secrets
+
+In a deployed application, insecure default secret values from the recipe,
+which are publicly known, are replaced with random secrets. They are generated
+on the target machine on first boot, before application services start.
+Services read them using systemd's `LoadCredential`.
+
+Generated secrets are stored in
+`/var/lib/forge/secrets/<app-name>/<component>/<secret>` files, readable only by
+`root`. Print them, for example to get an admin password:
+
+```bash
+ssh root@<ip-address> grep -r . /var/lib/forge/secrets/my-app
+```
+
+Secrets are generated only once and kept after updates and restarts. To
+generate a new secret, delete its file and restart services:
+
+```bash
+rm /var/lib/forge/secrets/my-app/my-service/secret-key
+systemctl restart my-app-generate-secrets.service my-service.service
+```
+
+```{warning}
+Generated secrets exist only on the target machine. For production, manage
+application secrets with a secrets management tool, as described below.
+```
+
+#### Manage secrets with a secrets management tool
+
+Use a secrets management tool, such as
+[agenix](https://github.com/ryantm/agenix) or
+[sops-nix](https://github.com/Mic92/sops-nix). Both tools store secrets
+encrypted next to `flake.nix`, so they can be committed to git, and decrypt them
+on the target machine. Secrets managed this way are not generated.
+
+Secrets are encrypted for the SSH host key of the deployed machine. Retrieve
+its public key:
+
+```bash
+ssh-keyscan -t ed25519 <ip-address>
+```
+
+```{important}
+The deployed application already uses generated secrets. Some applications keep
+a secret in their data, for example an admin password set on first start, or a
+key which encrypts stored data. When creating a secret in the secrets management
+tool, enter its current generated value (see above how to print it), unless you
+want to change it. A new value can lock you out of the application or make its
+data unreadable. A new value must also keep the secret format stated in its
+description, for example `admin:<password>` for Stalwart.
+```
+
+After the secrets management tool provides all application secrets, generated
+secrets are not used anymore. Delete them from
+`/var/lib/forge/secrets/<app-name>/`.
+
+##### agenix
+
+1. Add the agenix input and its NixOS module to `flake.nix`:
+
+   ```nix
+   inputs.agenix.url = "github:ryantm/agenix";
+   inputs.agenix.inputs.nixpkgs.follows = "forge/nixpkgs";
+   ```
+
+   ```nix
+   modules = [
+     inputs.agenix.nixosModules.default
+     ...
+   ];
+   ```
+
+2. In an `agenix-rules.nix` file, list public keys which can decrypt each secret:
+   the SSH host key of the deployed machine (retrieved with `ssh-keyscan`), and
+   your own SSH key to be able to edit the secret later:
+
+   ```nix
+   {
+     "my-app-secret-key.age".publicKeys = [
+       "ssh-ed25519 AAAA... root@my-app"
+       "ssh-ed25519 AAAA... user@host"
+     ];
+   }
+   ```
+
+3. Next to `agenix-rules.nix`, create the encrypted secret file and add both
+   files to git. The command opens an editor, where you enter the secret value
+   (current generated value, see above):
+
+   ```bash
+   nix run github:ryantm/agenix -- -e my-app-secret-key.age
+   git add agenix-rules.nix my-app-secret-key.age
+   ```
+
+4. Add a secrets module to the `modules` list in `flake.nix`. It declares the
+   encrypted secret file and sets the application secret to the decrypted secret
+   path (`config` gives access to it):
+
+   ```nix
+   modules = [
+     ...
+
+     # Application secrets
+     (
+       { config, ... }:
+       {
+         age.secrets.my-app-secret-key.file = ./my-app-secret-key.age;
+
+         forge.apps.my-app.secrets.my-service.secret-key = config.age.secrets.my-app-secret-key.path;
+       }
+     )
+   ];
+   ```
+
+The deployment directory then contains:
+
+```text
+.
+├── flake.nix
+├── agenix-rules.nix
+└── my-app-secret-key.age    # encrypted secret
+```
+
+and agenix configuration is in these parts of `flake.nix`:
+
+```nix
+# flake.nix
+{
+  inputs.agenix.url = "github:ryantm/agenix";
+  inputs.agenix.inputs.nixpkgs.follows = "forge/nixpkgs";
+  ...
+
+  outputs =
+    inputs@{ self, ... }:
+    inputs.forge.inputs.flake-parts.lib.mkFlake { inherit inputs; } {
+      ...
+
+      # NixOS system configuration
+      flake.nixosConfigurations.my-app = inputs.forge.inputs.nixpkgs.lib.nixosSystem {
+        ...
+        modules = [
+          ...
+
+          # Application module
+          self.packages.x86_64-linux.apps.my-app.nixosModules.default
+
+          # Secrets management
+          inputs.agenix.nixosModules.default
+
+          # Application secrets
+          (
+            { config, ... }:
+            {
+              age.secrets.my-app-secret-key.file = ./my-app-secret-key.age;
+
+              forge.apps.my-app.secrets.my-service.secret-key = config.age.secrets.my-app-secret-key.path;
+            }
+          )
+        ];
+      };
+
+      ...
+    };
+}
+```
+
+##### sops-nix
+
+1. Add the sops-nix input and its NixOS module to `flake.nix`:
+
+   ```nix
+   inputs.sops-nix.url = "github:Mic92/sops-nix";
+   inputs.sops-nix.inputs.nixpkgs.follows = "forge/nixpkgs";
+   ```
+
+   ```nix
+   modules = [
+     inputs.sops-nix.nixosModules.sops
+     ...
+   ];
+   ```
+
+2. sops-nix uses age keys. Retrieve the SSH host key of the deployed machine,
+   and convert it to an age key:
+
+   ```bash
+   ssh-keyscan -t ed25519 <ip-address> | nix run nixpkgs#ssh-to-age
+   ```
+
+   To be able to edit the secrets later, create your own age key, and print its
+   public key:
+
+   ```bash
+   mkdir -p ~/.config/sops/age
+   nix shell nixpkgs#age --command age-keygen -o ~/.config/sops/age/keys.txt
+   nix shell nixpkgs#age --command age-keygen -y ~/.config/sops/age/keys.txt
+   ```
+
+3. In a `.sops.yaml` file, list age keys which can decrypt the secrets: the
+   target machine key and your own key:
+
+   ```yaml
+   creation_rules:
+     - path_regex: secrets\.yaml$
+       age: age1...,age1...
+   ```
+
+4. Create the encrypted `secrets.yaml` file and add both files to git. The
+   command opens an editor with a YAML file, where you add the secret with its
+   current generated value, see above (e.g. `my-service: { secret-key: <value> }`):
+
+   ```bash
+   nix run nixpkgs#sops -- secrets.yaml
+   git add .sops.yaml secrets.yaml
+   ```
+
+5. Add a secrets module to the `modules` list in `flake.nix`. It declares the
+   encrypted secrets file and the secret, and sets the application secret to the
+   decrypted secret path (`config` gives access to it):
+
+   ```nix
+   modules = [
+     ...
+
+     # Application secrets
+     (
+       { config, ... }:
+       {
+         sops.defaultSopsFile = ./secrets.yaml;
+         sops.secrets."my-service/secret-key" = { };
+
+         forge.apps.my-app.secrets.my-service.secret-key = config.sops.secrets."my-service/secret-key".path;
+       }
+     )
+   ];
+   ```
+
+The deployment directory then contains:
+
+```text
+.
+├── flake.nix
+├── .sops.yaml
+└── secrets.yaml             # encrypted secrets
+```
+
+and sops-nix configuration is in these parts of `flake.nix`:
+
+```nix
+# flake.nix
+{
+  inputs.sops-nix.url = "github:Mic92/sops-nix";
+  inputs.sops-nix.inputs.nixpkgs.follows = "forge/nixpkgs";
+  ...
+
+  outputs =
+    inputs@{ self, ... }:
+    inputs.forge.inputs.flake-parts.lib.mkFlake { inherit inputs; } {
+      ...
+
+      # NixOS system configuration
+      flake.nixosConfigurations.my-app = inputs.forge.inputs.nixpkgs.lib.nixosSystem {
+        ...
+        modules = [
+          ...
+
+          # Application module
+          self.packages.x86_64-linux.apps.my-app.nixosModules.default
+
+          # Secrets management
+          inputs.sops-nix.nixosModules.sops
+
+          # Application secrets
+          (
+            { config, ... }:
+            {
+              sops.defaultSopsFile = ./secrets.yaml;
+              sops.secrets."my-service/secret-key" = { };
+
+              forge.apps.my-app.secrets.my-service.secret-key = config.sops.secrets."my-service/secret-key".path;
+            }
+          )
+        ];
+      };
+
+      ...
+    };
+}
+```
+
+#### Containers
+
+Containers (`nix run .#apps.my-app.container`) and the application NixOS VM
+(`nix run .#apps.my-app.vm`) are meant for trying out the application, so they
+use insecure default secret values. Only NixOS deployments generate secrets by
+default.
+
+To generate container secrets instead, set its `CREDENTIALS_DIRECTORY`
+environment variable to `/var/lib/forge/secrets/<app-name>/<component>` in a
+compose file passed in the `COMPOSE_OVERRIDE_FILE` environment variable. Secrets are
+generated on first container start, in the same location as in a NixOS
+deployment, and kept in the `<component>-secrets` volume. To use a
+secret managed by a secrets management tool, also mount its file over the
+generated secret:
+
+```yaml
+# compose-override.yaml
+services:
+  my-service:
+    environment:
+      CREDENTIALS_DIRECTORY: /var/lib/forge/secrets/my-app/my-service
+    volumes:
+      # Optional, a secret managed by a secrets management tool
+      - /run/agenix/my-app-secret-key:/var/lib/forge/secrets/my-app/my-service/secret-key:ro
+```
+
+```bash
+COMPOSE_OVERRIDE_FILE=compose-override.yaml nix run .#apps.my-app.container
+```
+
+Print a generated secret:
+
+```bash
+podman cp my-app_my-service_1:/var/lib/forge/secrets/my-app/my-service/secret-key - | tar -xO; echo
+```
+
+The service user in the container must be able to read mounted secret files. With rootless podman, set a file owner or mode which allows it, or
+run podman as `root`.
+
 ### NixOS deployment
 
 1. Replace Ubuntu with NixOS by running the nixos-anywhere command above with

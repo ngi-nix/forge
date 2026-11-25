@@ -124,13 +124,19 @@ viewPageAppDeployInstructions model pageApp deployTarget =
             , viewPageAppDeployCheck pageApp
             ]
         , viewPageAppDeploySection "Deployment"
-            [ viewPageAppDeployEnvironment
-            , viewPageAppDeployPreparation pageApp deployTarget
-            , viewPageAppDeployNixOSAnywhere pageApp
-            ]
+            ([ viewPageAppDeployEnvironment
+             , viewPageAppDeployPreparation pageApp deployTarget
+             , viewPageAppDeployNixOSAnywhere pageApp
+             ]
+                ++ (if List.isEmpty (listAppSecrets pageApp.pageApp_app) then
+                        []
+
+                    else
+                        [ viewPageAppDeploySecrets pageApp ]
+                   )
+            )
         , viewPageAppDeploySection "Update"
             [ viewPageAppDeployUpdate pageApp
-            , viewPageAppDeployHardening
             ]
         ]
 
@@ -146,15 +152,29 @@ viewPageAppDeploySection sectionTitle steps =
 viewPageAppDeployConfiguration : Model -> PageApp -> DeployTarget -> Html Update
 viewPageAppDeployConfiguration model pageApp deployTarget =
     div []
-        [ viewPageAppDeployStep "Create a NixOS system configuration in flake.nix file" "configuration"
+        [ viewPageAppDeployStep "Create a NixOS system configuration in flake.nix file" "Configuration"
         , viewPageAppDeployFlake model pageApp deployTarget
+        ]
+
+
+{-| The application secrets are generated on the target machine on its first start.
+-}
+viewPageAppDeploySecrets : PageApp -> Html Update
+viewPageAppDeploySecrets pageApp =
+    div []
+        [ viewPageAppDeployStep "Read generated application secrets" "Application secrets"
+        , bashCodeBlock <|
+            "ssh root@<ip-address> grep -r . /var/lib/forge/secrets/"
+                ++ pageApp.pageApp_app.app_name
+        , div [ class "alert alert-warning mb-0", attribute "role" "alert" ]
+            [ text "Application secrets are generated on the target machine on its first start. For production, manage the secrets with a secrets management tool, such as agenix or sops-nix." ]
         ]
 
 
 viewPageAppDeployEnvironment : Html Update
 viewPageAppDeployEnvironment =
     div []
-        [ viewPageAppDeployStep "Launch deployment environment (run all following commands inside it)" "deployment-environment"
+        [ viewPageAppDeployStep "Launch deployment environment (run all following commands inside it)" "Deployment environment"
         , bashCodeBlock "nix develop"
         ]
 
@@ -164,7 +184,7 @@ viewPageAppDeployPreparation pageApp deployTarget =
     case deployTarget of
         DeployTarget_BareMetal ->
             div []
-                [ viewPageAppDeployStep "Prepare a target machine" "bare-metal-preparation"
+                [ viewPageAppDeployStep "Prepare a target machine" "Bare metal preparation"
                 , p [ class "mb-1" ]
                     [ text "Boot from the "
                     , a [ href nixosInstallerUrl, target "_blank" ]
@@ -180,7 +200,7 @@ viewPageAppDeployPreparation pageApp deployTarget =
 
         DeployTarget_Hetzner ->
             div []
-                [ viewPageAppDeployStep "Prepare a target machine" "hetzner-cloud-preparation"
+                [ viewPageAppDeployStep "Prepare a target machine" "Hetzner Cloud preparation"
                 , p [ class "mb-1" ]
                     [ text "Create a server in "
                     , a [ href hetznerCloudConsoleUrl, target "_blank" ]
@@ -204,7 +224,7 @@ viewPageAppDeployPreparation pageApp deployTarget =
 viewPageAppDeployCheck : PageApp -> Html Update
 viewPageAppDeployCheck pageApp =
     div []
-        [ viewPageAppDeployStep "Check the configuration" "test-configuration"
+        [ viewPageAppDeployStep "Check the configuration" "Test configuration"
         , bashCodeBlock <|
             "nix eval .#nixosConfigurations."
                 ++ pageApp.pageApp_app.app_name
@@ -215,7 +235,7 @@ viewPageAppDeployCheck pageApp =
 viewPageAppDeployNixOSAnywhere : PageApp -> Html Update
 viewPageAppDeployNixOSAnywhere pageApp =
     div []
-        [ viewPageAppDeployStep "Deploy NixOS system" "nixos-deployment"
+        [ viewPageAppDeployStep "Deploy NixOS system" "NixOS deployment"
         , bashCodeBlock <|
             "nixos-anywhere --flake .#"
                 ++ pageApp.pageApp_app.app_name
@@ -241,23 +261,10 @@ viewPageAppDeployDone pageApp =
         ]
 
 
-viewPageAppDeployHardening : Html Update
-viewPageAppDeployHardening =
-    p [ style "margin-bottom" "0em" ]
-        [ text "Don't forget to apply additional "
-        , a
-            [ href "docs/manuals/user/deployment.html#security-hardening"
-            , target "_blank"
-            ]
-            [ text "security hardening" ]
-        , text " configuration !"
-        ]
-
-
 viewPageAppDeployUpdate : PageApp -> Html Update
 viewPageAppDeployUpdate pageApp =
     div []
-        [ viewPageAppDeployStep "Update deployed system after configuration changes" "update"
+        [ viewPageAppDeployStep "Update deployed system after configuration changes" "Update"
         , bashCodeBlock <|
             "nixos-rebuild switch --flake .#"
                 ++ pageApp.pageApp_app.app_name
@@ -295,6 +302,7 @@ viewPageAppDeployFlake model pageApp deployTarget =
                 DeployTarget_Hetzner ->
                     [ "          # Hetzner Cloud virtual machine support"
                     , "          (inputs.forge.inputs.nixpkgs + \"/nixos/modules/profiles/qemu-guest.nix\")"
+                    , ""
                     ]
 
         devShellTargetPackages =
@@ -354,11 +362,15 @@ viewPageAppDeployFlake model pageApp deployTarget =
             , ""
             , "            # Remote access (SSH) configuration"
             , "            services.openssh.enable = true;"
+            , ""
+            , "            # TODO: Replace following line with your public SSH key, and remove `throw` line below ..."
             , "            users.users.root.openssh.authorizedKeys.keys = ["
-            , "              # TODO: Replace following line with your public SSH key, and remove `throw` line below ..."
             , "              # \"ssh-ed25519 AAAA... user@host\""
             , "              (throw \"SSH key is not set in users.users.root.openssh.authorizedKeys.keys in flake.nix\")"
             , "            ];"
+            , ""
+            , "            # NixOS release of the first installation, keep it unchanged after updates"
+            , "            system.stateVersion = \"25.11\";"
             ]
 
         -- The recipe sets the parameters too, hence `lib.mkForce`.
@@ -427,15 +439,21 @@ viewPageAppDeployFlake model pageApp deployTarget =
         ]
 
 
+{-| The docs link points to the `docsSection` heading of the deployment manual.
+-}
 viewPageAppDeployStep : String -> String -> Html Update
-viewPageAppDeployStep stepText docsAnchor =
+viewPageAppDeployStep stepText docsSection =
+    let
+        docsAnchor =
+            docsSection |> String.toLower |> String.replace " " "-"
+    in
     div [ class "d-flex justify-content-between align-items-center mb-3" ]
         [ p [ style "margin-bottom" "0em" ] [ text stepText ]
         , a
             [ href ("docs/manuals/user/deployment.html#" ++ docsAnchor)
             , class "d-flex align-items-center gap-1 text-decoration-none"
             , target "_blank"
-            , title "Deployment Documentation"
+            , title ("Deployment documentation: " ++ docsSection)
             ]
             [ iconBookHalf
             , text "Docs"

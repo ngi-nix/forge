@@ -411,6 +411,100 @@ services = {
 };
 ```
 
+### Secrets
+
+Secrets of a service component, like passwords, tokens or keys, are configured
+using the `secrets` option. Each secret has an insecure default `value`.
+
+Outputs for trying out the application (containers, the NixOS VM and tests) use
+default secrets. NixOS deployments generate random secrets instead.
+
+Each secret is available for service to read from
+`$CREDENTIALS_DIRECTORY/<secret>` file. If `environment` is set, the secret is
+also exported in this environment variable.
+
+```nix
+services = {
+  components.my-service = {
+    ...
+    secrets.secret-key = {
+      value = "insecure-default-key-change-in-production";
+      description = "Secret key for signing session cookies.";
+      environment = "SECRET_KEY";
+    };
+  };
+};
+```
+
+Secrets are also available in the `process.preStart` script, for example to
+create a default admin account on first start:
+
+```nix
+services = {
+  components.my-service = {
+    ...
+    secrets.admin-password = {
+      value = "insecure-default-password";
+      description = "Password of the default admin account.";
+    };
+
+    process.preStart = ''
+      if [ ! -e /var/lib/my-service/db.sqlite ]; then
+        my-service create-admin \
+          --password "$(< "$CREDENTIALS_DIRECTORY"/admin-password)"
+      fi
+    '';
+  };
+};
+```
+
+If the application reads a secret only from its configuration file, put a
+`__<secret-name>__` placeholder in the file and list the secret in `secrets` of
+the `process.configData` file. Unlike `@parameter@` placeholders of
+`pkgs.replaceVars`, secrets are replaced only when the service starts. Before
+each start, the file is copied, readable only by the service, and placeholders
+are replaced with secrets:
+
+```nix
+# my-service.toml
+# token = "__access-token__"
+
+services = {
+  components.my-service = {
+    ...
+    secrets.access-token = {
+      value = "insecure-default-token";
+      description = "Token for the administrative API.";
+    };
+
+    process.configData."my-service.toml" = {
+      source = ./my-service.toml;
+      path = "my-service.toml";
+      secrets = [ "access-token" ];
+    };
+  };
+};
+```
+
+> [!WARNING]
+> Default secret values are stored in the Nix store and are readable by all users.
+
+Default secrets are not used for production NixOS deployments. Instead, each
+secret which is not set by a secrets manager is generated automatically on first
+boot of the machine, using its `generator` (`openssl rand -hex 32` by default). See
+[application secrets](../../user/deployment.md#application-secrets) in the
+deployment manual. Set `generator` if the application expects a specific format
+of the secret:
+
+```nix
+secrets.secret = {
+  value = "aW5zZWN1cmUtZGVmYXVsdA=="; # base64 of "insecure-default"
+  description = "Base64 encoded secret for signing login cookies.";
+  # 16 random bytes, base64 encoded
+  generator = "${pkgs.openssl}/bin/openssl rand -base64 16";
+};
+```
+
 ### Health checks
 
 A health check can be configured for a service component using the `healthcheck`
