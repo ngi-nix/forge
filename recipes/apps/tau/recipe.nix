@@ -30,6 +30,9 @@ in
       tau-radio --username <user> --password <pass> --ip <server-ip> --port <server-port>
       ```
 
+      The tau-tower server accepts the user `user` with the password
+      `${app.services.components.tau-tower.secrets.source-password.value}`.
+
     '';
 
     links = {
@@ -68,6 +71,11 @@ in
             inherit (app.parameters) sourcePort broadcastPort;
           };
           path = "tau/tower.toml";
+          secrets = [ "source-password" ];
+        };
+        secrets.source-password = {
+          value = "password";
+          description = "Password of the tau-radio source stream (user `user`).";
         };
         endpoints = {
           source = {

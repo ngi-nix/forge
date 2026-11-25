@@ -10,9 +10,11 @@ let
   endpoints = app.services.components.stalwart.endpoints;
   stateDir = app.services.components.stalwart.process.stateDir;
 
-  inherit (app.parameters) hostname publicUrl adminPassword;
+  inherit (app.parameters) hostname publicUrl;
 
-  adminCredentials = "admin:${adminPassword}";
+  # The default `admin:<password>` credentials (in containers, in the NixOS VM and in tests).
+  adminCredentials = app.services.components.stalwart.secrets.recovery-admin.value;
+  adminPassword = lib.removePrefix "admin:" adminCredentials;
   webPort = toString endpoints.web.port;
 
   stalwart = pkgs.pkgsOriginal.stalwart_1;
@@ -45,7 +47,7 @@ in
       - POP3 with TLS: `${toString endpoints.pop3s.forwardedPort}`
       - ManageSieve: `${toString endpoints.sieve.forwardedPort}`
 
-      This configuration is for evaluation only. Before you use Stalwart in production, change the `adminPassword`, `hostname` and `publicUrl` parameters and configure TLS and DNS.
+      This configuration is for evaluation only. Before you use Stalwart in production, change the `hostname` and `publicUrl` parameters and configure TLS and DNS.
     '';
 
     categories = with forge-lib.categories; [ Email ];
@@ -60,10 +62,6 @@ in
       publicUrl = {
         value = "https://${hostname}:${toString endpoints.https.forwardedPort}";
         description = "Public HTTPS address of the server, for example the address of a reverse proxy. The web administration interface works only on this address.";
-      };
-      adminPassword = {
-        value = "admin";
-        description = "Password of the `admin` user of the web administration interface.";
       };
     };
 
@@ -97,7 +95,6 @@ in
             STALWART_PUBLIC_URL = publicUrl;
             # The container image has no system CA certificates.
             SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-            STALWART_RECOVERY_ADMIN = adminCredentials;
             # The service starts as root to bind the privileged ports, and then
             # runs as this user, which the runtimes create for the service component.
             RUN_AS_USER = "stalwart";
@@ -110,6 +107,12 @@ in
           '';
           packages = [ pkgs.coreutils ];
           user = "root";
+        };
+        secrets.recovery-admin = {
+          value = "admin:admin";
+          description = "Credentials of the `admin` user of the web administration interface, as `admin:<password>`.";
+          environment = "STALWART_RECOVERY_ADMIN";
+          generator = ''printf 'admin:%s' "$(${pkgs.openssl}/bin/openssl rand -hex 16)"'';
         };
         endpoints = {
           smtp = {
