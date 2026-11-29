@@ -13,15 +13,15 @@ let
 in
 {
   pkgs.bang = {
-    version = "0-unstable-2026-11-12";
+    version = "0-unstable-2026-11-26";
     description = "Binary Analysis Next Generation framework for recursive unpacking and analysis of binary files.";
     homePage = "https://github.com/armijnhemel/binaryanalysis-ng";
     mainProgram = "bang";
     license = lib.licenses.gpl3Only;
 
     source = {
-      git = "github:armijnhemel/binaryanalysis-ng/91516c1acd861d83d1c069f063a1e35e9c705315";
-      hash = "sha256-Xbx8x4gv/37LB1SnkHakSZ3fKiVDij5Q2x00fa2vu7E=";
+      git = "github:armijnhemel/binaryanalysis-ng/335eb15dc4437e18f214312bf679dc25df2f93fc";
+      hash = "sha256-OhaesP4+1ZapQGrUhxUrZ7MsM/EwCG3YGGSywsJvP34=";
     };
 
     build.builders.python = {
