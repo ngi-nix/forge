@@ -88,7 +88,17 @@ let
     ui = pkgs.callPackage ../ui/package.nix {
       inherit (config.packages) _forge;
       inherit appIcons appScreenshots;
-      buildElmApplication = (forge-inputs.elm2nix.lib.elm2nix pkgs).buildElmApplication;
+      buildElmApplication =
+        let
+          elm2nix = pkgs.callPackage ../flake/packages/elm2nix.nix { inherit forge-inputs; };
+          elm2nixLib = forge-inputs.elm2nix.lib.elm2nix pkgs;
+          generateRegistryDat = pkgs.callPackage "${forge-inputs.elm2nix}/nix/generate-registry-dat.nix" {
+            inherit elm2nix;
+          };
+        in
+        elm2nixLib.buildElmApplication.override {
+          inherit generateRegistryDat;
+        };
       highlight-js = pkgs.callPackage ../flake/packages/highlight-js.nix { };
     };
 
