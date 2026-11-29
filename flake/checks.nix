@@ -10,42 +10,67 @@
       pkgs,
       ...
     }:
-    {
-      checks = lib.concatMapAttrs (
-        packageName: package:
-        # `apps` and `pkgs` are invalid dedivations
-        # used as package sets (to support the .#apps.${name} syntax)
-        # hence filter them out (they do not have a `drvPath` attribute).
-        lib.optionalAttrs (lib.isDerivation package && lib.hasAttr "drvPath" package) (
-          let
-            subDrvs = [
-              # All packages passthru attributes
-              "env"
-              "test"
-              # All apps passthru attributes
-              "check-programs-main-package"
-              "container"
-              "program"
-              "test"
-              "test-programs"
-              "test-services-container"
-              "test-services-nixos"
-              "vm"
-            ];
-          in
-          lib.concatMapAttrs (
-            attrName: attr:
-            {
-              # Removing nested derivations so that `nix-eval-jobs --force-recurse`
-              # does not re-evaluate them.
-              # Explanation: https://github.com/ngi-nix/infra/issues/50#issuecomment-6114094518
-              ${packageName} = lib.removeAttrs package subDrvs;
-            }
-            // lib.optionalAttrs (lib.hasAttr attrName package && lib.isDerivation package.${attrName}) {
-              "${packageName}-${attrName}" = package.${attrName};
-            }
-          ) (lib.genAttrs subDrvs null)
+    let
+      # Removing nested derivations so that `nix-eval-jobs --force-recurse`
+      # run by `buildbot-nix` does not re-evaluate them as nested derivations.
+      # Explanation: https://github.com/ngi-nix/infra/issues/50#issuecomment-6114094518
+      subDrvs = [
+        # All packages passthru attributes
+        "env"
+        "test"
+        # All apps passthru attributes
+        "container"
+        "program"
+        "services"
+        "nixos"
+        "nixosModules"
+        "test-programs"
+        "test-services-container"
+        "test-services-nixos"
+        "vm"
+      ];
+
+      isRunnable = t: (t.script or "") != "" && !(t.broken or false);
+
+      hasAppTests =
+        app:
+        (
+          isRunnable app.test.services
+          && (app.services.runtimes.container.enable || app.services.runtimes.nixos.enable)
         )
-      ) config.packages;
+        || isRunnable app.test.programs;
+    in
+    {
+      checks =
+        # Real derivations in config.packages (e.g. apps.${name}, apps.${name}.{program,container,vm}, pkgs.${name}, _forge.*).
+        # Top-level sets like `apps` and `pkgs` do not have a `drvPath` attribute, hence filtered out.
+        lib.concatMapAttrs (
+          packageName: package:
+          lib.optionalAttrs (lib.isDerivation package && package ? drvPath) {
+            ${packageName} = lib.removeAttrs package subDrvs;
+          }
+        ) config.packages
+        # Package tests
+        // lib.concatMapAttrs (
+          pkgName: pkg:
+          let
+            package = config.packages."pkgs.${pkgName}" or null;
+          in
+          lib.optionalAttrs (package != null && package ? test && lib.isDerivation package.test) {
+            "pkgs.${pkgName}.test" = lib.removeAttrs package.test subDrvs;
+          }
+        ) (lib.filterAttrs (_: pkg: !pkg.broken && pkg.enable && !pkg.test.broken) config.forge.pkgs)
+        # App tests (aggregate test linkFarm, only if runnable tests exist)
+        // lib.concatMapAttrs (
+          appName: app:
+          let
+            package = config.packages."apps.${appName}" or null;
+          in
+          lib.optionalAttrs
+            (package != null && hasAppTests app && package ? test && lib.isDerivation package.test)
+            {
+              "apps.${appName}.test" = lib.removeAttrs package.test subDrvs;
+            }
+        ) (lib.filterAttrs (_: app: !app.broken && app.enable) config.forge.apps);
     };
 }
