@@ -147,11 +147,6 @@
             vm = app.services.runtimes.nixos.result.build;
           };
         }
-        // lib.optionalAttrs app.programs.runtimes.program.enable {
-          # The `programs.mainPackage` checks are app assertions (see `app.nix`),
-          # which run whenever the app is evaluated.
-          check-programs-main-package = app.programs.mainPackage;
-        }
         // tests
         // {
           test = pkgs.linkFarm "${app.name}-tests" (
