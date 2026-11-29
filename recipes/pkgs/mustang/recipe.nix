@@ -10,7 +10,7 @@ let
 in
 {
   pkgs.mustang = {
-    version = "0.9.41";
+    version = "0.9.42";
     description = "Full-featured desktop email, chat, video conference, calendar and contacts client.";
     homePage = "https://www.mustang.im";
     mainProgram = "mustang";
@@ -18,7 +18,7 @@ in
 
     source = {
       git = "github:mustang-im/mustang/v${recipe.version}";
-      hash = "sha256-t6RkwfhY8heef3ALUdZ9/M0wApvtkfeH3yBX1HHiuyY=";
+      hash = "sha256-6/+ebcr9MkyUrc3WUHHQQLG02xgNOae/vMea8V6RzwY=";
     };
 
     build.builders.standard = {
