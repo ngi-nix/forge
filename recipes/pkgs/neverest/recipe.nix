@@ -6,20 +6,20 @@
 
 {
   pkgs.neverest = {
-    version = "0.3.0";
+    version = "1.0.0";
     description = "CLI to synchronize PIM collections: mail, contact, calendar.";
     homePage = "https://pimalaya.org";
     mainProgram = "neverest";
     license = lib.licenses.mit;
 
     source = {
-      git = "github:pimalaya/neverest/v0.3.0";
-      hash = "sha256-nZ0qW1AIjKpmLQdXVDSHm9yedga451EF9yz3djWflJY=";
+      git = "github:pimalaya/neverest/v1.0.0";
+      hash = "sha256-h5cISmgzlFOE7YfxVCMBpCZEdPbMZmkQlWCa0q2qHfA=";
     };
 
     build.builders.rust = {
       enable = true;
-      cargoHash = "sha256-Pn7wK8+tR8qfyOR0W/RZUm+6IxlN4QjiQB5QXLXt55I=";
+      cargoHash = "sha256-cXSC+Av4YjyFGztUsbDzpMLxB1j/7iIud2+tc2Boduo=";
       packages.run = with pkgs; [
         libgit2
         sqlite
