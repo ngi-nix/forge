@@ -6,20 +6,20 @@
 
 {
   pkgs.calendula = {
-    version = "0.2.0";
+    version = "1.0.0";
     description = "CLI to manage calendars supporting CalDAV and ICS.";
     homePage = "https://pimalaya.org";
     mainProgram = "calendula";
     license = lib.licenses.agpl3Plus;
 
     source = {
-      git = "github:pimalaya/calendula/v0.2.0";
-      hash = "sha256-Rw9g/EdYElglrYF4VPe6xn6A4kg/WY1MFoLVP4vn1v8=";
+      git = "github:pimalaya/calendula/v1.0.0";
+      hash = "sha256-3ptUdsSEuYOIijAP7OT1flNcxxCsxNmMghGIlvwFDPA=";
     };
 
     build.builders.rust = {
       enable = true;
-      cargoHash = "sha256-3CwtSy8u6SKxKs8eTUgz0ctt667tfR5yB3EL1eWmn9c=";
+      cargoHash = "sha256-yBW49RVB6CGQz3wHazNEMQDsBtXD8+dNe0NnHHrmm7c=";
       packages.run = with pkgs; [
         libgit2
         sqlite
