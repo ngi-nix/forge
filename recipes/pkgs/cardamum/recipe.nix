@@ -6,20 +6,20 @@
 
 {
   pkgs.cardamum = {
-    version = "0.3.0";
+    version = "1.0.0";
     description = "CLI to manage contacts supporting CardDAV and Vdir.";
     homePage = "https://pimalaya.org";
     mainProgram = "cardamum";
     license = lib.licenses.agpl3Plus;
 
     source = {
-      git = "github:pimalaya/cardamum/v0.3.0";
-      hash = "sha256-2tN7RXMXTdRNlbp3h7Xb0n65skP+RaYmaCSnO2eYFfQ=";
+      git = "github:pimalaya/cardamum/v1.0.0";
+      hash = "sha256-e3pDzIFJbx1dDCF3lQjhPJ1cp+7TxlXWZQdpsFE/XVI=";
     };
 
     build.builders.rust = {
       enable = true;
-      cargoHash = "sha256-AyeaPRxnTP8FYqrt1VNvImfje2NsILVxq17kIoOsx8M=";
+      cargoHash = "sha256-19oaNxulVrW6HpdcTHh3YtBPz0FKDkrk3W99F5hWMjU=";
       packages.run = with pkgs; [
         libgit2
         sqlite
