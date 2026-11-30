@@ -10,7 +10,7 @@ let
 in
 {
   pkgs.mustang = {
-    version = "0.9.41";
+    version = "0.9.42";
     description = "Full-featured desktop email, chat, video conference, calendar and contacts client.";
     homePage = "https://www.mustang.im";
     mainProgram = "mustang";
@@ -18,7 +18,7 @@ in
 
     source = {
       git = "github:mustang-im/mustang/v${recipe.version}";
-      hash = "sha256-t6RkwfhY8heef3ALUdZ9/M0wApvtkfeH3yBX1HHiuyY=";
+      hash = "sha256-6/+ebcr9MkyUrc3WUHHQQLG02xgNOae/vMea8V6RzwY=";
     };
 
     build.builders.standard = {
@@ -69,6 +69,8 @@ in
           --build-from-source \
           --force
 
+        # electron-vite peaks at ~4.5 GB of ram, increase node's default 4 GB heap limit to prevent OOM.
+        export NODE_OPTIONS="--max-old-space-size=8192"
         npx electron-vite build
 
         npx electron-builder \
@@ -110,7 +112,8 @@ in
       #     "lib"
       #   ],
       #   "resolutions": {
-      #     "vite": "^7.3.1"
+      #     "vite": "^7.3.1",
+      #     "compute-scroll-into-view": "~3.1.1"
       #   }
       # }
       #
@@ -125,7 +128,7 @@ in
       # cp yarn.lock ../recipes/pkgs/mustang/yarn.lock
       yarnDeps = pkgs.fetchYarnDeps {
         yarnLock = ./yarn.lock;
-        hash = "sha256-n7HBQbZSYbWlMcxIhfVNniE6lnJONxUdeTCNW14uggA=";
+        hash = "sha256-G2UY3GCFsygOGthIbyyjD1n/bscTFJKGm6kDgb9WxWg=";
       };
 
       desktopItems = [
