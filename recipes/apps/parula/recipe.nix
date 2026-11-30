@@ -5,12 +5,12 @@
   ...
 }:
 {
-  apps.mustang = {
-    displayName = "Mustang";
+  apps.parula = {
+    displayName = "Parula";
     description = "Full-featured desktop email, chat, video conference, calendar and contacts client.";
     categories = with forge-lib.categories; [ Chat ];
     usage = ''
-      Mustang is a full desktop client combining email, chat,
+      Parula is a full desktop client combining email, chat,
       video conferencing, calendar, contacts, and file sharing in one app. Data
       is stored and processed locally rather than passing through a server or
       cloud service, apart from the mail/calendar/contacts servers you connect
@@ -21,9 +21,9 @@
     '';
 
     links = {
-      website = "https://www.mustang.im";
-      source = "https://github.com/mustang-im/mustang";
-      docs = "https://github.com/mustang-im/mustang/wiki";
+      website = "https://parula.app";
+      source = "https://github.com/parula-app/parula";
+      docs = "https://github.com/parula-app/parula/wiki";
     };
 
     icon = ./icon.svg;
@@ -36,12 +36,10 @@
     };
 
     programs = {
-      mainPackage = pkgs.mustang;
-      packages = [ pkgs.mustang ];
+      mainPackage = pkgs.parula;
+      packages = [ pkgs.parula ];
       runtimes.program.enable = true;
       runtimes.shell.enable = true;
     };
-
-    # Mustang have no cli to run test with
   };
 }
