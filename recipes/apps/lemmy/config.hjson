@@ -1,0 +1,18 @@
+{
+  database: {
+    host: "database"
+    port: 5432
+    user: "lemmy"
+    database: "lemmy"
+  }
+  hostname: "localhost"
+  bind: "0.0.0.0"
+  port: @port@
+  tls_enabled: false
+  setup: {
+    admin_username: "admin"
+    admin_password: "password"
+    site_name: "Lemmy"
+    admin_email: "admin@localhost"
+  }
+}
