@@ -90,8 +90,9 @@ in
     services = {
       components.krill = {
         process.configData."krill.conf" = {
-          source = pkgs.replaceVars ./krill.conf { inherit (app.parameters) port; };
+          source = ./krill.conf;
           path = "krill.conf";
+          parameters = [ "port" ];
         };
         process.command = lib.getExe' pkgs.krill "krill";
         process.argv = [
