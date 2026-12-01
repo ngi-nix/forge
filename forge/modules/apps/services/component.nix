@@ -1,6 +1,7 @@
 {
   name,
   config,
+  app,
   forge-inputs,
   pkgs,
 
@@ -26,27 +27,10 @@
           (lib.modules.importApply (forge-inputs.nixpkgs + "/lib/services/config-data.nix") {
             inherit pkgs;
           })
-          # Secrets in configuration files, added to the `configData` entries.
-          {
-            options.configData = lib.mkOption {
-              type = lib.types.lazyAttrsOf (
-                lib.types.submodule {
-                  options.secrets = lib.mkOption {
-                    type = lib.types.listOf lib.types.str;
-                    default = [ ];
-                    description = ''
-                      Names of service secrets to put into the file. Each `__<secret-name>__`
-                      placeholder in the file is replaced with the secret.
-
-                      The file is copied instead of linked, readable only by the service,
-                      and placeholders are replaced before each start of the service.
-                    '';
-                    example = [ "access-token" ];
-                  };
-                }
-              );
-            };
-          }
+          (lib.modules.importApply ./config-data.nix {
+            inherit app pkgs;
+            component = config;
+          })
           {
             options = {
               command = lib.mkOption {
