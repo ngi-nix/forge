@@ -67,10 +67,12 @@ in
       components.tau-tower = {
         process.command = pkgs.tau-tower;
         process.configData."tau/tower.toml" = {
-          source = pkgs.replaceVars ./config.toml {
-            inherit (app.parameters) sourcePort broadcastPort;
-          };
+          source = ./config.toml;
           path = "tau/tower.toml";
+          parameters = [
+            "sourcePort"
+            "broadcastPort"
+          ];
           secrets = [ "source-password" ];
         };
         secrets.source-password = {

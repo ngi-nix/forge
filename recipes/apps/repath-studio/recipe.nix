@@ -64,8 +64,9 @@ in
           REPATH_STUDIO_WEB_ROOT = "${pkgs.repath-studio-web}/share/repath-studio-web";
         };
         process.configData."Caddyfile" = {
-          source = pkgs.replaceVars ./Caddyfile { inherit (app.parameters) port; };
+          source = ./Caddyfile;
           path = "Caddyfile";
+          parameters = [ "port" ];
         };
         process.command = pkgs.caddy;
         process.argv = [
