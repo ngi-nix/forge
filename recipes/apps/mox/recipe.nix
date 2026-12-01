@@ -84,10 +84,13 @@ in
     services = {
       components.mox = {
         process.configData."mox.conf" = {
-          source = pkgs.replaceVars ./mox.conf {
-            inherit (app.parameters) accountPort adminPort webmailPort;
-          };
+          source = ./mox.conf;
           path = "mox.conf";
+          parameters = [
+            "accountPort"
+            "adminPort"
+            "webmailPort"
+          ];
         };
         process.configData."domains.conf" = {
           source = ./domains.conf;
