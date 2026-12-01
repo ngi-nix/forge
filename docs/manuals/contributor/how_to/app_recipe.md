@@ -185,6 +185,24 @@ in
 }
 ```
 
+To put parameters into a configuration file, write `@<parameter>@` placeholders
+in the file and list the parameters in `parameters` of the `process.configData`
+file. Placeholders are replaced when the app is built, and any placeholder left
+in the file fails the build:
+
+```nix
+# my-app.toml
+# port = @port@
+
+services.components.my-app = {
+  process.configData."my-app.toml" = {
+    source = ./my-app.toml;
+    path = "my-app.toml";
+    parameters = [ "port" ];
+  };
+};
+```
+
 Users can change the application parameters with the `override` function of the
 application output. It accepts only the parameters that the recipe sets, with
 the same type.
@@ -460,8 +478,8 @@ services = {
 
 If the application reads a secret only from its configuration file, put a
 `__<secret-name>__` placeholder in the file and list the secret in `secrets` of
-the `process.configData` file. Unlike `@parameter@` placeholders of
-`pkgs.replaceVars`, secrets are replaced only when the service starts. Before
+the `process.configData` file. Unlike `@<parameter>@` placeholders of
+[parameters](#parameters), secrets are replaced only when the service starts. Before
 each start, the file is copied, readable only by the service, and placeholders
 are replaced with secrets:
 
@@ -485,6 +503,10 @@ services = {
   };
 };
 ```
+
+Evaluation of the app fails if `secrets` lists a secret which the component
+doesn't have, or if the file has a placeholder of a secret which is not in
+`secrets`.
 
 > [!WARNING]
 > Default secret values are stored in the Nix store and are readable by all users.

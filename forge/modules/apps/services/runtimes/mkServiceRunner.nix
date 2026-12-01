@@ -35,11 +35,11 @@ let
 
   enabledConfigFiles = lib.filter (file: file.enable) (lib.attrValues process.configData);
 
-  # `"${file.source}"` copies a path value to the store. `toString` does not.
+  # `"${file.finalSource}"` copies a path value to the store. `toString` does not.
   linkConfigFile = file: ''
-    echo ${esc "Config: ${file.path} -> ${file.source}"} >&2
+    echo ${esc "Config: ${file.path} -> ${file.finalSource}"} >&2
     mkdir --parents "$XDG_CONFIG_HOME"/${esc (dirOf file.path)}
-    ln --symbolic --force ${esc "${file.source}"} "$XDG_CONFIG_HOME"/${esc file.path}
+    ln --symbolic --force ${esc "${file.finalSource}"} "$XDG_CONFIG_HOME"/${esc file.path}
   '';
 
   setupScript = pkgs.writeShellScript "${name}-setup" setup;
@@ -75,16 +75,12 @@ let
   # Replace the linked file with a copy readable only by the service, and replace
   # each `__<secret-name>__` in it with the secret. `replace-secret` reads each
   # secret from its file, so the secret is not in a command line.
-  replaceConfigSecrets =
-    file:
-    assert lib.assertMsg (lib.all (secret: service.secrets ? ${secret}) file.secrets)
-      "mkServiceRunner ${name}: `configData.${file.path}.secrets` uses an unknown secret, available secrets: ${lib.concatStringsSep ", " (lib.attrNames service.secrets)}.";
-    ''
-      install -m 600 ${esc "${file.source}"} "$XDG_CONFIG_HOME"/${esc file.path} || exit 1
-      ${lib.concatMapStrings (secret: ''
-        ${pkgs.replace-secret}/bin/replace-secret ${esc "__${secret}__"} "$CREDENTIALS_DIRECTORY"/${esc secret} "$XDG_CONFIG_HOME"/${esc file.path} || exit 1
-      '') file.secrets}
-    '';
+  replaceConfigSecrets = file: ''
+    install -m 600 ${esc "${file.finalSource}"} "$XDG_CONFIG_HOME"/${esc file.path} || exit 1
+    ${lib.concatMapStrings (secret: ''
+      ${pkgs.replace-secret}/bin/replace-secret ${esc "__${secret}__"} "$CREDENTIALS_DIRECTORY"/${esc secret} "$XDG_CONFIG_HOME"/${esc file.path} || exit 1
+    '') file.secrets}
+  '';
 
   startScript = pkgs.writeShellScript "${name}-start" ''
     ${exportSecrets}
