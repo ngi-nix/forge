@@ -14,7 +14,7 @@
 
     runtimes = lib.mkOption {
       type = lib.types.submoduleWith {
-        modules = [ ./runtimes ];
+        modules = [ ./programs/runtimes.nix ];
       };
       default = { };
       description = "Program runtimes.";

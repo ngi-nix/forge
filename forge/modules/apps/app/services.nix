@@ -10,7 +10,7 @@
       type = lib.types.attrsOf (
         lib.types.submoduleWith {
           inherit specialArgs;
-          modules = [ ./component.nix ];
+          modules = [ ./services/components.nix ];
         }
       );
       default = { };
@@ -24,14 +24,14 @@
     runtimes = lib.mkOption {
       type = lib.types.submoduleWith {
         inherit specialArgs;
-        modules = [ ./runtimes ];
+        modules = [ ./services/runtimes.nix ];
       };
       default = { };
       description = "Portable services runtimes.";
     };
 
     resources = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule ./resource.nix);
+      type = lib.types.attrsOf (lib.types.submodule ./services/resources.nix);
       default = { };
       description = ''
         Resource configuration.

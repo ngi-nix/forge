@@ -28,7 +28,7 @@ let
         {
           imports = [
             # Definitions of options under `forge`.
-            ./modules/apps
+            ./modules/apps.nix
             ./modules/pkgs.nix
             ./modules/forge.nix
             # Packages building the forge.
