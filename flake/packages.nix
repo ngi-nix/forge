@@ -2,11 +2,7 @@
 {
   perSystem =
     {
-      self',
-      config,
-      lib,
       pkgs,
-      system,
       ...
     }:
 
