@@ -29,10 +29,10 @@
           pkgs.elmPackages.elm-review
           pkgs.elmPackages.elm-test
           pkgs.elmPackages.elm-test-rs
+          pkgs.elmPackages.elm-watch
           pkgs.esbuild
           pkgs.nodejs
           pkgs.watchman
-          forge-inputs.self.legacyPackages.${system}.elm-watch
         ];
 
         ui-test = [
