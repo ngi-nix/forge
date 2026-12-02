@@ -71,6 +71,13 @@
             {
               "apps.${appName}.test" = lib.removeAttrs package.test subDrvs;
             }
-        ) (lib.filterAttrs (_: app: !app.broken && app.enable) config.forge.apps);
+        ) (lib.filterAttrs (_: app: !app.broken && app.enable) config.forge.apps)
+        # Dev shells
+        // lib.concatMapAttrs (
+          shellName: shell:
+          lib.optionalAttrs (lib.isDerivation shell && shell ? drvPath) {
+            "shells.${shellName}" = lib.removeAttrs shell subDrvs;
+          }
+        ) config.devShells;
     };
 }
