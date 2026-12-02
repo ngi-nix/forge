@@ -8,7 +8,7 @@
     programs = lib.mkOption {
       type = lib.types.submoduleWith {
         inherit specialArgs;
-        modules = [ ./programs.nix ];
+        modules = [ ./test/programs.nix ];
       };
       default = { };
       description = "Program test configuration.";
@@ -17,7 +17,7 @@
     services = lib.mkOption {
       type = lib.types.submoduleWith {
         inherit specialArgs;
-        modules = [ ./services ];
+        modules = [ ./test/services.nix ];
       };
       default = { };
       description = "Services test configuration.";

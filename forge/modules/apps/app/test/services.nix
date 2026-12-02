@@ -11,8 +11,8 @@ in
 
 {
   imports = [
-    ./nixos.nix
-    ./container.nix
+    ./services/nixos.nix
+    ./services/container.nix
   ];
 
   options = {
