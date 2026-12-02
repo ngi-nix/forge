@@ -47,7 +47,7 @@
                     enable = forgeArgs.config.enable;
                     forgeOptions = forgeArgs.options;
                   };
-                  modules = [ ./app.nix ];
+                  modules = [ ./apps/app.nix ];
                 }
               );
             };

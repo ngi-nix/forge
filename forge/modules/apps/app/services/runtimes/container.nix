@@ -29,7 +29,7 @@ let
       if [ "''${CREDENTIALS_DIRECTORY:-}" = ${secretsDir serviceName} ]; then
         ${lib.concatMapAttrsStringSep "\n" (
           secretName: secret:
-          import ../generateSecret.nix {
+          import ./lib/generateSecret.nix {
             inherit secret;
             file = "${secretsDir serviceName}/${secretName}";
           }
@@ -39,7 +39,7 @@ let
 
   runners = lib.mapAttrs (
     serviceName: service:
-    import ../mkServiceRunner.nix {
+    import ./lib/mkServiceRunner.nix {
       inherit lib pkgs service;
       name = "${app.name}-${serviceName}";
       setup = config.components.${serviceName}.setup or "";
@@ -184,7 +184,7 @@ in
       name: service:
       let
         stream = pkgs.dockerTools.streamLayeredImage (
-          import ./modules/image.nix (
+          import ./container/image.nix (
             {
               inherit service;
               serviceName = name;

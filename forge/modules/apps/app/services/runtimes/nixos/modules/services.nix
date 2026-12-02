@@ -42,7 +42,7 @@
         {
           Type = "simple";
           ExecStart = lib.getExe (
-            import ../../mkServiceRunner.nix {
+            import ../../lib/mkServiceRunner.nix {
               inherit lib pkgs service;
               name = "${app.name}-${serviceName}";
             }
