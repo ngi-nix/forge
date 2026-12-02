@@ -75,10 +75,12 @@ in
       runtimes.shell.enable = true;
     };
 
-    test.programs.script = ''
-      slipshow compile ${app.data.presentation.path} -o presentation.html
-      test -s presentation.html
-      ${lib.concatMapStringsSep "\n" (t: "test -e ${t}") (lib.attrValues pkgs.slipshow.tests)}
-    '';
+    test = {
+      programs.script = ''
+        slipshow compile ${app.data.presentation.path} -o presentation.html
+        test -s presentation.html
+      '';
+      extra = pkgs.slipshow.tests;
+    };
   };
 }
