@@ -1,10 +1,15 @@
 {
+  config,
   forge-lib,
   lib,
   pkgs,
   ...
 }:
 
+let
+  app = config.apps.slipshow;
+  usageSnippets = forge-lib.snippets.usage app;
+in
 {
   pkgs.slipshow = {
     build.builders.identity = {
@@ -23,20 +28,32 @@
       Slipshow is a presentation engine that uses a continuous scrolling canvas
       instead of discrete slides, allowing for more flexible and dynamic presentations.
 
-      Compile a Slipshow presentation to HTML
+      First, ${usageSnippets.run-shell}.
 
-      ```bash
-      slipshow compile presentation.md
+      Here is a sample presentation for testing slipshow:
+
+      ```markdown file ${app.data.presentation.name}
+      ${app.data.presentation}
       ```
 
-      Start a live preview server
+      Compile a Slipshow presentation to HTML:
 
       ```bash
-      slipshow serve presentation.md
+      slipshow compile ${app.data.presentation.name}
+      ```
+
+      Start a live preview server (with auto-reload on file changes):
+
+      ```bash
+      slipshow serve ${app.data.presentation.name}
       ```
     '';
 
     icon = ./icon.svg;
+
+    data = {
+      presentation = ./presentation.md;
+    };
 
     links = {
       docs = "https://docs.slipshow.org/en/stable/";
@@ -59,8 +76,9 @@
     };
 
     test.programs.script = ''
-      echo "# Hello" > presentation.md
-      slipshow compile presentation.md
+      slipshow compile ${app.data.presentation.path} -o presentation.html
+      test -s presentation.html
+      ${lib.concatMapStringsSep "\n" (t: "test -e ${t}") (lib.attrValues pkgs.slipshow.tests)}
     '';
   };
 }
