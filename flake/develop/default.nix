@@ -2,6 +2,7 @@
 {
   perSystem =
     {
+      config,
       pkgs,
       lib,
       system,
@@ -15,18 +16,6 @@
         inputs = forge-inputs;
         inherit formatter;
       };
-
-      sphinxEnv = pkgs.python3.withPackages (pyPkgs: [
-        pyPkgs.linkify-it-py
-        pyPkgs.sphinx
-        pyPkgs.sphinx-autobuild
-        pyPkgs.myst-parser
-        pyPkgs.sphinx-book-theme
-        pyPkgs.sphinx-copybutton
-        pyPkgs.sphinx-design
-        pyPkgs.sphinx-sitemap
-        pyPkgs.sphinx-notfound-page
-      ]);
 
       devPkgs = {
         tools = [
@@ -58,8 +47,7 @@
           forge-inputs.self.legacyPackages.${system}.elm2nix
         ];
 
-        docs = [
-          sphinxEnv
+        docs = config.packages._forge.docs.nativeBuildInputs ++ [
           pkgs.gnumake
         ];
       };
