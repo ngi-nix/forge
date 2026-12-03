@@ -99,10 +99,10 @@ def test_commit_message_uses_old_version(
     ]
 
 
-def test_git_failure_is_handled(
+def test_git_add_failure_is_reported(
     make_recipe, run_main, fake_detector, fake_updater, simple_recipe_text, monkeypatch
 ) -> None:
-    """A failing ``git add`` escapes after the recipe was already written.
+    """A failing ``git add`` is reported and leaves the written update alone.
 
     Cannot use ``commit_run``: this test replaces ``subprocess.run`` with a
     raising fake *before* running ``main()``.
@@ -119,19 +119,50 @@ def test_git_failure_is_handled(
 
     detector = fake_detector(BUMP)
 
-    with pytest.raises(subprocess.CalledProcessError):
-        _ = run_main(
-            ["demo", "--commit", "--skip-prefetch"],
-            detector=detector,
-            hash_updater=fake_updater(),
-        )
+    code, out, _err = run_main(
+        ["demo", "--commit", "--skip-prefetch"],
+        detector=detector,
+        hash_updater=fake_updater(),
+    )
 
+    assert code == 1
+    assert "Failed to commit 'demo' (git add exited 1)" in out
     assert len(calls) == 1
     assert call_argv(calls[0]) == [
         "git",
         "add",
         str(path.relative_to(Path.cwd())),
     ]
+    assert 'version = "2.0.0"' in path.read_text()
+
+
+def test_git_commit_failure_reports_stderr(
+    make_recipe, run_main, fake_detector, fake_updater, simple_recipe_text, monkeypatch
+) -> None:
+    """A failing ``git commit`` keeps the update and includes its stderr."""
+    path = make_recipe("demo", simple_recipe_text)
+
+    calls: list[SubprocessCall] = []
+
+    def fail_on_commit(*args: object, **kwargs: object) -> None:
+        calls.append((args, kwargs))
+        if len(calls) == 2:
+            raise subprocess.CalledProcessError(
+                1, "git", stderr=b"hook declined the commit\n"
+            )
+
+    monkeypatch.setattr(subprocess, "run", fail_on_commit)
+
+    code, out, _err = run_main(
+        ["demo", "--commit", "--skip-prefetch"],
+        detector=fake_detector(BUMP),
+        hash_updater=fake_updater(),
+    )
+
+    assert code == 1
+    assert "Failed to commit 'demo' (git commit exited 1)" in out
+    assert "hook declined the commit" in out
+    assert len(calls) == 2
     assert 'version = "2.0.0"' in path.read_text()
 
 
