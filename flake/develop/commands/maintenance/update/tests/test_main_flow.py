@@ -292,12 +292,13 @@ def test_all_on_empty_root(recipes_root, run_main, fake_detector, fake_updater):
     assert detector.calls == []
 
 
-def test_all_treats_plain_files_as_recipes(
+def test_all_ignores_plain_files(
     recipes_root, make_recipe, run_main, fake_detector, fake_updater, simple_recipe_text
 ):
-    """Non-directory entries are attempted as recipe names (current behavior)."""
+    """Non-directory entries are not treated as recipe names."""
     path = make_recipe("demo", simple_recipe_text)
-    _stray = (recipes_root / "stray.txt").write_text("not a recipe")
+    stray = recipes_root / "stray.txt"
+    _stray = stray.write_text("not a recipe")
     detector = fake_detector(BUMP)
 
     code, out, _err = run_main(
@@ -305,8 +306,9 @@ def test_all_treats_plain_files_as_recipes(
     )
 
     assert code == 0
-    assert "Recipe 'stray.txt' not found" in out
+    assert "stray.txt" not in out
     assert 'version = "2.0.0"' in path.read_text()
+    assert stray.read_text() == "not a recipe"
 
 
 def test_prefetch_timeout_reaches_updater(
