@@ -128,7 +128,9 @@ def main(
         )
 
     names = (
-        sorted(p.name for p in args.recipes_root.iterdir()) if args.all else args.recipe
+        sorted(p.name for p in args.recipes_root.iterdir() if p.is_dir())
+        if args.all
+        else args.recipe
     )
 
     parser = RecipeParser(args.recipes_root)
