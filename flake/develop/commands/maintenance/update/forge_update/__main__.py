@@ -113,7 +113,7 @@ def main(
 
     if not args.recipe and not args.all:
         build_parser().print_help()
-        sys.exit(0)
+        return 0
 
     if args.all and args.recipe:
         build_parser().error("--all cannot be used with recipe names")
