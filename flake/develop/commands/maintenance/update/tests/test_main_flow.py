@@ -194,7 +194,7 @@ def test_url_source_without_version_reports_error_and_continues(
         ["bad", "good"], detector=detector, hash_updater=fake_updater(field=None)
     )
 
-    assert code == 0
+    assert code == 1
     assert "bad" in out
     assert "Cannot detect version from URL" in out
     assert bad_path.read_text() == URL_RECIPE
@@ -374,7 +374,7 @@ def test_all_does_not_recurse(
         ["--all", "--skip-prefetch"], detector=detector, hash_updater=fake_updater()
     )
 
-    assert code == 0
+    assert code == 1
     assert "Recipe 'container' not found" in out
     assert 'version = "2.0.0"' in path.read_text()
     assert nested_recipe.read_text() == simple_recipe_text
