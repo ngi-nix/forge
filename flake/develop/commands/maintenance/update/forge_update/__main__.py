@@ -13,7 +13,7 @@ from colorama import Fore, Style
 from colorama import init as colorama_init
 
 from .builder import NixBuildHashUpdater
-from .errors import ForgeUpdateError
+from .errors import CommitError, ForgeUpdateError
 from .interfaces import HashUpdaterProtocol, VersionDetectorProtocol
 from .recipe import RecipeParser, RecipeWriter
 from .types import PackageEntry, Recipe, VersionResult
@@ -44,12 +44,26 @@ def _progress(label: str) -> Generator[None]:
         _ = sys.stdout.write("\r\033[K")
 
 
+def _stderr_text(exc: subprocess.CalledProcessError) -> str:
+    stderr = exc.stderr or ""
+    # Git runs without text=True, so stderr is bytes. Decode undecodable
+    # sequences instead of raising; pass through a str if text mode is added.
+    return stderr.decode(errors="replace") if isinstance(stderr, bytes) else stderr
+
+
+def _run_git(args: list[str], pname: str) -> None:
+    try:
+        _ = subprocess.run(args, check=True, capture_output=True)
+    except subprocess.CalledProcessError as e:
+        raise CommitError(
+            pname, " ".join(args[:2]), e.returncode, _stderr_text(e)
+        ) from e
+
+
 def _commit_recipe(recipe: Recipe, pkg: PackageEntry, result: VersionResult) -> None:
     msg = f"recipes(pkgs.{pkg.pname}): {pkg.version} -> {result.version}"
-    _ = subprocess.run(
-        ["git", "add", str(recipe.abs_path)], check=True, capture_output=True
-    )
-    _ = subprocess.run(["git", "commit", "-m", msg], check=True, capture_output=True)
+    _run_git(["git", "add", str(recipe.abs_path)], pkg.pname)
+    _run_git(["git", "commit", "-m", msg], pkg.pname)
     print(f"  {style('committed', Style.DIM)}")
 
 
@@ -199,6 +213,9 @@ def main(
                     _print_changes(writer, before)
 
             writer.apply_text(recipe)
+            # The update is on disk. A later failure (for example a failed
+            # commit) must not restore the pre-update bytes.
+            original_text = None
 
             if args.commit and not args.dry_run:
                 _commit_recipe(recipe, pkg, result)

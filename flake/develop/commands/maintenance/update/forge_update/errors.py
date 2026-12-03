@@ -27,7 +27,7 @@ class PrefetchError(ForgeUpdateError):
         super().__init__(f"Prefetch failed: {detail}")
 
 
-def _format_build_stderr(stderr: str, max_lines: int = 20) -> str:
+def _format_stderr_tail(stderr: str, max_lines: int = 20) -> str:
     lines = stderr.strip().splitlines()
     if not lines:
         return ""
@@ -47,7 +47,26 @@ class BuildError(ForgeUpdateError):
         self.stderr = stderr
 
         msg = f"Build of '{pname}' failed (exit {exit_code})"
-        extra = _format_build_stderr(stderr)
+        extra = _format_stderr_tail(stderr)
+
+        if extra:
+            msg += f"\n{extra}"
+
+        super().__init__(msg)
+
+
+class CommitError(ForgeUpdateError):
+    exit_code: int
+    stderr: str
+
+    def __init__(
+        self, pname: str, command: str, exit_code: int, stderr: str = ""
+    ) -> None:
+        self.exit_code = exit_code
+        self.stderr = stderr
+
+        msg = f"Failed to commit '{pname}' ({command} exited {exit_code})"
+        extra = _format_stderr_tail(stderr)
 
         if extra:
             msg += f"\n{extra}"
