@@ -89,12 +89,7 @@ def fake_updater() -> Callable[..., FakeHashUpdater]:
 def run_main(
     capsys: pytest.CaptureFixture[str],
 ) -> Callable[..., tuple[int, str, str]]:
-    """Run ``main()`` with injected fakes, normalizing exit styles.
-
-    ``main()`` raises ``SystemExit`` for the no-args and ``--all`` conflict
-    paths, but returns an ``int`` otherwise. This helper collapses both into a
-    single exit code.
-    """
+    """Run ``main()`` with injected fakes and capture its output."""
 
     def _run(
         argv: list[str],
@@ -102,10 +97,7 @@ def run_main(
         detector: FakeVersionDetector | None = None,
         hash_updater: FakeHashUpdater | None = None,
     ) -> tuple[int, str, str]:
-        try:
-            code = main_module.main(argv, detector=detector, hash_updater=hash_updater)
-        except SystemExit as exc:
-            code = exc.code if isinstance(exc.code, int) else 0
+        code = main_module.main(argv, detector=detector, hash_updater=hash_updater)
         captured = capsys.readouterr()
         return code, captured.out, captured.err
 

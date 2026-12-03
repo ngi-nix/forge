@@ -20,10 +20,9 @@ ARGPARSE_EXIT_STATUS = 2
 def test_no_args_prints_help(capsys):
     argv = []
 
-    with pytest.raises(SystemExit) as err:
-        main_module.main(argv)
+    code = main_module.main(argv)
 
-    assert err.value.code == SCRIPT_SUCCESS_STATUS
+    assert code == SCRIPT_SUCCESS_STATUS
 
     captured = capsys.readouterr()
 
