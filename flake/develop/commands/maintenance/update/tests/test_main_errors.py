@@ -1,8 +1,8 @@
 """Failure recovery in ``main()``.
 
 The contract pinned here: a failed recipe is reported on stdout and skipped,
-the remaining recipes still run, and ``main()`` returns ``0`` regardless of
-failures (current behavior; TODO: return ``1`` on failure).
+the remaining recipes still run, and ``main()`` returns ``1`` if any recipe
+failed.
 """
 
 import hashlib
@@ -55,7 +55,7 @@ def test_missing_recipe_prints_error_and_continues(
 
     expected_root = recipes_root.relative_to(Path.cwd())
 
-    assert code == 0
+    assert code == 1
     assert f"Recipe 'missing' not found in {expected_root}" in out
     assert 'version = "2.0.0"' in good.read_text()
 
@@ -68,7 +68,7 @@ def test_parse_error_is_reported(make_recipe, run_main, fake_updater) -> None:
 
     expected_path = path.relative_to(Path.cwd())
 
-    assert code == 0
+    assert code == 1
     assert f"Failed to parse {expected_path}" in out
     assert "no package declarations found" in out
     assert path.read_text() == BROKEN_RECIPE
@@ -86,7 +86,7 @@ def test_inherited_recipe_unsupported(
         ["demo", "good"], detector=detector, hash_updater=fake_updater()
     )
 
-    assert code == 0
+    assert code == 1
     assert (
         "'demo' cannot be auto-updated: package is inherited from another recipe" in out
     )
@@ -115,7 +115,7 @@ def test_build_error_restores_original_bytes(
     recorded_writes = [(written.resolve(), text) for written, text in record_writes]
 
     # The failure is reported and only the source hash was attempted.
-    assert code == 0
+    assert code == 1
     assert "Build of 'demo' failed (exit 1)" in out
     assert "error: build failed" in out
     assert len(updater.source_calls) == 1
@@ -132,7 +132,7 @@ def test_error_before_original_read_does_not_restore(
     """A missing recipe fails before parsing; no write is attempted."""
     code, out, _err = run_main(["missing"], hash_updater=fake_updater())
 
-    assert code == 0
+    assert code == 1
     assert "Recipe 'missing' not found" in out
     assert record_writes == []
     assert not (recipes_root / "missing").exists()
@@ -150,7 +150,7 @@ def test_commit_not_called_after_error(
         ["demo", "--commit"], detector=detector, hash_updater=updater
     )
 
-    assert code == 0
+    assert code == 1
     assert "Build of 'demo' failed (exit 1)" in out
     assert git_spy == []
 
@@ -167,7 +167,7 @@ def test_two_recipes_first_fails_second_succeeds(
         ["broken", "good"], detector=detector, hash_updater=fake_updater()
     )
 
-    assert code == 0
+    assert code == 1
     lines = out.splitlines()
     failure_index = _line_index(lines, "Failed to parse")
     success_index = _line_index(lines, "+2.0.0")
@@ -176,9 +176,9 @@ def test_two_recipes_first_fails_second_succeeds(
     assert 'version = "2.0.0"' in good.read_text()
 
 
-def test_error_exit_code(run_main, fake_updater) -> None:
-    """Failures still exit ``0``: pinned current behavior awaiting D2."""
+def test_failure_exit_code(run_main, fake_updater) -> None:
+    """Any failed recipe makes the run exit non-zero."""
     code, out, _err = run_main(["missing"], hash_updater=fake_updater())
 
-    assert code == 0
+    assert code == 1
     assert "Recipe 'missing' not found" in out

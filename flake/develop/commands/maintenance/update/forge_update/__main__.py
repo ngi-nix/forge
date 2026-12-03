@@ -134,6 +134,7 @@ def main(
     )
 
     parser = RecipeParser(args.recipes_root)
+    failed = False
 
     for i, name in enumerate(names):
         if i > 0:
@@ -206,8 +207,10 @@ def main(
                 writer.apply_text(recipe, original_text)
             print(style(name, Fore.YELLOW + Style.BRIGHT))
             print(f"  {style(str(e), Fore.RED)}")
+            failed = True
             continue
-    return 0
+
+    return 1 if failed else 0
 
 
 if __name__ == "__main__":
