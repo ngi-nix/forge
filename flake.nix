@@ -18,7 +18,7 @@
       flake = false;
     };
     nix-module-form = {
-      url = "git+https://git.fediversity.eu/kiara/nix-module-form?ref=attrname-single-field";
+      url = "git+https://git.fediversity.eu/kiara/nix-module-form?ref=forge-integration";
       flake = false;
     };
     import-tree.url = "github:vic/import-tree";

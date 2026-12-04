@@ -112,16 +112,16 @@
     "nix-module-form": {
       "flake": false,
       "locked": {
-        "lastModified": 1796389930,
-        "narHash": "sha256-gPfCQpBEN98rjW83nT+8KFo1VYwOkoXqStRnrF102DE=",
-        "ref": "attrname-single-field",
-        "rev": "d8e5044d3956e1429d7979e9e7c72c4c1af79285",
-        "revCount": 149,
+        "lastModified": 1796480611,
+        "narHash": "sha256-Vyx3IcgjvtIKdxCBxf4A7f9Qu62qZLu8aynPfoj9JaQ=",
+        "ref": "forge-integration",
+        "rev": "430c1bc89f5e6fd69a94b9884a269c2c95ec77f0",
+        "revCount": 151,
         "type": "git",
         "url": "https://git.fediversity.eu/kiara/nix-module-form"
       },
       "original": {
-        "ref": "attrname-single-field",
+        "ref": "forge-integration",
         "type": "git",
         "url": "https://git.fediversity.eu/kiara/nix-module-form"
       }
