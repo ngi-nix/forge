@@ -1,5 +1,5 @@
 {
-  apps.mustang.screenshots = [
+  apps.parula.screenshots = [
     {
       # https://www.mustang.im/assets/images/screenshots/mail.png sha256-vHyT/RoYDLOqw++w4qOfkTeDBPQ7SgfGcZ8jssdSv4o=
       file = ./screenshots/0.webp;

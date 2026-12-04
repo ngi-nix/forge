@@ -5,7 +5,7 @@
   ...
 }:
 let
-  recipe = config.pkgs.mustang;
+  recipe = config.pkgs.parula;
 
   # Chromium -- and so Electron -- has no CPU entry for every target the forge
   # is asked about ("no chromium Rosetta Stone entry for cpu: riscv64"). Probing
@@ -18,16 +18,16 @@ let
   electron = pkgs.electron;
 in
 {
-  pkgs.mustang = {
+  pkgs.parula = {
     version = "0.9.42";
     description = "Full-featured desktop email, chat, video conference, calendar and contacts client.";
-    homePage = "https://www.mustang.im";
-    mainProgram = "mustang";
+    homePage = "https://parula.app";
+    mainProgram = "parula";
     license = lib.licenses.eupl12;
     broken = !electronic;
 
     source = {
-      git = "github:mustang-im/mustang/v${recipe.version}";
+      git = "github:parula-im/parula/v${recipe.version}";
       hash = "sha256-6/+ebcr9MkyUrc3WUHHQQLG02xgNOae/vMea8V6RzwY=";
     };
 
@@ -41,13 +41,13 @@ in
         python3 # for node-gyp
         makeWrapper
         copyDesktopItems
-        perl # for mustang-brand.sh
+        perl # for parula-brand.sh
       ];
     };
 
     build.phases = {
       patch.script.post = ''
-        (cd app/build && sh mustang-brand.sh);
+        (cd app/build && sh parula-brand.sh);
 
         cp ${./yarn.lock} "$PWD/yarn.lock"
         chmod u+rw "$PWD/yarn.lock"
@@ -96,16 +96,16 @@ in
       '';
 
       install.script.main = ''
-        mkdir -p $out/opt/mustang
-        cp -a desktop/dist/linux-unpacked/resources/ $out/opt/mustang/
+        mkdir -p $out/opt/parula
+        cp -a desktop/dist/linux-unpacked/resources/ $out/opt/parula/
         ${lib.optionalString electronic ''
-          makeWrapper "${lib.getExe electron}" "$out/bin/mustang" \
+          makeWrapper "${lib.getExe electron}" "$out/bin/parula" \
             --inherit-argv0 \
             --set ELECTRON_FORCE_IS_PACKAGED 1 \
-            --add-flags "$out/opt/mustang/resources/app.asar"
+            --add-flags "$out/opt/parula/resources/app.asar"
         ''}
 
-        install -Dm644 desktop/build/icon.svg "$out/share/icons/hicolor/scalable/apps/mustang.svg"
+        install -Dm644 desktop/build/icon.svg "$out/share/icons/hicolor/scalable/apps/parula.svg"
 
         copyDesktopItems
       '';
@@ -117,7 +117,7 @@ in
       # yarn.lock file is generated via a synthetic root package.json:
       #
       # {
-      #   "name": "mustang-synthetic-root",
+      #   "name": "parula-synthetic-root",
       #   "private": true,
       #   "workspaces": [
       #     "app",
@@ -136,10 +136,10 @@ in
       #
       # How to update yarn.lock file:
       #
-      # nix develop .#pkgs.mustang.env
+      # nix develop .#pkgs.parula.env
       # cp -r --no-preserve=mode,ownership /nix/store/<hash>-source src
       # yarn install --mode=update-lockfile --ignore-scripts
-      # cp yarn.lock ../recipes/pkgs/mustang/yarn.lock
+      # cp yarn.lock ../recipes/pkgs/parula/yarn.lock
       yarnDeps = pkgs.fetchYarnDeps {
         yarnLock = ./yarn.lock;
         hash = "sha256-G2UY3GCFsygOGthIbyyjD1n/bscTFJKGm6kDgb9WxWg=";
@@ -147,13 +147,13 @@ in
 
       desktopItems = [
         (pkgs.makeDesktopItem {
-          name = "mustang";
-          desktopName = "Mustang";
-          exec = "mustang %U";
+          name = "parula";
+          desktopName = "Parula";
+          exec = "parula %U";
           type = "Application";
-          icon = "mustang";
-          startupWMClass = "Mustang";
-          comment = "Mustang - Video conference, chat, mail, calendar, files, contacts";
+          icon = "parula";
+          startupWMClass = "Parula";
+          comment = "Parula - Video conference, chat, mail, calendar, files, contacts";
           categories = [ "Network" ];
           mimeTypes = [
             "message/rfc822"
