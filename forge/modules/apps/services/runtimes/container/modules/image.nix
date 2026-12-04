@@ -88,6 +88,9 @@ in
     // lib.optionalAttrs (service.process.publicConfig != { }) {
       "ngi-forge.config" = builtins.toJSON service.process.publicConfig;
     }
+    // lib.optionalAttrs (service.process.publicOptions != { }) {
+      "ngi-forge.options" = builtins.toJSON service.process.publicOptions;
+    }
     // lib.optionalAttrs (references != { }) {
       "ngi-forge.references" = builtins.toJSON references;
     }

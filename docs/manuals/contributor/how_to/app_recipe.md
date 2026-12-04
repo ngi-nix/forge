@@ -603,13 +603,27 @@ services.
 - Other arguments: the service gets other arguments after the image name after
   `process.argv` and the flags of the variables. The service also gets all arguments
   after `--`.
-- Configuration file fields: `--forge-set <path>:<field>=<value>` sets one field
-  of a `process.configData` item that has a `format`. The field is a `yq` path
-  and the value is parsed as YAML. The file name extension sets the `format` of
-  JSON, TOML and YAML files. Other files need `format`, or a user can only
-  replace them. `process.argv` must read the file from `$XDG_CONFIG_HOME`.
-  `--forge-set` changes a copy of the file in `$XDG_CONFIG_HOME`, not the file
-  in the store. The log shows the path of the copy.
+- Command line options: each option of `process.commandModule.modules` that a
+  user can change has a flag. The runner replaces the arguments of the option
+  in `process.argv`. See the command module below.
+- Configuration file fields: each field that a module of
+  `process.configModule.settings` declares has a flag. A string field takes the
+  value as it is, and the value of other fields is parsed as YAML.
+  `--forge-set <path>:<field>=<value>` sets one field of a `process.configData`
+  item that has a `format`, also a field without a flag. The field is a `yq`
+  path and the value is parsed as YAML. The file name extension sets the
+  `format` of JSON, TOML and YAML files. Other files need `format`, or a user
+  can only replace them. `process.argv` must read the file from
+  `$XDG_CONFIG_HOME`. The runner changes a copy of the file in
+  `$XDG_CONFIG_HOME`, not the file in the store. The log shows the path of the
+  copy.
+- Flag names: the flag of an option or a field is its attribute path in kebab
+  case, with `.` between the names. For example, the option `defaultBucket`
+  gives `--default-bucket`, and the field `s3_api.s3_region` gives
+  `--s3-api.s3-region`. A boolean flag without a value sets `true`, for example
+  `--default-bucket` or `--default-bucket=false`. Other flags take the value as
+  the next argument or after `=`. If two flags of a service have the same name,
+  the build fails.
 - Configuration files: a file at `/config/<path>` in the container replaces the
   `process.configData` item with the same `path`. `nix run` mounts the
   `$FORGE_CONFIG_DIR/<service>` directory at `/config`. By default,
@@ -619,7 +633,7 @@ services.
 ```bash
 podman run --env LOG_LEVEL=debug localhost/<image>:latest \
   --base-url=http://example.test \
-  --forge-set service.toml:server.port=8080 \
+  --server.port 8080 \
   --verbose
 
 podman run --volume ./service.toml:/config/service.toml:ro,z \
@@ -639,11 +653,20 @@ contains the library modules of these modules.
   `prefix = [ "portable" ]`. Each `process.commandModule.environment` item is a
   `process.environment` item with the description, type, value and flag of an
   option of the module.
+- The user of a built service can change the other options of the command
+  module with a string, integer, boolean or enum type with the flag of the
+  option, for example `--server` for the option `server`. The build evaluates the module with test values of each
+  option, and finds the arguments of `process.argv` that change. An option is
+  not available if its arguments are not clear, for example if the option
+  changes the arguments of other options. `process.argv` must start with the
+  arguments of the module. `--forge-help` shows the flags of the options, and the
+  _Run_ dialog shows a form of the options.
 - `process.configModule.inputs` gives `process.configData` from the inputs of a
   `config-files.nix` file for
   `forge/upstream/pkgs/pkgs-lib/config-files.nix`. Each
   `process.configModule.settings` item makes the fields of a file public: the
   _Run_ dialog shows a form of the fields, with the JSON Schema of the option.
+  `--forge-help` shows the flags of the fields.
 
 ```nix
 process.commandModule = {
@@ -680,9 +703,10 @@ The image label `ngi-forge.environment` contains a JSON Schema of the
 environment variables that have a description, with the flag of a variable in
 `x-flag`. The label `ngi-forge.config-files`
 contains the configuration files, `ngi-forge.config` the JSON Schema, the
-value and the format of the fields of each file in
-`process.configModule.settings`, and
-`ngi-forge.references` the references:
+value, the flags and the format of the fields of each file in
+`process.configModule.settings`, `ngi-forge.options` the options of the
+command module with their flags, and `ngi-forge.references` the
+references:
 
 ```bash
 podman image inspect --format '{{ index .Labels "ngi-forge.environment" }}' \

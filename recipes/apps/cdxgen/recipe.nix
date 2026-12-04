@@ -276,6 +276,17 @@ in
           exit 1
         fi
         podman rm --force configured
+
+        podman run --rm --network none localhost/cdxgen:latest --forge-help |
+          grep --fixed-strings -- "--server"
+        status=0
+        podman run --rm --network none localhost/cdxgen:latest --server=maybe || status=$?
+        test "$status" = 64
+
+        # Without `--server`, cdxgen does not start a server. The arguments
+        # after the executable show that `--server` is not there.
+        logs=$(podman run --rm --network none localhost/cdxgen:latest --server=false --version 2>&1)
+        grep "Running: .*/cdxgen --server-host 0.0.0.0 --server-port 9090 --version" <<<"$logs"
       '';
     };
   };
