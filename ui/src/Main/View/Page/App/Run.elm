@@ -305,7 +305,9 @@ viewPageAppRunContainerConfigure model pageApp =
                 [ hr [] []
                 , details []
                     (summary [] [ text "Configure services" ]
-                        :: br [] []
+                        :: p [ class "mt-3 mb-1" ]
+                            [ text "Load the images into podman, without starting them. The commands below use these images." ]
+                        :: bashCodeBlock (appRunContainerCommand model pageApp ++ ".load")
                         :: List.concatMap (viewPageAppRunContainerConfigureComponent model pageApp) components
                     )
                 ]
@@ -440,11 +442,20 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
     ]
 
 
-{-| Reference of the image of a service component.
+{-| Reference of the image of a service component: `<app>-<service>`, or
+`<app>` if the service has the name of the app. `imageName` in
+`forge/modules/apps/services/runtimes/container/default.nix` uses the same rule.
 -}
 appImageReference : App -> String -> String
 appImageReference app name =
-    "localhost/" ++ app.app_name ++ "-" ++ name ++ ":latest"
+    "localhost/"
+        ++ (if name == app.app_name then
+                app.app_name
+
+            else
+                app.app_name ++ "-" ++ name
+           )
+        ++ ":latest"
 
 
 viewPageAppRunContainerConfigFile : AppConfigFile -> Html Update

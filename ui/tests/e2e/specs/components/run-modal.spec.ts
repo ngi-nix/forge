@@ -41,6 +41,7 @@ test.describe("Run Modal and Hash State", () => {
     await configure.getByText("Configure services").click();
     await expect(configure).toContainText(TEST_PARAMETER);
     await expect(configure).toContainText("--forge-help");
+    await expect(configure).toContainText(".container.load");
     await expect(configure).not.toContainText(TEST_PARAMETER_FLAG);
 
     await configure.locator("forge-config-form").getByLabel(TEST_PARAMETER_VARIABLE, { exact: true }).fill(

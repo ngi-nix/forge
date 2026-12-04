@@ -192,7 +192,7 @@ in
       grep --fixed-strings -- "Config: adminUsername -> /config/adminUsername" <<<"$logs"
       podman inspect --format '{{ index .Config.Labels "ngi-forge.environment" }}' ties_ties_1 |
         grep --fixed-strings TIES_BASE_URL
-      podman run --rm --network none localhost/ties-ties:latest --help | grep --fixed-strings -- --listen
+      podman run --rm --network none localhost/ties:latest --help | grep --fixed-strings -- --listen
     '';
 
     test.services.script = ''

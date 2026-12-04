@@ -85,7 +85,7 @@ in
       For example, [build the `cdxgen` service container](app/${app.name}#run-container), then scan the resulting tar file:
 
       ```bash
-      cdxgen ~/.cache/ngi-forge/e70cdb81/cdxgen-cdxgen-3jv5dvlwc83xkbavgyvfbyr4j9w3acz2.tar -o bom-forge.json -t docker
+      cdxgen ~/.cache/ngi-forge/e70cdb81/cdxgen-3jv5dvlwc83xkbavgyvfbyr4j9w3acz2.tar -o bom-forge.json -t docker
       ```
 
       > [!NOTE]
@@ -260,10 +260,10 @@ in
         $curl "http://localhost:${toString app.parameters.port}/sbom?path=${pkgs.cdxgen.src}/test/repotests/npm-smoke&type=npm"
       '';
       services.containerScript = ''
-        podman run --rm --network none localhost/cdxgen-cdxgen:latest --forge-help |
+        podman run --rm --network none localhost/cdxgen:latest --forge-help |
           grep --fixed-strings -- "--server-port"
 
-        podman run --detach --name configured --network none localhost/cdxgen-cdxgen:latest \
+        podman run --detach --name configured --network none localhost/cdxgen:latest \
           --server-port=9191 --server-host 127.0.0.1
         for i in $(seq 1 10); do
           if podman logs configured 2>&1 | grep --quiet "Running:"; then break; fi

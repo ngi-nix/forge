@@ -4,6 +4,8 @@
 
   service,
   serviceName,
+  # See `imageName` in `../default.nix`.
+  imageName,
   runner,
   runtimeConfig ? {
     packages = [ ];
@@ -20,7 +22,7 @@ let
   references = lib.filterAttrs (_: link: link != null) service.process.references;
 in
 {
-  name = "${app.name}-${serviceName}";
+  name = imageName;
 
   # Compose mounts these as `tmpfs`. They must also exist in the image, so that
   # the image can start without compose, for example with `podman run`.

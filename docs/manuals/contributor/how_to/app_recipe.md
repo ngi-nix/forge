@@ -584,6 +584,12 @@ nix run .#apps.<app-name>.container
 A user can configure a built container without Nix. The _Run_ dialog of the
 application shows this configuration for each service, and
 `podman run --rm <image> --forge-help` shows it for an image.
+`nix run .#apps.<app-name>.container.load` loads the images into podman as
+`localhost/<image>:latest`, and does not start them. `<image>` is
+`<app-name>-<service>`, or `<app-name>` if the service has the name of the
+application. Arguments of
+`nix run .#apps.<app-name>.container` go to `podman-compose up`, not to the
+services.
 
 - Environment variables: `podman run --env` sets a value of
   `process.environment`. `nix run` gets the values of the variables that have a
@@ -611,13 +617,13 @@ application shows this configuration for each service, and
   directory. `podman-compose` with only `compose.yaml` does not mount `/config`.
 
 ```bash
-podman run --env LOG_LEVEL=debug localhost/<app-name>-<service>:latest \
+podman run --env LOG_LEVEL=debug localhost/<image>:latest \
   --base-url=http://example.test \
   --forge-set service.toml:server.port=8080 \
   --verbose
 
 podman run --volume ./service.toml:/config/service.toml:ro,z \
-  localhost/<app-name>-<service>:latest
+  localhost/<image>:latest
 
 LOG_LEVEL=debug FORGE_CONFIG_DIR=./config nix run .#apps.<app-name>.container
 ```
@@ -680,7 +686,7 @@ value and the format of the fields of each file in
 
 ```bash
 podman image inspect --format '{{ index .Labels "ngi-forge.environment" }}' \
-  localhost/<app-name>-<service>:latest
+  localhost/<image>:latest
 ```
 
 #### Debugging
