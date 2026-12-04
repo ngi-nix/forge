@@ -11,6 +11,8 @@ export const TEST_PARAMETER_VARIABLE = process.env.TEST_PARAMETER_VARIABLE
 export const TEST_PARAMETER_VALUE = process.env.TEST_PARAMETER_VALUE || (isProd ? "9191" : "Hi");
 export const TEST_PARAMETER_FLAG = process.env.TEST_PARAMETER_FLAG
   || (isProd ? "--server-port=9191" : "--greeting=Hi");
+// A variable of `TEST_PARAMETER_APP_NAME` with an `enum`.
+export const TEST_PARAMETER_ENUM = process.env.TEST_PARAMETER_ENUM || (isProd ? "CDXGEN_DEBUG_MODE" : "LOG_LEVEL");
 export const TEST_PARAMETER = process.env.TEST_PARAMETER || (isProd ? "FETCH_LICENSE=false" : "GREETING='Hello World'");
 export const TEST_PKG_NAME = process.env.TEST_PKG_NAME || (isProd ? "emerge" : "mock-test-pkg");
 export const TEST_APP_SEARCH = process.env.TEST_APP_SEARCH || (isProd ? "emerge" : "mock-test");

@@ -114,6 +114,11 @@ apps."{name}" = {{
         default = "Hello World";
         flag = "--greeting";
       }};
+      process.environment.LOG_LEVEL = {{
+        description = "Verbosity of the logs.";
+        enum = [ "info" "debug" "verbose" ];
+        default = "info";
+      }};
       process.configData.greeting = {{
         text = "Hello";
         path = "greeting";
