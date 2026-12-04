@@ -81,8 +81,9 @@ in
           PMTILES_APP_ROOT = "${pkgs.pmtiles-viewer}/share/pmtiles-app";
         };
         process.configData."Caddyfile" = {
-          source = pkgs.replaceVars ./Caddyfile { inherit (app.parameters) port; };
+          source = ./Caddyfile;
           path = "Caddyfile";
+          parameters = [ "port" ];
         };
         process.command = pkgs.caddy;
         process.argv = [

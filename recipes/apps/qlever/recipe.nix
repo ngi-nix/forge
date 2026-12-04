@@ -89,6 +89,7 @@ in
         process.configData."qleverfile" = {
           source = ./Qleverfile;
           path = "Qleverfile";
+          secrets = [ "access-token" ];
         };
         process.configData."service-data" = {
           source = "${pkgs.qlever-olympics-rdf-data}/olympics.nt";
@@ -109,11 +110,16 @@ in
           "--run-in-foreground"
         ];
         process.packages = with pkgs; [
+          coreutils # `install` in `preStart`
           curl
           qlever
           qlever-control
           unzip
         ];
+        secrets.access-token = {
+          value = "olympics_7643543846";
+          description = "Access token for the administrative operations of the QLever server.";
+        };
         endpoints = {
           api = {
             port = 7019;

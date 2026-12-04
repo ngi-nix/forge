@@ -1,7 +1,7 @@
 # username and password are NOT secure, they only
 # link a tauradio and tautower service together
 username = "user"
-password = "password"
+password = "__source-password__"
 
 # Sets the listening port, to which the source stream is transmitted
 listen_port = @sourcePort@

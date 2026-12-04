@@ -55,6 +55,9 @@
           }
           # Application module. See: recipes/apps/offen/recipe.nix
           self.packages.x86_64-linux.apps.offen.nixosModules.default
+          # The application secrets are generated on the first start of the machine.
+          # To manage them yourself (e.g. with agenix or sops-nix), see
+          # https://ngi.nixos.org/docs/manuals/user/deployment.html#application-secrets
         ];
       };
     };
