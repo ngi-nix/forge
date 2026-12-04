@@ -1,6 +1,7 @@
 {
   mkDerivation,
   mkDerivationProvidesFinalAttrs ? true,
+  excludeSharedAttrs ? [ ],
   name,
   imports ? { },
   parentImports ? [ ],
@@ -61,60 +62,65 @@ in
       let
         mkSharedAttrs =
           finalAttrs:
-          config.build.structuredAttrs
-          // config.result.derivationAttrs
-          // {
-            inherit (config)
-              pname
-              version
-              ;
+          # Remove Forge defaults before applying `extraAttrs` so builders that
+          # already default them (e.g. `buildPython*`) don't warn, while explicit
+          # overrides in `extraAttrs` are preserved.
+          lib.removeAttrs (
+            config.build.structuredAttrs
+            // config.result.derivationAttrs
+            // {
+              inherit (config)
+                pname
+                version
+                ;
 
-            src = import builder/src.nix args;
+              src = import builder/src.nix args;
 
-            __structuredAttrs = true;
-            inherit (config.build) env;
+              __structuredAttrs = true;
+              inherit (config.build) env;
 
-            passthru = {
-              env = pkgs.mkShell {
-                dontBuild = true;
-                phases = [ "installPhase" ];
-                installPhase = "touch $out";
-                env.ENV_PACKAGE_NAME = finalAttrs.pname;
-                env.ENV_PACKAGE_SOURCE = "${finalAttrs.src}";
-                inputsFrom = [
-                  finalAttrs.finalPackage
-                ];
-                packages = config.develop.packages;
-                shellHook = config.develop.shellHook;
+              passthru = {
+                env = pkgs.mkShell {
+                  dontBuild = true;
+                  phases = [ "installPhase" ];
+                  installPhase = "touch $out";
+                  env.ENV_PACKAGE_NAME = finalAttrs.pname;
+                  env.ENV_PACKAGE_SOURCE = "${finalAttrs.src}";
+                  inputsFrom = [
+                    finalAttrs.finalPackage
+                  ];
+                  packages = config.develop.packages;
+                  shellHook = config.develop.shellHook;
+                };
+
+                forge = {
+                  _recipeType = config._recipeType;
+                  broken = config.broken;
+                  unfree = config.unfree;
+                };
+              }
+              // lib.optionalAttrs (!config.test.broken) {
+                test = config.test.derivation { inherit pkgs finalAttrs; };
               };
 
-              forge = {
-                _recipeType = config._recipeType;
-                broken = config.broken;
-                unfree = config.unfree;
+              meta = {
+                inherit (config)
+                  description
+                  mainProgram
+                  license
+                  ;
+                homepage = config.homePage;
               };
             }
-            // lib.optionalAttrs (!config.test.broken) {
-              test = config.test.derivation { inherit pkgs finalAttrs; };
-            };
-
-            meta = {
-              inherit (config)
-                description
-                mainProgram
-                license
-                ;
-              homepage = config.homePage;
-            };
-          }
-          // {
-            shellHook = ''
-              echo "ngi-forge: '${finalAttrs.pname}' is available at version '${finalAttrs.version}'."
-            ''
-            + lib.optionalString config.build.debug ''
-              source ${forge-inputs.nix-utils}/nix-develop-interactive.bash
-            '';
-          }
+            // {
+              shellHook = ''
+                echo "ngi-forge: '${finalAttrs.pname}' is available at version '${finalAttrs.version}'."
+              ''
+              + lib.optionalString config.build.debug ''
+                source ${forge-inputs.nix-utils}/nix-develop-interactive.bash
+              '';
+            }
+          ) excludeSharedAttrs
           //
             # Warning(co-existence): `extraAttrs` is overridden by the builder's options.
             # Eg. in `builders.go`, if `modRoot` is set in `extraAttrs.modRoot`

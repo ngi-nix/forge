@@ -10,6 +10,12 @@
       name = "python";
       imports = python/options.nix;
       mkDerivation = pkgs.python3Packages.buildPythonApplication;
+      # buildPythonApplication defaults to true for __structuredAttrs and strictDeps, as well as forge
+      # drop our defaults to avoid eval warnings
+      excludeSharedAttrs = [
+        "__structuredAttrs"
+        "strictDeps"
+      ];
       attrs = builder: finalAttrs: previousAttrs: {
         format = "pyproject";
         inherit (builder.packages)
