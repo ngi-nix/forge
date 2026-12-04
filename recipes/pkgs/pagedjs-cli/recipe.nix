@@ -12,6 +12,19 @@
     mainProgram = "pagedjs-cli";
     license = lib.licenses.mit;
 
+    # The wrapper below runs Chromium (`${pkgs.chromium}` in its install
+    # script), and Chromium is only packaged for the CPUs Google ships it for:
+    # `pkgs/applications/networking/browsers/chromium/common.nix` throws "no
+    # chromium Rosetta Stone entry for cpu: <name>" for anything else, so the
+    # package cannot be instantiated for a target such as riscv64.
+    # `lib.meta.availableOn` is no help, Chromium's `meta.platforms` is all of
+    # Linux; instantiate it instead.
+    broken =
+      let
+        available = builtins.tryEval (pkgs.chromium.drvPath != "");
+      in
+      !(available.success && available.value);
+
     source = {
       git = "github:pagedjs/pagedjs-cli/1fc8c8956d665347a6a105c927be405a3ac462d6";
       hash = "sha256-393Q2B64lIPSYIckPOqVdhhQiHKcUE1jOpsYlFsiJvg=";
