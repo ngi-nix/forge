@@ -110,7 +110,8 @@ lib.mapAttrs (
 
       We are the Nix@NGI team, an NLnet partner for packaging NGI-funded projects.
 
-      We'd like to inform you that ${NAME} has been packaged and is now available in:
+      We'd like to inform you that ${NAME} has been packaged with Nix and
+      made available for users of any Linux distribution in:
       ${APP_URL}.
       There you can find instructions to run ${NAME} in a <AVAILABLE_RUNTIMES>
       <IF_DEPLOY_INSTRUCTIONS, and/or deploy it>.
