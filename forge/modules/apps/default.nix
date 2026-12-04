@@ -154,6 +154,10 @@
               name = lib.removePrefix "test-" name;
               inherit path;
             }) tests
+            ++ lib.mapAttrsToList (name: path: {
+              name = "extra-${name}";
+              inherit path;
+            }) test.extra
           );
         };
 
