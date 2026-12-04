@@ -342,6 +342,9 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
             Decode.decodeValue (Decode.keyValuePairs Decode.value) component.appComponent_publicConfig
                 |> Result.map (not << List.isEmpty)
                 |> Result.withDefault False
+
+        hasOptions =
+            not (List.isEmpty component.appComponent_options)
     in
     [ h6 [] [ text name ]
     , p [ class "mb-1" ]
@@ -366,17 +369,25 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
                 , tbody [] (List.map viewPageAppRunContainerVariable variables)
                 ]
             ]
-    , if List.isEmpty variables && not hasPublicConfig then
+    , if List.isEmpty variables && not hasPublicConfig && not hasOptions then
         text ""
 
       else
         div []
             [ p [ class "mb-1" ]
                 (text "Change the values in the form to make a command."
-                    :: (if hasPublicConfig then
-                            [ text " A changed field of a configuration file becomes a "
+                    :: (if hasOptions then
+                            [ text " A changed command line option becomes its flag." ]
+
+                        else
+                            []
+                       )
+                    ++ (if hasPublicConfig then
+                            [ text " A changed field of a configuration file becomes its flag, or a "
                             , code [] [ text "--forge-set" ]
-                            , text " flag. The value is parsed as YAML. If more than 3 fields of a file change, the command mounts the file in place of the flags."
+                            , text " flag if the field has no flag. If more than 3 fields of a file change, the command mounts the file in place of the flags. Run the container with "
+                            , code [] [ text "--forge-help" ]
+                            , text " to see all flags."
                             ]
 
                         else
@@ -387,6 +398,7 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
                 [ attribute "image" image
                 , attribute "environment" (Encode.encode 0 component.appComponent_publicEnvironment)
                 , attribute "config" (Encode.encode 0 component.appComponent_publicConfig)
+                , attribute "options" (Encode.encode 0 component.appComponent_publicOptions)
                 , on "forge-command" (Decode.map (Update_ContainerCommand image) (Decode.field "detail" Decode.string))
                 ]
                 []

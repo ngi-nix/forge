@@ -108,7 +108,29 @@ apps."{name}" = {{
 
   services = {{
     components.{name} = {{
-      process.command = pkgs.hello;
+      process.commandModule.modules = [
+        ({{ config, lib, ... }}: {{
+          imports = [
+            (lib.modules.importApply ../../../forge/upstream/lib/modules/generic/command-line.nix {{
+              prefix = [ "portable" ];
+            }})
+          ];
+          options.traditional = lib.mkOption {{
+            type = lib.types.bool;
+            default = false;
+            description = "Print the greeting in the traditional format.";
+          }};
+          config.portable = {{
+            executable = lib.getExe pkgs.hello;
+            flagFormat = flag: {{
+              option = "--${{flag}}";
+              explicitBool = false;
+              sep = null;
+            }};
+            flags.traditional = config.traditional;
+          }};
+        }})
+      ];
       process.environment.GREETING = {{
         description = "Text to print.";
         default = "Hello World";

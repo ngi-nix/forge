@@ -310,15 +310,18 @@ type alias AppComponent =
     , appComponent_environment : Dict String EnvironmentVariable
     , appComponent_configFiles : List AppConfigFile
     , appComponent_references : AppReferences
-    , -- `process.publicEnvironment` and `process.publicConfig` for the `forge-config-form` element.
+    , -- Names of the command line options (`process.publicOptions`).
+      appComponent_options : List String
+    , -- `process.publicEnvironment`, `process.publicConfig` and `process.publicOptions` for the `forge-config-form` element.
       appComponent_publicEnvironment : Decode.Value
     , appComponent_publicConfig : Decode.Value
+    , appComponent_publicOptions : Decode.Value
     }
 
 
 decodeAppComponent : Decoder AppComponent
 decodeAppComponent =
-    Decode.map6 AppComponent
+    Decode.map8 AppComponent
         decodeAppEndpoints
         (Decode.at [ "process", "publicEnvironment" ] (Decode.dict decodeEnvironmentVariable))
         (Decode.at [ "process", "configData" ]
@@ -327,8 +330,10 @@ decodeAppComponent =
             )
         )
         (Decode.at [ "process", "references" ] decodeAppReferences)
+        (Decode.at [ "process", "publicOptions" ] (Decode.keyValuePairs Decode.value |> Decode.map (List.map Tuple.first)))
         (Decode.at [ "process", "publicEnvironment" ] Decode.value)
         (Decode.at [ "process", "publicConfig" ] Decode.value)
+        (Decode.at [ "process", "publicOptions" ] Decode.value)
 
 
 {-| An enabled configuration file.
@@ -358,6 +363,7 @@ appConfigurableComponents app =
             (\( _, component ) ->
                 not (Dict.isEmpty component.appComponent_environment)
                     || not (List.isEmpty component.appComponent_configFiles)
+                    || not (List.isEmpty component.appComponent_options)
                     || (appComponentReferences component /= [])
             )
 

@@ -7,6 +7,8 @@ import {
   TEST_PARAMETER_APP_NAME,
   TEST_PARAMETER_ENUM,
   TEST_PARAMETER_FLAG,
+  TEST_PARAMETER_OPTION,
+  TEST_PARAMETER_OPTION_FLAG,
   TEST_PARAMETER_VALUE,
   TEST_PARAMETER_VARIABLE,
 } from "../constants";
@@ -51,6 +53,20 @@ test.describe("Run Modal and Hash State", () => {
     await expect(configure).toContainText(TEST_PARAMETER_FLAG);
   });
 
+  test("a changed command line option becomes its flag", async ({ page }) => {
+    await page.goto(`./app/${TEST_PARAMETER_APP_NAME}#run-container`);
+
+    const configure = page.getByTestId("run-container-configure");
+    await configure.getByText("Configure services").click();
+    const form = configure.locator("forge-config-form");
+    // The command of the form is in the element after the form.
+    const command = form.locator("xpath=following-sibling::*[1]");
+    await expect(command).not.toContainText(TEST_PARAMETER_OPTION_FLAG);
+
+    await form.getByLabel(TEST_PARAMETER_OPTION, { exact: true }).click();
+    await expect(command).toContainText(TEST_PARAMETER_OPTION_FLAG);
+  });
+
   test("the command mounts a configuration file with many changed fields", async ({ page, browserName }) => {
     // eslint-disable-next-line playwright/no-skipped-test
     test.skip(isProd, "Only the mock data has the file");
@@ -65,13 +81,13 @@ test.describe("Run Modal and Hash State", () => {
     for (const field of ["First", "Second", "Third"]) {
       await form.getByLabel(field, { exact: true }).fill(`new ${field}`);
     }
-    await expect(command).toContainText(`--forge-set 'words.toml:third="new Third"'`);
+    await expect(command).toContainText("--third 'new Third'");
     await expect(command).not.toContainText("words.toml:/config");
     await expect(download).toBeHidden();
 
     await form.getByLabel("Fourth", { exact: true }).fill("new Fourth");
     await expect(command).toContainText("-v ./words.toml:/config/words.toml:ro,z");
-    await expect(command).not.toContainText("--forge-set");
+    await expect(command).not.toContainText("--third");
 
     // eslint-disable-next-line playwright/no-conditional-in-test
     if (browserName !== "chromium") return;
