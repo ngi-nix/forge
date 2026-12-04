@@ -8,7 +8,7 @@ let
   # Read the list of grants from grants option
   grants = lib.attrNames (
     (lib.evalModules {
-      modules = [ ../forge/modules/apps/ngi/grants.nix ];
+      modules = [ ../forge/modules/apps/app/ngi/grants.nix ];
     }).options
   );
 

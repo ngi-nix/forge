@@ -13,12 +13,20 @@
   name,
   service,
   setup ? "",
+  # Script which generates the secrets of the service, run one time before
+  # `setup` (only with `supervise`). It is a separate script, so that it does not
+  # change the environment of `setup`.
+  generateSecrets ? "",
   # Set to `true` if no service manager controls the process, for example in a
-  # container. The executable then runs `setup` one time, restarts the service
-  # after a failure and forwards termination signals to the service. It also
-  # collects orphaned processes when it runs as PID 1.
+  # container. The executable then runs `generateSecrets` and `setup` one time,
+  # restarts the service after a failure and forwards termination signals to the
+  # service. It also collects orphaned processes when it runs as PID 1.
   supervise ? false,
 }:
+# Only the supervisor runs `generateSecrets`, it would be silently ignored otherwise.
+assert lib.assertMsg (
+  generateSecrets != "" -> supervise
+) "mkServiceRunner ${name}: `generateSecrets` requires `supervise = true`.";
 let
   inherit (service) process;
   inherit (process) command;
@@ -27,20 +35,60 @@ let
 
   enabledConfigFiles = lib.filter (file: file.enable) (lib.attrValues process.configData);
 
-  # `"${file.source}"` copies a path value to the store. `toString` does not.
+  # `"${file.finalSource}"` copies a path value to the store. `toString` does not.
   linkConfigFile = file: ''
-    echo ${esc "Config: ${file.path} -> ${file.source}"} >&2
+    echo ${esc "Config: ${file.path} -> ${file.finalSource}"} >&2
     mkdir --parents "$XDG_CONFIG_HOME"/${esc (dirOf file.path)}
-    ln --symbolic --force ${esc "${file.source}"} "$XDG_CONFIG_HOME"/${esc file.path}
+    ln --symbolic --force ${esc "${file.finalSource}"} "$XDG_CONFIG_HOME"/${esc file.path}
   '';
 
   setupScript = pkgs.writeShellScript "${name}-setup" setup;
+
+  generateSecretsScript = pkgs.writeShellScript "${name}-generate-secrets" generateSecrets;
 
   quoteArg =
     arg:
     ''"${lib.replaceStrings [ "\\" "\"" "`" "$(" "$$" ] [ "\\\\" "\\\"" "\\`" "\\$(" "\\$" ] arg}"'';
 
+  # Use default secrets if `CREDENTIALS_DIRECTORY` is not set.
+  # Fail if any secret can't be read, rather than start without it.
+  exportSecrets = lib.optionalString (service.secrets != { }) ''
+    : "''${CREDENTIALS_DIRECTORY:=${service.defaultSecretsDir}}"
+    export CREDENTIALS_DIRECTORY
+    for secret in ${lib.concatMapStringsSep " " esc (lib.attrNames service.secrets)}; do
+      if [ ! -r "$CREDENTIALS_DIRECTORY/$secret" ]; then
+        echo "${name}: cannot read secret $CREDENTIALS_DIRECTORY/$secret" >&2
+        exit 1
+      fi
+    done
+    ${lib.concatMapAttrsStringSep "\n" (
+      secretName: secret:
+      lib.optionalString (secret.environment != null) ''
+        ${secret.environment}="$(< "$CREDENTIALS_DIRECTORY"/${esc secretName})" || exit 1
+        export ${secret.environment}
+      ''
+    ) service.secrets}
+  '';
+
+  configFilesWithSecrets = lib.filter (file: file.secrets != [ ]) enabledConfigFiles;
+
+  # Replace the linked file with a copy readable only by the service, and replace
+  # each `__<secret-name>__` in it with the secret. `replace-secret` reads each
+  # secret from its file, so the secret is not in a command line.
+  replaceConfigSecrets =
+    file:
+    assert lib.assertMsg (lib.all (secret: service.secrets ? ${secret}) file.secrets)
+      "mkServiceRunner ${name}: `configData.${file.path}.secrets` uses an unknown secret, available secrets: ${lib.concatStringsSep ", " (lib.attrNames service.secrets)}.";
+    ''
+      install -m 600 ${esc "${file.finalSource}"} "$XDG_CONFIG_HOME"/${esc file.path} || exit 1
+      ${lib.concatMapStrings (secret: ''
+        ${pkgs.replace-secret}/bin/replace-secret ${esc "__${secret}__"} "$CREDENTIALS_DIRECTORY"/${esc secret} "$XDG_CONFIG_HOME"/${esc file.path} || exit 1
+      '') file.secrets}
+    '';
+
   startScript = pkgs.writeShellScript "${name}-start" ''
+    ${exportSecrets}
+    ${lib.concatMapStrings replaceConfigSecrets configFilesWithSecrets}
     command=${esc (if lib.isDerivation command then lib.getExe command else command)}
     args=(${lib.concatMapStringsSep " " quoteArg process.argv})
 
@@ -89,6 +137,9 @@ let
       return "$status"
     }
 
+    ${lib.optionalString (generateSecrets != "") ''
+      run ${generateSecretsScript}
+    ''}
     ${lib.optionalString (setup != "") ''
       run ${setupScript}
     ''}

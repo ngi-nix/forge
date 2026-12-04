@@ -85,7 +85,7 @@
       type = lib.types.listOf (
         lib.types.coercedTo lib.types.path (file: { inherit file; }) (
           lib.types.submoduleWith {
-            modules = [ ./screenshot.nix ];
+            modules = [ ./app/screenshots.nix ];
           }
         )
       );
@@ -113,7 +113,7 @@
         specialArgs = specialArgs // {
           app = config;
         };
-        modules = [ ./links.nix ];
+        modules = [ ./app/links.nix ];
       };
       default = { };
       description = "Links related to this project.";
@@ -123,28 +123,13 @@
         specialArgs = specialArgs // {
           app = config;
         };
-        modules = [ ./ngi ];
+        modules = [ ./app/ngi.nix ];
       };
       default = { };
       description = "NGI specific options.";
     };
     categories = lib.mkOption {
-      type = lib.types.listOf (
-        lib.types.submodule {
-          options = {
-            name = lib.mkOption {
-              type = lib.types.str;
-              description = "The category name.";
-              internal = true;
-            };
-            description = lib.mkOption {
-              type = lib.types.str;
-              description = "The category description.";
-              internal = true;
-            };
-          };
-        }
-      );
+      type = lib.types.listOf (lib.types.submodule ./app/categories.nix);
       default = [ specialArgs.forge-lib.categories.Uncategorised ];
       defaultText = lib.literalExpression "[ forge-lib.categories.Uncategorised ]";
       example = lib.literalExpression ''
@@ -171,7 +156,7 @@
     parameters = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submoduleWith {
-          modules = [ ./parameter.nix ];
+          modules = [ ./app/parameters.nix ];
         }
       );
       default = { };
@@ -272,7 +257,7 @@
 
           dataItemType = lib.types.coercedTo atomType toDataItem (
             lib.types.submoduleWith {
-              modules = [ ./data-item.nix ];
+              modules = [ ./app/data.nix ];
               specialArgs = { inherit pkgs valueType; };
             }
           );
@@ -287,7 +272,7 @@
         specialArgs = specialArgs // {
           app = config;
         };
-        modules = [ ./services ];
+        modules = [ ./app/services.nix ];
       };
       default = { };
       description = "Services configuration.";
@@ -299,7 +284,7 @@
         specialArgs = specialArgs // {
           app = config;
         };
-        modules = [ ./programs ];
+        modules = [ ./app/programs.nix ];
       };
       default = { };
       description = "Programs configuration.";
@@ -311,7 +296,7 @@
         specialArgs = specialArgs // {
           app = config;
         };
-        modules = [ ./test ];
+        modules = [ ./app/test.nix ];
       };
       default = { };
       description = "Test configuration.";

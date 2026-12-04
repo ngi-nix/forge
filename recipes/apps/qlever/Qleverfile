@@ -18,7 +18,7 @@ SETTINGS_JSON   = { "ascii-prefixes-only": false, "num-triples-per-batch": 10000
 
 [server]
 PORT               = 7019
-ACCESS_TOKEN       = ${data:NAME}_7643543846
+ACCESS_TOKEN       = __access-token__
 MEMORY_FOR_QUERIES = 5G
 CACHE_MAX_SIZE     = 2G
 TIMEOUT            = 30s

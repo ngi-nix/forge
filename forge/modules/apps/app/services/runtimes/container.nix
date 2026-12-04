@@ -13,12 +13,37 @@
 let
   enabledResources = app.services.result.enabledResources;
 
+  componentsWithSecrets = lib.filterAttrs (
+    _: component: component.secrets != { }
+  ) app.services.components;
+
+  # Generated secrets of a component, stored in its `<component>-secrets` volume,
+  # in the same location as in the NixOS runtime.
+  secretsDir = serviceName: "/var/lib/forge/secrets/${app.name}/${serviceName}";
+
+  # On container start, generate missing secrets in `secretsDir`, but only if
+  # `CREDENTIALS_DIRECTORY` is set to it (see `useDefaultSecrets`).
+  generateSecrets =
+    serviceName: service:
+    lib.optionalString (service.secrets != { }) ''
+      if [ "''${CREDENTIALS_DIRECTORY:-}" = ${secretsDir serviceName} ]; then
+        ${lib.concatMapAttrsStringSep "\n" (
+          secretName: secret:
+          import ./lib/generateSecret.nix {
+            inherit secret;
+            file = "${secretsDir serviceName}/${secretName}";
+          }
+        ) service.secrets}
+      fi
+    '';
+
   runners = lib.mapAttrs (
     serviceName: service:
-    import ../mkServiceRunner.nix {
+    import ./lib/mkServiceRunner.nix {
       inherit lib pkgs service;
       name = "${app.name}-${serviceName}";
       setup = config.components.${serviceName}.setup or "";
+      generateSecrets = generateSecrets serviceName service;
       supervise = true;
     }
   ) app.services.components;
@@ -26,6 +51,17 @@ in
 {
   options = {
     enable = lib.mkEnableOption "Container runtime";
+
+    useDefaultSecrets = lib.mkOption {
+      type = lib.types.bool;
+      internal = true;
+      default = false;
+      description = ''
+        Whether to use the insecure default values of the secrets instead of
+        generated ones (generated on the first start of each container, in its
+        `<component>-secrets` volume).
+      '';
+    };
 
     components = lib.mkOption {
       type = lib.types.attrsOf (
@@ -148,7 +184,7 @@ in
       name: service:
       let
         stream = pkgs.dockerTools.streamLayeredImage (
-          import ./modules/image.nix (
+          import ./container/image.nix (
             {
               inherit service;
               serviceName = name;
@@ -360,6 +396,19 @@ in
             volumes = [ "${name}-data:${service.process.stateDir}" ];
             labels = [ "ngi-forge.type=component" ];
           }
+          // lib.optionalAttrs (service.secrets != { }) (
+            {
+              # Volume for generated secrets. Used only if `CREDENTIALS_DIRECTORY`
+              # is set to it, otherwise default secrets are used.
+              volumes = [
+                "${name}-data:${service.process.stateDir}"
+                "${name}-secrets:${secretsDir name}"
+              ];
+            }
+            // lib.optionalAttrs (!config.useDefaultSecrets) {
+              environment.CREDENTIALS_DIRECTORY = secretsDir name;
+            }
+          )
           // lib.optionalAttrs service.healthcheck.enable {
             healthcheck = {
               test = [ "CMD" ] ++ service.healthcheck.test;
@@ -422,9 +471,11 @@ in
               resourcesComponents
               serviceComponents
             ];
-            volumes = lib.genAttrs' (componentNames ++ resourceNames) (
-              name: lib.nameValuePair "${name}-data" { }
-            );
+            volumes =
+              lib.genAttrs' (componentNames ++ resourceNames) (name: lib.nameValuePair "${name}-data" { })
+              // lib.genAttrs' (lib.attrNames componentsWithSecrets) (
+                name: lib.nameValuePair "${name}-secrets" { }
+              );
           }
         );
 
@@ -474,15 +525,18 @@ in
           ${lib.getExe run-podman} "$@"
         '';
       in
-      pkgs.symlinkJoin {
-        name = "run-container";
-        paths = [
-          build-oci-images
-          compose-file
-          run-podman
-          run-container
-        ];
-        meta.mainProgram = "run-container";
-      };
+      lib.warnIf (config.useDefaultSecrets && componentsWithSecrets != { })
+        "This ${app.name} configuration is using insecure default secrets. Don't use in production!"
+        pkgs.symlinkJoin
+        {
+          name = "run-container";
+          paths = [
+            build-oci-images
+            compose-file
+            run-podman
+            run-container
+          ];
+          meta.mainProgram = "run-container";
+        };
   };
 }

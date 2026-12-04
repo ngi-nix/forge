@@ -124,13 +124,19 @@ viewPageAppDeployInstructions model pageApp deployTarget =
             , viewPageAppDeployCheck pageApp
             ]
         , viewPageAppDeploySection "Deployment"
-            [ viewPageAppDeployEnvironment
-            , viewPageAppDeployPreparation pageApp deployTarget
-            , viewPageAppDeployNixOSAnywhere pageApp
-            ]
+            ([ viewPageAppDeployEnvironment
+             , viewPageAppDeployPreparation pageApp deployTarget
+             , viewPageAppDeployNixOSAnywhere pageApp
+             ]
+                ++ (if List.isEmpty (listAppSecrets pageApp.pageApp_app) then
+                        []
+
+                    else
+                        [ viewPageAppDeploySecrets pageApp ]
+                   )
+            )
         , viewPageAppDeploySection "Update"
             [ viewPageAppDeployUpdate pageApp
-            , viewPageAppDeployHardening
             ]
         ]
 
@@ -148,6 +154,20 @@ viewPageAppDeployConfiguration model pageApp deployTarget =
     div []
         [ viewPageAppDeployStep "Create a NixOS system configuration in flake.nix file" "configuration"
         , viewPageAppDeployFlake model pageApp deployTarget
+        ]
+
+
+{-| The application secrets are generated on the target machine on its first start.
+-}
+viewPageAppDeploySecrets : PageApp -> Html Update
+viewPageAppDeploySecrets pageApp =
+    div []
+        [ viewPageAppDeployStep "Read generated application secrets" "application-secrets"
+        , bashCodeBlock <|
+            "ssh root@<ip-address> grep -r . /var/lib/forge/secrets/"
+                ++ pageApp.pageApp_app.app_name
+        , div [ class "alert alert-warning mb-0", attribute "role" "alert" ]
+            [ text "Application secrets are generated on the target machine on its first start. For production, manage the secrets with a secrets management tool, such as agenix or sops-nix." ]
         ]
 
 
@@ -241,19 +261,6 @@ viewPageAppDeployDone pageApp =
         ]
 
 
-viewPageAppDeployHardening : Html Update
-viewPageAppDeployHardening =
-    p [ style "margin-bottom" "0em" ]
-        [ text "Don't forget to apply additional "
-        , a
-            [ href "docs/manuals/user/deployment.html#security-hardening"
-            , target "_blank"
-            ]
-            [ text "security hardening" ]
-        , text " configuration !"
-        ]
-
-
 viewPageAppDeployUpdate : PageApp -> Html Update
 viewPageAppDeployUpdate pageApp =
     div []
@@ -295,6 +302,7 @@ viewPageAppDeployFlake model pageApp deployTarget =
                 DeployTarget_Hetzner ->
                     [ "          # Hetzner Cloud virtual machine support"
                     , "          (inputs.forge.inputs.nixpkgs + \"/nixos/modules/profiles/qemu-guest.nix\")"
+                    , ""
                     ]
 
         devShellTargetPackages =
@@ -306,59 +314,26 @@ viewPageAppDeployFlake model pageApp deployTarget =
                     [ "              pkgs.hcloud" ]
 
         flakeTail =
-            [ ""
-            , "          # Disk configuration"
+            [ "          # Disk configuration"
             , "          inputs.disko.nixosModules.disko"
-            , "          {"
-            , "            disko.devices.disk.main = {"
-            , "              type = \"disk\";"
-            , "              device = \"/dev/sda\";"
-            , "              content = {"
-            , "                type = \"gpt\";"
-            , "                partitions = {"
-            , "                  boot = {"
-            , "                    size = \"1M\";"
-            , "                    type = \"EF02\";"
-            , "                  };"
-            , "                  ESP = {"
-            , "                    size = \"512M\";"
-            , "                    type = \"EF00\";"
-            , "                    content = {"
-            , "                      type = \"filesystem\";"
-            , "                      format = \"vfat\";"
-            , "                      mountpoint = \"/boot\";"
-            , "                      mountOptions = [ \"umask=0077\" ];"
-            , "                    };"
-            , "                  };"
-            , "                  root = {"
-            , "                    size = \"100%\";"
-            , "                    content = {"
-            , "                      type = \"filesystem\";"
-            , "                      format = \"ext4\";"
-            , "                      mountpoint = \"/\";"
-            , "                    };"
-            , "                  };"
-            , "                };"
-            , "              };"
-            , "            };"
-            , "          }"
+            , "          (inputs.forge.lib.deployFlakeDefaultDiskoConfig { device = \"/dev/sda\"; })"
+            , ""
+            , "          # Boot configuration (supports legacy BIOS and UEFI machines)"
+            , "          inputs.forge.lib.deployFlakeDefaultBootLoaderConfig"
             , ""
             , "          # System configuration"
             , "          {"
-            , "            # Boot configuration"
-            , "            boot.loader.grub = {"
-            , "              # support legacy BIOS and UEFI machines"
-            , "              efiSupport = true;"
-            , "              efiInstallAsRemovable = true;"
-            , "            };"
-            , ""
             , "            # Remote access (SSH) configuration"
             , "            services.openssh.enable = true;"
+            , ""
+            , "            # TODO: Replace following line with your public SSH key, and remove `throw` line below ..."
             , "            users.users.root.openssh.authorizedKeys.keys = ["
-            , "              # TODO: Replace following line with your public SSH key, and remove `throw` line below ..."
             , "              # \"ssh-ed25519 AAAA... user@host\""
             , "              (throw \"SSH key is not set in users.users.root.openssh.authorizedKeys.keys in flake.nix\")"
             , "            ];"
+            , ""
+            , "            # NixOS release of the first installation, keep it unchanged after updates"
+            , "            system.stateVersion = \"25.11\";"
             ]
 
         -- The recipe sets the parameters too, hence `lib.mkForce`.

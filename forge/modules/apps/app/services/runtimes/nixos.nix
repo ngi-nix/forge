@@ -84,7 +84,7 @@ in
       modules = lib.mkOption {
         internal = true;
         readOnly = true;
-        type = lib.types.attrsOf lib.types.anything;
+        type = lib.types.attrsOf lib.types.deferredModule;
         description = "NixOS modules for the application's services and extra configuration.";
       };
 
@@ -124,11 +124,12 @@ in
 
   config = {
     result.modules = {
-      general = import ./modules/general.nix args;
-      firewall = import ./modules/firewall.nix args;
-      setup = import ./modules/setup.nix args;
-      services = import ./modules/services.nix args;
-      virt = import ./modules/virt.nix args;
+      general = import ./nixos/modules/general.nix args;
+      firewall = import ./nixos/modules/firewall.nix args;
+      setup = import ./nixos/modules/setup.nix args;
+      services = import ./nixos/modules/services.nix args;
+      secrets = import ./nixos/modules/secrets.nix args;
+      virt = import ./nixos/modules/virt.nix args;
       nixosConfig = config.nixosConfig;
       packages = {
         environment.systemPackages = config.packages;
@@ -152,6 +153,7 @@ in
         config.result.modules.firewall
         config.result.modules.setup
         config.result.modules.services
+        config.result.modules.secrets
         config.result.modules.packages
         config.result.modules.nixosConfig
         config.result.modules.resources

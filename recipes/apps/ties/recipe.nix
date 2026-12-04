@@ -1,6 +1,5 @@
 {
   forge-lib,
-  lib,
   config,
   pkgs,
   ...
@@ -40,10 +39,10 @@ in
 
       [http://localhost:${toString app.services.components.ties.endpoints.web.forwardedPort}](http://localhost:${toString app.services.components.ties.endpoints.web.forwardedPort})
 
-      Optionally setup the administrator credentials for this instance:
+      Log in with the administrator credentials of this instance:
 
-      - **Username:** `configData.adminUsername` (defaults to `admin`)
-      - **Password:** `configData.adminPasswordFile` path to a file with the admin password (defaults to `/var/lib/ties/admin-password`, password defaults to `Admin@1234`)
+      - **Username:** `${app.services.components.ties.process.environment.ADMIN_USERNAME}`
+      - **Password:** `${app.services.components.ties.secrets.admin-password.value}`
 
       #### Discovery
 
@@ -106,26 +105,9 @@ in
     services = {
       components.ties = {
         process = {
-          configData."adminUsername" = {
-            text = "admin";
-            path = "adminUsername";
-          };
-          configData."adminPasswordFile" = {
-            text = "/var/lib/ties/admin-password";
-            path = "adminPasswordFile";
-          };
+          command = pkgs.ties;
 
-          command = pkgs.writeShellScriptBin "ties" ''
-            export ADMIN_USERNAME=$(<"$XDG_CONFIG_HOME/adminUsername")
-            export ADMIN_PASSWORD="Admin@1234"
-
-            ADMIN_PASS_FILE=$(<"$XDG_CONFIG_HOME/adminPasswordFile")
-            if [ -s "$ADMIN_PASS_FILE" ]; then
-              export ADMIN_PASSWORD=$(<"$ADMIN_PASS_FILE")
-            fi
-
-            exec ${lib.getExe pkgs.ties} "$@"
-          '';
+          environment.ADMIN_USERNAME = "admin";
 
           argv = [
             "start"
@@ -136,6 +118,11 @@ in
             "--listen"
             "0.0.0.0:${toString app.parameters.port}" # accept connections from outside the container
           ];
+        };
+        secrets.admin-password = {
+          value = "Admin@1234";
+          description = "Password of the admin user (10 to 100 characters).";
+          environment = "ADMIN_PASSWORD";
         };
         endpoints = {
           web = {
