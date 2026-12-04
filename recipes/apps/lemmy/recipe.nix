@@ -8,6 +8,8 @@
 
 let
   app = config.apps.lemmy;
+  usageSnippets = forge-lib.snippets.usage app;
+  baseUrl = "http://localhost:${toString app.services.components.lemmy.endpoints.web.forwardedPort}";
 in
 {
   pkgs.lemmy = {
@@ -31,19 +33,81 @@ in
       vote and comment across other federated instances.
     '';
     usage = ''
-      First, launch the app [in a container](app/${app.name}#run-container) or
-      [in a NixOS VM](app/${app.name}#run-nixos).
+      First, ${usageSnippets.run-container} or ${usageSnippets.run-nixos}.
 
-      ##### Web Interface and API
+      This recipe runs the `lemmy_server` backend (HTTP API, ActivityPub
+      federation, NodeInfo, and RSS feeds) backed by PostgreSQL. It does not
+      include the `lemmy-ui` web frontend, so you can connect any compatible
+      Lemmy client to `${baseUrl}` or use the HTTP API directly.
 
-      Open the [web interface and API](http://localhost:${toString app.services.components.lemmy.endpoints.web.forwardedPort})
-      in your browser or federated client.
+      ##### Administration
 
-      The backend API is accessible at:
+      An initial administrator account is created on first start:
+
+      - **Username:** `admin`
+      - **Password:** `password`
+
+      > [!CAUTION]
+      > The default configuration stores these evaluation credentials in the
+      > Nix store, which is world-readable, and disables TLS
+      > (`tls_enabled: false`). Before deploying publicly, provide a custom
+      > configuration via `LEMMY_CONFIG_LOCATION` and serve Lemmy behind an
+      > HTTPS reverse proxy.
+
+      ##### HTTP API
+
+      Query instance and federation endpoints:
 
       ```bash
-      curl http://localhost:${toString app.services.components.lemmy.endpoints.web.forwardedPort}/api/v3/site
+      # Instance metadata and configuration
+      curl ${baseUrl}/api/v3/site
+
+      # NodeInfo metadata
+      curl ${baseUrl}/nodeinfo/2.1
+
+      # ActivityPub site actor
+      curl -H "Accept: application/activity+json" ${baseUrl}/
       ```
+
+      Log in as the administrator, create a community, and publish a post
+      (requires `jq`):
+
+      ```bash
+      JWT=$(curl -fs -X POST ${baseUrl}/api/v3/user/login \
+        -H "Content-Type: application/json" \
+        -d '{"username_or_email": "admin", "password": "password"}' \
+        | jq -r .jwt)
+
+      COMMUNITY_ID=$(curl -fs -X POST ${baseUrl}/api/v3/community \
+        -H "Content-Type: application/json" \
+        -H "Authorization: Bearer $JWT" \
+        -d '{"name": "general", "title": "General Discussion"}' \
+        | jq -r .community_view.community.id)
+
+      curl -fs -X POST ${baseUrl}/api/v3/post \
+        -H "Content-Type: application/json" \
+        -H "Authorization: Bearer $JWT" \
+        -d "{\"name\": \"Hello Lemmy\", \"community_id\": $COMMUNITY_ID, \"body\": \"First post!\"}"
+
+      curl -fs ${baseUrl}/api/v3/post/list
+      ```
+
+      ##### RSS Feeds
+
+      Fetch RSS feeds for all posts or a specific community:
+
+      ```bash
+      curl ${baseUrl}/feeds/all.xml
+      curl ${baseUrl}/feeds/c/general.xml
+      ```
+
+      ##### Configuration
+
+      You can change the exposed port using the `port` parameter (for example,
+      `--set port=8537` with the `forge` CLI), or override `LEMMY_CONFIG_LOCATION`
+      with your own `config.hjson` file.
+
+      ${usageSnippets.see-docs}
     '';
 
     links = {
@@ -70,7 +134,7 @@ in
     parameters = {
       port = {
         value = 8536;
-        description = "Port of the Lemmy web interface and API.";
+        description = "Port of the Lemmy HTTP API.";
       };
     };
 
