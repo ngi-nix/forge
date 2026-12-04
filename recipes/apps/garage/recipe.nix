@@ -8,9 +8,14 @@
 
 let
   app = config.apps.garage;
-  configFile = pkgs.replaceVars ./garage.toml {
-    inherit (app.parameters) rpcPort s3ApiPort adminApiPort;
-  };
+  configFile = app.services.components.garage.process.configData."garage.toml".source;
+
+  # The configuration file is in `$XDG_CONFIG_HOME` at run time. Thus, the
+  # command line cannot contain its path.
+  garageServer = pkgs.writeShellScriptBin "garage" ''
+    export GARAGE_CONFIG_FILE="''${GARAGE_CONFIG_FILE:-$XDG_CONFIG_HOME/garage.toml}"
+    exec ${lib.getExe pkgs.garage} "$@"
+  '';
 in
 {
   pkgs.garage = {
@@ -30,11 +35,26 @@ in
       #### Configuration
 
       Garage reads its configuration from `/etc/garage.toml` by default.
-      Use the `-c` flag to specify a different path:
+      Use the `-c` flag or the `GARAGE_CONFIG_FILE` environment variable to specify a different path:
 
       ```
       garage -c /path/to/garage.toml status
       ```
+
+      The service runs a cluster of one node (`--single-node`), which makes the layout of the cluster automatically.
+      In the configuration form of the service, you can change the environment variables, the fields of `garage.toml`, and the options of `garage server`.
+      For example, this makes an S3 API key and a bucket at the start of the service:
+
+      ```
+      podman run --rm \
+        -e GARAGE_DEFAULT_ACCESS_KEY=GKmykey123 \
+        -e GARAGE_DEFAULT_SECRET_KEY=my-secret-key-1234 \
+        -e GARAGE_DEFAULT_BUCKET=my-bucket \
+        localhost/garage:latest \
+        --default-bucket
+      ```
+
+      Run the container with `--forge-help` to see all flags.
 
       #### Example
 
@@ -112,15 +132,65 @@ in
 
     services = {
       components.garage = {
-        process.preStart = ''
-          mkdir -p /var/lib/garage/meta /var/lib/garage/data
-        '';
-        process.command = pkgs.garage;
-        process.argv = [
-          "-c"
-          "${configFile}"
-          "server"
-        ];
+        process = {
+          preStart = ''
+            mkdir -p /var/lib/garage/meta /var/lib/garage/data
+          '';
+          commandModule.modules = [
+            ./_upstream/commands/garage.nix
+            {
+              package = garageServer;
+              singleNode = true;
+            }
+          ];
+          configModule = {
+            inputs = import ./_upstream/config-files.nix;
+            modules = [
+              {
+                settings = {
+                  metadata_dir = "/var/lib/garage/meta";
+                  data_dir = "/var/lib/garage/data";
+                  replication_factor = 1;
+                  rpc_bind_addr = "[::]:${toString app.parameters.rpcPort}";
+                  # Only for tests and demonstrations. Use `openssl rand -hex 32`
+                  # to make a secret for a real cluster.
+                  rpc_secret = "1799bccfd7411eddcf9ebd316bc1f5287ad12a68094e1c6ac6abde7e6feae1ec";
+                  s3_api.api_bind_addr = "[::]:${toString app.parameters.s3ApiPort}";
+                  admin.api_bind_addr = "[::]:${toString app.parameters.adminApiPort}";
+                };
+              }
+            ];
+            settings."garage.toml" = [ "settings" ];
+          };
+          environment = {
+            RUST_LOG = {
+              description = "Log filter of the service, for example `garage=debug`.";
+              default = "netapp=info,garage=info";
+            };
+            GARAGE_LOG_FORMAT = {
+              description = "Format of the service logs.";
+              enum = [
+                "text"
+                "json"
+              ];
+              default = "text";
+            };
+            GARAGE_DEFAULT_ACCESS_KEY = {
+              description = "ID of the default S3 API key (`defaultAccessKey`), with at least 8 characters.";
+            };
+            GARAGE_DEFAULT_SECRET_KEY = {
+              description = "Secret of the default S3 API key (`defaultAccessKey`), with at least 16 characters.";
+            };
+            GARAGE_DEFAULT_BUCKET = {
+              description = "Name of the default bucket (`defaultBucket`).";
+            };
+          };
+          references = {
+            commandLine = "https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/";
+            configFile = "https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/";
+            environment = "https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/";
+          };
+        };
         endpoints = {
           rpc = {
             port = app.parameters.rpcPort;
@@ -163,12 +233,47 @@ in
         EXEC=""
       fi
 
-      node_id=$($EXEC garage -c ${configFile} status | awk '/^[0-9a-f]{16}/ {print $1}')
-      $EXEC garage -c ${configFile} layout assign -z dc1 -c 1G "$node_id"
-      $EXEC garage -c ${configFile} layout apply --version 1
-
-      $EXEC garage -c ${configFile} bucket create test-bucket
+      # `--single-node` makes the layout of the cluster.
+      for i in $(seq 1 30); do
+        if $EXEC garage -c ${configFile} bucket create test-bucket; then break; fi
+        sleep 1
+      done
       $EXEC garage -c ${configFile} bucket list | grep test-bucket
+    '';
+
+    test.services.containerScript = ''
+      help=$(podman run --rm --network none localhost/garage:latest --forge-help)
+      grep --fixed-strings -- "--single-node" <<<"$help"
+      grep --fixed-strings -- "--db-engine <value>" <<<"$help"
+      status=0
+      podman run --rm --network none localhost/garage:latest --single-node=maybe || status=$?
+      test "$status" = 64
+
+      podman run --detach --name configured --network none \
+        --env GARAGE_LOG_FORMAT=json \
+        --env GARAGE_DEFAULT_ACCESS_KEY=GKforgetest \
+        --env GARAGE_DEFAULT_SECRET_KEY=forge-test-secret-key \
+        --env GARAGE_DEFAULT_BUCKET=forge-bucket \
+        localhost/garage:latest \
+        --default-bucket \
+        --db-engine sqlite \
+        --s3-api.s3-region forge-region \
+        --forge-set 'garage.toml:block_size=2097152'
+      for i in $(seq 1 30); do
+        if podman exec configured garage -c ${configFile} bucket list 2>/dev/null | grep forge-bucket; then break; fi
+        sleep 1
+      done
+      logs=$(podman logs configured 2>&1)
+      grep --fixed-strings "Config: garage.toml: set db_engine in /" <<<"$logs"
+      grep --fixed-strings "Config: garage.toml: set s3_api.s3_region in /" <<<"$logs"
+      grep --fixed-strings "Config: garage.toml: set block_size in /" <<<"$logs"
+      grep "Running: .*/garage server --default-bucket --single-node" <<<"$logs"
+      grep --ignore-case "sqlite" <<<"$logs"
+      # JSON logs.
+      grep '^{.*"level"' <<<"$logs"
+      podman exec configured garage -c ${configFile} bucket list | grep forge-bucket
+      podman exec configured garage -c ${configFile} key list | grep GKforgetest
+      podman rm --force configured
     '';
   };
 }
