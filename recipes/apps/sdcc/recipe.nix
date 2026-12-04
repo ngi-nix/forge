@@ -59,6 +59,9 @@ in
       Commons = [
         "SDCC-C23"
       ];
+      Core = [
+        "f8"
+      ];
       Entrust = [
         "SDCC"
       ];
