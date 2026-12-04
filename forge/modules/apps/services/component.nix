@@ -6,6 +6,16 @@
   lib,
   ...
 }:
+let
+  module-schema = import (forge-inputs.module-schema + "/lib/module-schema.nix") { inherit lib; };
+
+  configFiles = import ../../../upstream/pkgs/pkgs-lib/config-files.nix {
+    inherit lib;
+    pkgs = pkgs // {
+      generatedFiles = import ../../../upstream/pkgs/pkgs-lib/generated-files.nix { inherit lib pkgs; };
+    };
+  };
+in
 {
   imports = [ ./endpoints.nix ];
 
@@ -25,6 +35,8 @@
             inherit pkgs;
           })
           ./environment.nix
+          (lib.modules.importApply ./command-module.nix { inherit module-schema; })
+          (lib.modules.importApply ./config-module.nix { inherit module-schema configFiles; })
           ./config-files.nix
           ./references.nix
           {

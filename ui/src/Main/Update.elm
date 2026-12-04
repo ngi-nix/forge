@@ -85,6 +85,11 @@ update upd modelInit =
             , File.Download.string filename "text/plain" content
             )
 
+        Update_ContainerCommand image command ->
+            ( { model | model_containerCommands = Dict.insert image command model.model_containerCommands }
+            , Cmd.none
+            )
+
         Update_SetPreferences prefs ->
             ( { model | model_preferences = prefs }
             , setPreferences prefs

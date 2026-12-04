@@ -166,24 +166,32 @@ in
 
     services = {
       components.cdxgen = {
-        process.command = pkgs.cdxgen;
-        process.argv = [ "--server" ];
+        process.commandModule = {
+          modules = [
+            ./_upstream/commands/cdxgen.nix
+            {
+              package = pkgs.cdxgen;
+              server = true;
+              host = "0.0.0.0";
+              port = app.parameters.port;
+            }
+          ];
+          environment = {
+            CDXGEN_SERVER_HOST = {
+              option = [ "host" ];
+              flag = "server-host";
+            };
+            CDXGEN_SERVER_PORT = {
+              option = [ "port" ];
+              flag = "server-port";
+            };
+          };
+        };
         process.references = {
           commandLine = "https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/CLI.md";
           environment = "https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/ENV.md";
         };
         process.environment = {
-          CDXGEN_SERVER_HOST = {
-            description = "Address that the server listens on.";
-            default = "0.0.0.0";
-            flag = "--server-host";
-          };
-          CDXGEN_SERVER_PORT = {
-            description = "Port that the server listens on.";
-            type = "integer";
-            default = app.parameters.port;
-            flag = "--server-port";
-          };
           CDXGEN_DEBUG_MODE = {
             description = "Verbosity of the service logs.";
             enum = [

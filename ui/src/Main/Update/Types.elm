@@ -37,6 +37,8 @@ type Update
     | Update_CycleTheme
     | Update_Focus String
     | Update_SetPreferences Preferences
+    | -- `Update_ContainerCommand image command` sets the `podman run` command of `image`.
+      Update_ContainerCommand String String
     | Update_ShuffleApps
     | Update_ToggleAppsSortDropdown
     | Update_CategorySearch String

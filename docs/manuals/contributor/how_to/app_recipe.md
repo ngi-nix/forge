@@ -622,6 +622,42 @@ podman run --volume ./service.toml:/config/service.toml:ro,z \
 LOG_LEVEL=debug FORGE_CONFIG_DIR=./config nix run .#apps.<app-name>.container
 ```
 
+A module of the program can give the command line and the configuration files.
+Put a copy of an upstream module in the `_upstream` directory of the recipe,
+with a `README.md` that tells its source. The `forge/upstream` directory
+contains the library modules of these modules.
+
+- `process.commandModule.modules` gives `process.command` and `process.argv`.
+  The modules have the format of
+  `forge/upstream/lib/modules/generic/command-line.nix` with
+  `prefix = [ "portable" ]`. Each `process.commandModule.environment` item is a
+  `process.environment` item with the description, type, value and flag of an
+  option of the module.
+- `process.configModule.inputs` gives `process.configData` from the inputs of a
+  `config-files.nix` file for
+  `forge/upstream/pkgs/pkgs-lib/config-files.nix`. Each
+  `process.configModule.settings` item makes the fields of a file public: the
+  _Run_ dialog shows a form of the fields, with the JSON Schema of the option.
+
+```nix
+process.commandModule = {
+  modules = [
+    ./_upstream/commands/<program>.nix
+    {
+      package = pkgs.<program>;
+      port = app.parameters.port;
+    }
+  ];
+  environment.<PROGRAM>_PORT.option = [ "port" ];
+};
+
+process.configModule = {
+  inputs = import ./_upstream/config-files.nix;
+  modules = [ { settings.server.port = app.parameters.port; } ];
+  settings."config.toml" = [ "settings" ];
+};
+```
+
 Use `process.references` to link to the upstream reference of the command line,
 the environment variables and the configuration files. `--forge-help`, the image
 labels and the _Run_ dialog show these links.
@@ -637,7 +673,10 @@ process.references = {
 The image label `ngi-forge.environment` contains a JSON Schema of the
 environment variables that have a description, with the flag of a variable in
 `x-flag`. The label `ngi-forge.config-files`
-contains the configuration files and `ngi-forge.references` the references:
+contains the configuration files, `ngi-forge.config` the JSON Schema, the
+value and the format of the fields of each file in
+`process.configModule.settings`, and
+`ngi-forge.references` the references:
 
 ```bash
 podman image inspect --format '{{ index .Labels "ngi-forge.environment" }}' \

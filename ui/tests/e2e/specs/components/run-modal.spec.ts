@@ -1,5 +1,14 @@
 import { expect, test } from "@playwright/test";
-import { TEST_APP_NAME, TEST_PARAMETER, TEST_PARAMETER_APP_NAME, TEST_PARAMETER_FLAG } from "../constants";
+import { readFileSync } from "node:fs";
+import {
+  isProd,
+  TEST_APP_NAME,
+  TEST_PARAMETER,
+  TEST_PARAMETER_APP_NAME,
+  TEST_PARAMETER_FLAG,
+  TEST_PARAMETER_VALUE,
+  TEST_PARAMETER_VARIABLE,
+} from "../constants";
 
 test.describe("Run Modal and Hash State", () => {
   const targetPage = `./app/${TEST_APP_NAME}`;
@@ -32,7 +41,43 @@ test.describe("Run Modal and Hash State", () => {
     await configure.getByText("Configure services").click();
     await expect(configure).toContainText(TEST_PARAMETER);
     await expect(configure).toContainText("--forge-help");
+    await expect(configure).not.toContainText(TEST_PARAMETER_FLAG);
+
+    await configure.locator("forge-config-form").getByLabel(TEST_PARAMETER_VARIABLE, { exact: true }).fill(
+      TEST_PARAMETER_VALUE,
+    );
     await expect(configure).toContainText(TEST_PARAMETER_FLAG);
+  });
+
+  test("the command mounts a configuration file with many changed fields", async ({ page, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test
+    test.skip(isProd, "Only the mock data has the file");
+    await page.goto(`./app/${TEST_APP_NAME}#run-container`);
+
+    const configure = page.getByTestId("run-container-configure");
+    await configure.getByText("Configure services").click();
+    const form = configure.locator("forge-config-form");
+    // The command of the form is in the element after the form.
+    const command = form.locator("xpath=following-sibling::*[1]");
+    const download = form.getByRole("link", { name: "Download words.toml" });
+    for (const field of ["First", "Second", "Third"]) {
+      await form.getByLabel(field, { exact: true }).fill(`new ${field}`);
+    }
+    await expect(command).toContainText(`--forge-set 'words.toml:third="new Third"'`);
+    await expect(command).not.toContainText("words.toml:/config");
+    await expect(download).toBeHidden();
+
+    await form.getByLabel("Fourth", { exact: true }).fill("new Fourth");
+    await expect(command).toContainText("-v ./words.toml:/config/words.toml:ro,z");
+    await expect(command).not.toContainText("--forge-set");
+
+    // eslint-disable-next-line playwright/no-conditional-in-test
+    if (browserName !== "chromium") return;
+    const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
+    expect(file.suggestedFilename()).toBe("words.toml");
+    const content = readFileSync(await file.path(), "utf8");
+    expect(content).toContain(`first = "new First"`);
+    expect(content).toContain(`[server]\nport = 8080`);
   });
 
   test("modal closes via Escape, close button, and backdrop click", async ({ page }) => {

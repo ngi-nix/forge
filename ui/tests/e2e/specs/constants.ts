@@ -1,12 +1,16 @@
 export const BASE_URL = process.env.BASE_URL || "http://127.0.0.1:3000";
-const isProd = BASE_URL.includes("ngi.nixos.org")
+export const isProd = BASE_URL.includes("ngi.nixos.org")
   || BASE_URL.includes("github.io")
   || process.env.UI_CMD == "forge-ui";
 
 export const TEST_APP_NAME = process.env.TEST_APP_NAME || (isProd ? "emerge" : "mock-test");
 export const TEST_PARAMETER_APP_NAME = process.env.TEST_PARAMETER_APP_NAME || (isProd ? "cdxgen" : "mock-test");
+// A variable of `TEST_PARAMETER_APP_NAME`, a new value, and the flag that sets this value.
+export const TEST_PARAMETER_VARIABLE = process.env.TEST_PARAMETER_VARIABLE
+  || (isProd ? "CDXGEN_SERVER_PORT" : "GREETING");
+export const TEST_PARAMETER_VALUE = process.env.TEST_PARAMETER_VALUE || (isProd ? "9191" : "Hi");
 export const TEST_PARAMETER_FLAG = process.env.TEST_PARAMETER_FLAG
-  || (isProd ? "--server-port=9090" : "--greeting='Hello World'");
+  || (isProd ? "--server-port=9191" : "--greeting=Hi");
 export const TEST_PARAMETER = process.env.TEST_PARAMETER || (isProd ? "FETCH_LICENSE=false" : "GREETING='Hello World'");
 export const TEST_PKG_NAME = process.env.TEST_PKG_NAME || (isProd ? "emerge" : "mock-test-pkg");
 export const TEST_APP_SEARCH = process.env.TEST_APP_SEARCH || (isProd ? "emerge" : "mock-test");

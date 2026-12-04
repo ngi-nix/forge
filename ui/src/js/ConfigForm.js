@@ -1,0 +1,57 @@
+// The `forge-config-form` element shows the forms of the configuration of a
+// container image. The attributes are:
+//
+// - `image`: the reference of the image.
+// - `environment`: `process.publicEnvironment` as JSON.
+// - `config`: `process.publicConfig` as JSON.
+//
+// The element loads `js/forms-island.js` when it is in the page for the
+// first time. Thus, pages without forms do not load the bundle. After each
+// change, the element sends a `forge-command` event with a `podman run`
+// command in `detail`.
+let bundle;
+const loadBundle = () => {
+  bundle ??= import(new URL("js/forms-island.js", document.baseURI).href);
+  return bundle;
+};
+
+customElements.define(
+  "forge-config-form",
+  class extends HTMLElement {
+    static get observedAttributes() {
+      return ["image", "environment", "config"];
+    }
+
+    connectedCallback() {
+      this.render();
+    }
+
+    attributeChangedCallback() {
+      if (this.isConnected) this.render();
+    }
+
+    disconnectedCallback() {
+      this.unmount?.();
+      this.unmount = undefined;
+    }
+
+    async render() {
+      const inputs = {
+        image: this.getAttribute("image") ?? "",
+        environment: JSON.parse(this.getAttribute("environment") || "{}"),
+        config: JSON.parse(this.getAttribute("config") || "{}"),
+      };
+      const key = JSON.stringify(inputs);
+      if (key === this.key) return;
+      this.key = key;
+      try {
+        const { mount } = await loadBundle();
+        if (key !== this.key || !this.isConnected) return;
+        this.unmount?.();
+        this.unmount = mount(this, inputs);
+      } catch (error) {
+        console.error("forge-config-form:", error);
+      }
+    }
+  },
+);

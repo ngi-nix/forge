@@ -1,10 +1,11 @@
 module Main.View.Page.App.Run exposing (..)
 
 import Dict
-import Html exposing (Html, a, br, button, code, details, div, h5, h6, hr, li, p, small, span, summary, table, tbody, td, text, th, thead, tr, ul)
+import Html exposing (Html, a, br, button, code, details, div, h5, h6, hr, li, node, p, small, span, summary, table, tbody, td, text, th, thead, tr, ul)
 import Html.Attributes exposing (attribute, class, href, id, style, tabindex, target, title)
-import Html.Events exposing (stopPropagationOn)
+import Html.Events exposing (on, stopPropagationOn)
 import Json.Decode as Decode
+import Json.Encode as Encode
 import Main.Config exposing (..)
 import Main.Config.App exposing (..)
 import Main.Helpers.Html exposing (..)
@@ -319,9 +320,6 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
         configFiles =
             component.appComponent_configFiles
 
-        fieldFiles =
-            List.filter (\file -> file.appConfigFile_format /= Nothing) configFiles
-
         run =
             appRunContainerCommand model pageApp
 
@@ -331,9 +329,6 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
         assignment ( key, variable ) =
             key ++ "=" ++ shellQuote (Maybe.withDefault "value" variable.environmentVariable_default)
 
-        environmentOptions =
-            List.map (\variable -> "-e " ++ assignment variable) variables
-
         volumeOptions =
             List.map
                 (\file ->
@@ -341,18 +336,10 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
                 )
                 configFiles
 
-        flagArguments =
-            List.filterMap
-                (\( _, variable ) ->
-                    Maybe.map
-                        (\flag -> flag ++ "=" ++ shellQuote (Maybe.withDefault "value" variable.environmentVariable_default))
-                        variable.environmentVariable_flag
-                )
-                variables
-
-        fieldArguments =
-            List.take 1 fieldFiles
-                |> List.map (\file -> "--forge-set " ++ shellQuote (file.appConfigFile_path ++ ":section.field=value"))
+        hasPublicConfig =
+            Decode.decodeValue (Decode.keyValuePairs Decode.value) component.appComponent_publicConfig
+                |> Result.map (not << List.isEmpty)
+                |> Result.withDefault False
     in
     [ h6 [] [ text name ]
     , p [ class "mb-1" ]
@@ -376,13 +363,33 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
                     ]
                 , tbody [] (List.map viewPageAppRunContainerVariable variables)
                 ]
-            , bashCodeBlock (String.join " " ([ "podman run" ] ++ environmentOptions ++ [ image ]))
             ]
-    , if List.isEmpty flagArguments then
+    , if List.isEmpty variables && not hasPublicConfig then
         text ""
 
       else
-        bashCodeBlock (String.join " " ([ "podman run", image ] ++ flagArguments))
+        div []
+            [ p [ class "mb-1" ]
+                (text "Change the values in the form to make a command."
+                    :: (if hasPublicConfig then
+                            [ text " A changed field of a configuration file becomes a "
+                            , code [] [ text "--forge-set" ]
+                            , text " flag. The value is parsed as YAML. If more than 3 fields of a file change, the command mounts the file in place of the flags."
+                            ]
+
+                        else
+                            []
+                       )
+                )
+            , node "forge-config-form"
+                [ attribute "image" image
+                , attribute "environment" (Encode.encode 0 component.appComponent_publicEnvironment)
+                , attribute "config" (Encode.encode 0 component.appComponent_publicConfig)
+                , on "forge-command" (Decode.map (Update_ContainerCommand image) (Decode.field "detail" Decode.string))
+                ]
+                []
+            , bashCodeBlock (Dict.get image model.model_containerCommands |> Maybe.withDefault ("podman run " ++ image))
+            ]
     , if List.isEmpty configFiles then
         text ""
 
@@ -391,14 +398,6 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
             [ p [ class "mb-1" ] [ text "Replace a configuration file with a mount at /config:" ]
             , ul [] (List.map viewPageAppRunContainerConfigFile configFiles)
             , bashCodeBlock (String.join " " ([ "podman run" ] ++ volumeOptions ++ [ image ]))
-            ]
-    , if List.isEmpty fieldArguments then
-        text ""
-
-      else
-        div []
-            [ p [ class "mb-1" ] [ text "Or set one field of a configuration file. The value is parsed as YAML:" ]
-            , bashCodeBlock (String.join " " ([ "podman run", image ] ++ fieldArguments))
             ]
     , case appComponentReferences component of
         [] ->

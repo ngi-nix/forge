@@ -118,6 +118,33 @@ apps."{name}" = {{
         text = "Hello";
         path = "greeting";
       }};
+      process.configModule = {{
+        inputs = {{
+          name = "{name}";
+          modules = [
+            ({{ config, lib, ... }}: {{
+              options.settings = lib.mkOption {{
+                type = lib.types.submodule {{
+                  options = lib.genAttrs [ "first" "second" "third" "fourth" ] (field: lib.mkOption {{
+                    type = lib.types.str;
+                    default = field;
+                    description = "The ${{field}} word.";
+                  }}) // {{
+                    server.port = lib.mkOption {{
+                      type = lib.types.port;
+                      default = 8080;
+                      description = "Port of the server.";
+                    }};
+                  }};
+                }};
+                default = {{ }};
+              }};
+              config.portable.files."words.toml".source = (pkgs.formats.toml {{ }}).generate "words.toml" config.settings;
+            }})
+          ];
+        }};
+        settings."words.toml" = [ "settings" ];
+      }};
     }};
     runtimes = {{
       container = {{

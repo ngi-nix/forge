@@ -28,6 +28,8 @@ type alias Model =
     , model_appsCategoryDropdownOpen : Bool
     , model_appsCategorySearchIndex : Int
     , model_isLocalhost : Bool
+    , -- The `podman run` command of the `forge-config-form` element of each container image.
+      model_containerCommands : Dict.Dict String String
     }
 
 

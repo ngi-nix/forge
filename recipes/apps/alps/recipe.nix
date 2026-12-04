@@ -49,21 +49,18 @@ in
     services = {
       components.alps = {
         process = {
-          configData."config.toml" = {
-            text = ''
-              [server]
-              addr = ":${toString app.parameters.port}"
-
-              [provider]
-              type = "imap"
-
-              [provider.imap]
-              server = "imaps://mail.example.com:993"
-
-              [smtp]
-              server = "smtps://mail.example.com:465"
-            '';
-            path = "config.toml";
+          configModule = {
+            inputs = import ./_upstream/config-files.nix;
+            modules = [
+              {
+                settings = {
+                  server.addr = ":${toString app.parameters.port}";
+                  provider.imap.server = "imaps://mail.example.com:993";
+                  smtp.server = "smtps://mail.example.com:465";
+                };
+              }
+            ];
+            settings."config.toml" = [ "settings" ];
           };
           references.configFile = "https://git.sr.ht/~migadu/alps/tree/main/item/docs/CONFIGURATION.md";
           command = pkgs.alps;
