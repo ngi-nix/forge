@@ -46,6 +46,7 @@ interface UsageFlag {
   short: string[];
   help?: string | null;
   hide?: boolean;
+  global?: boolean;
   arg?: { choices?: { choices: string[] } | null } | null;
 }
 
@@ -90,22 +91,34 @@ const changedFields = (baseline: unknown, value: unknown, path: string[] = []): 
 const isMounted = (file: ConfigFile, value: unknown): boolean =>
   file.format !== null && changedFields(file.value, value).some(([field]) => field.length > 0);
 
-// The subcommands at the start of `argv`, and the command that they select.
-const selectCommand = (command: UsageCommand, argv: string[]): { path: string[]; command: UsageCommand } => {
+// The subcommands at the start of `argv`, the command that they select, and
+// the global flags of the commands before it.
+const selectCommand = (
+  command: UsageCommand,
+  argv: string[],
+): { path: string[]; command: UsageCommand; globalFlags: UsageFlag[] } => {
   const path: string[] = [];
+  const globalFlags: UsageFlag[] = [];
   for (const name of argv) {
     const next = command.subcommands?.[name];
     if (!next) break;
+    globalFlags.push(...(command.flags ?? []).filter((flag) => flag.global));
     path.push(name);
     command = next;
   }
-  return { path, command };
+  return { path, command, globalFlags };
 };
 
 const flagName = (flag: UsageFlag): string => (flag.long.length > 0 ? `--${flag.long[0]}` : `-${flag.short[0]}`);
 
-const cliFlags = (cli: Cli): UsageFlag[] =>
-  (selectCommand(cli.spec.cmd, cli.argv).command.flags ?? []).filter((flag) => !flag.hide);
+// The flags of the selected command, then the global flags of the commands
+// before it.
+const cliFlags = (cli: Cli): UsageFlag[] => {
+  const { command, globalFlags } = selectCommand(cli.spec.cmd, cli.argv);
+  const flags = command.flags ?? [];
+  return [...flags, ...globalFlags.filter((flag) => !flags.some((other) => other.name === flag.name))]
+    .filter((flag) => !flag.hide);
+};
 
 // The fields of the form of the command line. The name of a field is its flag.
 export const cliFields = (cli: Cli): Record<string, Field> =>
