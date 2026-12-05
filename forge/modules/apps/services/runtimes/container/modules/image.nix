@@ -94,8 +94,16 @@ in
     // lib.optionalAttrs (references != { }) {
       "ngi-forge.references" = builtins.toJSON references;
     }
+    # Conventional labels that show how to run the image:
+    # `podman image inspect` and `skopeo inspect` show `usage`, and
+    # `podman container runlabel help <image>` runs the command in `help`.
+    // {
+      usage = "podman run [-e NAME=value ...] IMAGE [flag ...] [-- argument ...]\n\n${runner.help}";
+      help = "podman run --rm IMAGE --forge-help";
+    }
     // lib.filterAttrs (_: value: value != null) {
       "org.opencontainers.image.title" = app.displayName;
+      "org.opencontainers.image.description" = if app.description == "" then null else app.description;
       "org.opencontainers.image.url" = app.links.website;
       "org.opencontainers.image.source" = app.links.source;
       "org.opencontainers.image.documentation" = app.links.docs;

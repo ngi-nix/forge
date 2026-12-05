@@ -713,6 +713,17 @@ podman image inspect --format '{{ index .Labels "ngi-forge.environment" }}' \
   localhost/<image>:latest
 ```
 
+Usual tools for container images also show how to configure the image. The
+label `usage` contains the text of `--forge-help`, and the label `help`
+contains a command that runs the image with `--forge-help`. The label
+`org.opencontainers.image.description` contains the `description` of the app.
+`skopeo inspect` shows the labels of an image in a registry before a pull:
+
+```bash
+podman image inspect --format '{{ index .Labels "usage" }}' localhost/<image>:latest
+podman container runlabel help localhost/<image>:latest
+```
+
 #### Debugging
 
 Build container artifacts (required for next steps):

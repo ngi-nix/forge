@@ -287,7 +287,8 @@ let
     name: variable:
     parseValueFlag variable.flag (variable.type == "boolean") (value: "export ${name}=${value}");
 
-  help = pkgs.writeText "${name}-help" (
+  # The text of `--forge-help`. The image labels also contain it.
+  helpText = (
     let
       section = title: lines: lib.optionalString (lines != [ ]) "\n${title}\n${lib.concatStrings lines}";
 
@@ -413,6 +414,8 @@ let
       ))
     ]
   );
+
+  help = pkgs.writeText "${name}-help" helpText;
 
   parseArgumentsScript = ''
     needValue() {
@@ -588,6 +591,7 @@ lib.throwIf (parseArguments && duplicateFlags != [ ])
   {
     inherit name;
     runtimeInputs = [ pkgs.coreutils ];
+    passthru.help = helpText;
     text = ''
       ${lib.optionalString parseArguments parseArgumentsScript}
       XDG_CONFIG_HOME=''${XDG_CONFIG_HOME:-$(mktemp --directory)}

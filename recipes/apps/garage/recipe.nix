@@ -245,6 +245,11 @@ in
       help=$(podman run --rm --network none localhost/garage:latest --forge-help)
       grep --fixed-strings -- "--single-node" <<<"$help"
       grep --fixed-strings -- "--db-engine <value>" <<<"$help"
+      # The labels of the image also show the flags.
+      podman image inspect --format '{{ index .Labels "usage" }}' localhost/garage:latest |
+        grep --fixed-strings -- "--db-engine <value>"
+      podman container runlabel help localhost/garage:latest |
+        grep --fixed-strings -- "--db-engine <value>"
       status=0
       podman run --rm --network none localhost/garage:latest --single-node=maybe || status=$?
       test "$status" = 64
