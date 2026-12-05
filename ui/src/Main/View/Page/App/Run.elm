@@ -345,6 +345,9 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
 
         hasOptions =
             not (List.isEmpty component.appComponent_options)
+
+        hasFlags =
+            List.any (\( _, variable ) -> variable.environmentVariable_flag /= Nothing) variables
     in
     [ h6 [] [ text name ]
     , p [ class "mb-1" ]
@@ -356,17 +359,31 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
       else
         div []
             [ p [ class "mb-1" ]
-                [ text "Set these environment variables, or give their flags after the image name. A flag replaces the value of its variable." ]
+                [ text
+                    (if hasFlags then
+                        "Set these environment variables, or give their flags after the image name. A flag replaces the value of its variable."
+
+                     else
+                        "Set these environment variables."
+                    )
+                ]
             , table [ class "table table-sm" ]
                 [ thead []
                     [ tr []
-                        [ th [] [ text "Variable" ]
-                        , th [] [ text "Flag" ]
-                        , th [] [ text "Default" ]
-                        , th [] [ text "Description" ]
-                        ]
+                        (List.concat
+                            [ [ th [] [ text "Variable" ] ]
+                            , if hasFlags then
+                                [ th [] [ text "Flag" ] ]
+
+                              else
+                                []
+                            , [ th [] [ text "Default" ]
+                              , th [] [ text "Description" ]
+                              ]
+                            ]
+                        )
                     ]
-                , tbody [] (List.map viewPageAppRunContainerVariable variables)
+                , tbody [] (List.map (viewPageAppRunContainerVariable hasFlags) variables)
                 ]
             ]
     , if List.isEmpty variables && not hasPublicConfig && not hasOptions then
@@ -483,24 +500,30 @@ viewPageAppRunContainerConfigFile file =
         ]
 
 
-viewPageAppRunContainerVariable : ( String, EnvironmentVariable ) -> Html Update
-viewPageAppRunContainerVariable ( key, variable ) =
+viewPageAppRunContainerVariable : Bool -> ( String, EnvironmentVariable ) -> Html Update
+viewPageAppRunContainerVariable hasFlags ( key, variable ) =
     tr []
-        [ td [] [ code [] [ text key ] ]
-        , td [] [ code [] [ text (Maybe.withDefault "" variable.environmentVariable_flag) ] ]
-        , td [] [ code [] [ text (Maybe.withDefault "" variable.environmentVariable_default) ] ]
-        , td []
-            [ text
-                (String.join " "
-                    (variable.environmentVariable_description
-                        :: (variable.environmentVariable_enum
-                                |> Maybe.map (\values -> [ "One of: " ++ String.join ", " values ++ "." ])
-                                |> Maybe.withDefault []
-                           )
-                    )
-                )
-            ]
-        ]
+        ([ td [] [ code [] [ text key ] ] ]
+            ++ (if hasFlags then
+                    [ td [] [ code [] [ text (Maybe.withDefault "" variable.environmentVariable_flag) ] ] ]
+
+                else
+                    []
+               )
+            ++ [ td [] [ code [] [ text (Maybe.withDefault "" variable.environmentVariable_default) ] ]
+               , td []
+                    [ text
+                        (String.join " "
+                            (variable.environmentVariable_description
+                                :: (variable.environmentVariable_enum
+                                        |> Maybe.map (\values -> [ "One of: " ++ String.join ", " values ++ "." ])
+                                        |> Maybe.withDefault []
+                                   )
+                            )
+                        )
+                    ]
+               ]
+        )
 
 
 viewPageAppRunNixOS : Model -> PageApp -> Html Update
