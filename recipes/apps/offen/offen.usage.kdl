@@ -1,0 +1,4 @@
+bin "offen"
+cmd "serve" {
+    flag "--envfile <string>" help="the env file to use"
+}

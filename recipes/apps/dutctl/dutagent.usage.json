@@ -1,0 +1,162 @@
+{
+  "name": "dutagent",
+  "bin": "dutagent",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[FLAGS]",
+    "subcommands": {},
+    "args": [],
+    "flags": [
+      {
+        "name": "a",
+        "usage": "-a <string>",
+        "help": "Address and port to run the agent in the format: address:port",
+        "help_first_line": "Address and port to run the agent in the format: address:port",
+        "short": [
+          "a"
+        ],
+        "long": [],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "string",
+          "usage": "<string>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "default": [
+          "localhost:1024"
+        ]
+      },
+      {
+        "name": "c",
+        "usage": "-c <string>",
+        "help": "Path to DUT configuration file",
+        "help_first_line": "Path to DUT configuration file",
+        "short": [
+          "c"
+        ],
+        "long": [],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "string",
+          "usage": "<string>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "default": [
+          "dutctl.yaml"
+        ]
+      },
+      {
+        "name": "check-config",
+        "usage": "--check-config",
+        "help": "Only validate the provided DUT configuration, not starting the service",
+        "help_first_line": "Only validate the provided DUT configuration, not starting the service",
+        "short": [],
+        "long": [
+          "check-config"
+        ],
+        "hide": false,
+        "global": false
+      },
+      {
+        "name": "dry-run",
+        "usage": "--dry-run",
+        "help": "Only run the initialization phase of the modules, not start the (includes validation of the configuration)",
+        "help_first_line": "Only run the initialization phase of the modules, not start the (includes validation of the configuration)",
+        "short": [],
+        "long": [
+          "dry-run"
+        ],
+        "hide": false,
+        "global": false
+      },
+      {
+        "name": "log",
+        "usage": "--log <string>",
+        "help": "Log level: debug, info, warn, or error",
+        "help_first_line": "Log level: debug, info, warn, or error",
+        "short": [],
+        "long": [
+          "log"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "string",
+          "usage": "<string>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "default": [
+          "info"
+        ]
+      },
+      {
+        "name": "log-json",
+        "usage": "--log-json",
+        "help": "Emit logs as JSON instead of human-readable text",
+        "help_first_line": "Emit logs as JSON instead of human-readable text",
+        "short": [],
+        "long": [
+          "log-json"
+        ],
+        "hide": false,
+        "global": false
+      },
+      {
+        "name": "server",
+        "usage": "--server <string>",
+        "help": "Optional DUT Server address and port to register with in the format: address:port",
+        "help_first_line": "Optional DUT Server address and port to register with in the format: address:port",
+        "short": [],
+        "long": [
+          "server"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "string",
+          "usage": "<string>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "v",
+        "usage": "-v",
+        "help": "Print version information and exit",
+        "help_first_line": "Print version information and exit",
+        "short": [
+          "v"
+        ],
+        "long": [],
+        "hide": false,
+        "global": false
+      }
+    ],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "dutagent",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "usage": "",
+  "complete": {},
+  "unknown_flags": null
+}

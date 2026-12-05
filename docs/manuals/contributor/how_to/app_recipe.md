@@ -666,8 +666,8 @@ flags are text fields. The variables of `process.environment` must not have a
 replace these flags.
 
 Put the specification in KDL in `<program>.usage.kdl` in the recipe directory,
-and put the JSON in `<program>.usage.json`. If the program uses `clap` or
-`cobra`, the command `usage-spec` of the development shell makes the two files
+and put the JSON in `<program>.usage.json`. If the program uses `clap`,
+`cobra` or the Go package `flag`, the command `usage-spec` of the development shell makes the two files
 from the source code of the package. Run it in the recipe directory:
 
 ```bash
@@ -677,7 +677,17 @@ usage-spec clap <package> <program> <file> <line> <command>
 # cobra: add the generator to the Go package in <directory>. <command> is the
 # root `*cobra.Command`.
 usage-spec cobra <package> <program> <directory> <command>
+# Go `flag`: insert the generator before the first line of <file> that
+# contains <line>, normally the line that parses the flags. <flagset> is the
+# `*flag.FlagSet`, for example `flag.CommandLine`. <commands> is the list of
+# subcommands (separated by spaces) that have these flags, or ''.
+usage-spec flag <package> <program> <file> <line> <flagset> <commands>
 ```
+
+The usage specification has long flags with two dashes, for example
+`--config`. The Go package `flag` accepts one or two dashes. Thus, write the
+flags of a Go program in `process.argv` with two dashes, so that the form
+shows their values.
 
 An optional last argument is a script that prepares the source code before the
 build. Put the command in a comment in the recipe, so that a contributor can

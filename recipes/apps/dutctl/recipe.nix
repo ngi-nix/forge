@@ -90,6 +90,9 @@ in
     services = {
       components.dutagent = {
         process.command = "${pkgs.dutctl}/bin/dutagent";
+        # Run `usage-spec flag dutctl dutagent cmds/dutagent/dutagent.go 'fs.Parse(args[1:])' fs ''` in this directory after an update of the
+        # package. The command writes the usage spec of the package.
+        process.usageSpec = lib.importJSON ./dutagent.usage.json;
         process.argv = [
           "-a" # address
           "0.0.0.0:${toString app.parameters.port}"

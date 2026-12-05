@@ -23,5 +23,5 @@
   text = builtins.readFile ./usage-spec.sh;
 }).overrideAttrs
   (_: {
-    meta.description = "make the usage spec of a program from its clap or cobra definition";
+    meta.description = "make the usage spec of a program from its clap, cobra or Go `flag` definition";
   })

@@ -1,0 +1,151 @@
+{
+  "name": "mox",
+  "bin": "mox",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[FLAGS]",
+    "subcommands": {},
+    "args": [],
+    "flags": [
+      {
+        "name": "checkconsistency",
+        "usage": "--checkconsistency",
+        "help": "dangerous option for testing only, enables data checks that abort/panic when inconsistencies are found",
+        "help_first_line": "dangerous option for testing only, enables data checks that abort/panic when inconsistencies are found",
+        "short": [],
+        "long": [
+          "checkconsistency"
+        ],
+        "hide": false,
+        "global": false
+      },
+      {
+        "name": "config",
+        "usage": "--config <string>",
+        "help": "configuration file, other config files are looked up in the same directory, defaults to $MOXCONF with a fallback to mox.conf",
+        "help_first_line": "configuration file, other config files are looked up in the same directory, defaults to $MOXCONF with a fallback to mox.conf",
+        "short": [],
+        "long": [
+          "config"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "string",
+          "usage": "<string>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "default": [
+          "config/mox.conf"
+        ]
+      },
+      {
+        "name": "cpuprof",
+        "usage": "--cpuprof <string>",
+        "help": "store cpu profile to file",
+        "help_first_line": "store cpu profile to file",
+        "short": [],
+        "long": [
+          "cpuprof"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "string",
+          "usage": "<string>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "loglevel",
+        "usage": "--loglevel <string>",
+        "help": "if non-empty, this log level is set early in startup",
+        "help_first_line": "if non-empty, this log level is set early in startup",
+        "short": [],
+        "long": [
+          "loglevel"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "string",
+          "usage": "<string>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "memprof",
+        "usage": "--memprof <string>",
+        "help": "store mem profile to file",
+        "help_first_line": "store mem profile to file",
+        "short": [],
+        "long": [
+          "memprof"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "string",
+          "usage": "<string>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "pedantic",
+        "usage": "--pedantic",
+        "help": "protocol violations result in errors instead of accepting/working around them",
+        "help_first_line": "protocol violations result in errors instead of accepting/working around them",
+        "short": [],
+        "long": [
+          "pedantic"
+        ],
+        "hide": false,
+        "global": false
+      },
+      {
+        "name": "trace",
+        "usage": "--trace <string>",
+        "help": "store execution trace to file",
+        "help_first_line": "store execution trace to file",
+        "short": [],
+        "long": [
+          "trace"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "string",
+          "usage": "<string>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      }
+    ],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "mox",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "usage": "",
+  "complete": {},
+  "unknown_flags": null
+}

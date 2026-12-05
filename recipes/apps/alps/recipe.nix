@@ -65,8 +65,11 @@ in
           };
           references.configFile = "https://git.sr.ht/~migadu/alps/tree/main/item/docs/CONFIGURATION.md";
           command = pkgs.alps;
+          # Run `usage-spec flag alps alps cmd/alps/main.go 'flag.Parse()' flag.CommandLine ''` in this directory after an update of the
+          # package. The command writes the usage spec of the package.
+          usageSpec = lib.importJSON ./alps.usage.json;
           argv = [
-            "-config"
+            "--config"
             "$XDG_CONFIG_HOME/config.toml"
           ];
         };

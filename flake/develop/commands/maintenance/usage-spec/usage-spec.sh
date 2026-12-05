@@ -15,6 +15,15 @@ from the command line definition in the source of a program.
       that file writes the spec of the Go expression <command>, of type
       `*cobra.Command`, and stops the program.
 
+  usage-spec flag <package> <program> <file> <line> <flagset> <commands> [<prepare>]
+      Go programs that use the package `flag` of the standard library. The
+      command adds a file in the Go package of <file>, and puts code before
+      the first line of <file> that contains <line>. The code writes the spec
+      of the flags of the Go expression <flagset>, of type `*flag.FlagSet`,
+      and stops the program. <commands> is the subcommand of <flagset>, as
+      words separated by spaces, or empty for the flags of the program. The
+      program gets <commands> as arguments.
+
 The source is `.#pkgs.<package>.src` of the forge repository that contains the
 current directory. The program builds in `nix develop .#pkgs.<package>`, after
 the shell command <prepare> runs in the source, for example to make files that
@@ -28,6 +37,7 @@ kind=$1
 case $kind in
 clap) [ "$#" -eq 6 ] || [ "$#" -eq 7 ] || show_help ;;
 cobra) [ "$#" -eq 5 ] || [ "$#" -eq 6 ] || show_help ;;
+flag) [ "$#" -eq 7 ] || [ "$#" -eq 8 ] || show_help ;;
 *) show_help ;;
 esac
 package=$2
@@ -87,6 +97,84 @@ func init() {
 }
 GO
   build="go get github.com/jdx/usage/integrations/cobra && go mod tidy && go build -o '$work/$program' . && USAGE_SPEC='$spec' '$work/$program'"
+  ;;
+flag)
+  file=$4 line=$5 flagset=$6 commands=$7 prepare=${8:-}
+  directory=$(dirname "$file")
+  go_package=$(awk '/^package / { print $2; exit }' "$work/src/$file")
+  awk -v line="$line" -v code="forgeUsageSpec($flagset)" '
+      !done && index($0, line) { print code; done = 1 }
+      { print }
+      END { exit !done }
+    ' "$work/src/$file" >"$work/patched" || {
+    echo "No line with \"$line\" in $file" >&2
+    exit 1
+  }
+  mv "$work/patched" "$work/src/$file"
+  # The package `flag` has no subcommands. Thus, the spec puts the flags in
+  # the subcommand <commands>.
+  cat >"$work/src/$directory/zz_usage_spec.go" <<GO
+package $go_package
+
+import (
+	"flag"
+	"os"
+	"strconv"
+	"strings"
+)
+
+// forgeUsageSpec writes the usage spec of the flags of set to the file
+// \$USAGE_SPEC and stops the program. If the variable is not set, it does
+// nothing.
+func forgeUsageSpec(set *flag.FlagSet) {
+	path := os.Getenv("USAGE_SPEC")
+	if path == "" {
+		return
+	}
+	var spec strings.Builder
+	spec.WriteString("bin " + strconv.Quote("$program") + "\n")
+	indent := ""
+	commands := strings.Fields("$commands")
+	for _, command := range commands {
+		spec.WriteString(indent + "cmd " + strconv.Quote(command) + " {\n")
+		indent += "    "
+	}
+	set.VisitAll(func(f *flag.Flag) {
+		// The package accepts one or two dashes. usage requires one dash
+		// for a name of one letter, and two dashes for other names.
+		usage := "--" + f.Name
+		if len(f.Name) == 1 {
+			usage = "-" + f.Name
+		}
+		// The value name is empty for a boolean flag.
+		value, help := flag.UnquoteUsage(f)
+		if value != "" {
+			usage += " <" + value + ">"
+		}
+		spec.WriteString(indent + "flag " + strconv.Quote(usage) + " help=" + strconv.Quote(help))
+		if value != "" && f.DefValue != "" {
+			spec.WriteString(" default=" + strconv.Quote(f.DefValue))
+		}
+		spec.WriteString("\n")
+	})
+	for range commands {
+		indent = indent[4:]
+		spec.WriteString(indent + "}\n")
+	}
+	if err := os.WriteFile(path, []byte(spec.String()), 0o644); err != nil {
+		panic(err)
+	}
+	os.Exit(0)
+}
+GO
+  # Use the Go modules of the package, because the build of the package
+  # replaces the directory `vendor` of the source with them.
+  if modules=$(nix build "$forge#pkgs.$package.goModules" --no-link --print-out-paths 2>/dev/null); then
+    mod_root=$(nix eval --raw "$forge#pkgs.$package.modRoot")
+    rm --recursive --force "$work/src/$mod_root/vendor"
+    cp --recursive --no-preserve=mode "$modules" "$work/src/$mod_root/vendor"
+  fi
+  build="cd '$directory' && go build -o '$work/$program' . && USAGE_SPEC='$spec' '$work/$program' $commands"
   ;;
 esac
 

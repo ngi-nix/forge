@@ -1,0 +1,60 @@
+{
+  "name": "alps",
+  "bin": "alps",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[--config <string>] [--version]",
+    "subcommands": {},
+    "args": [],
+    "flags": [
+      {
+        "name": "config",
+        "usage": "--config <string>",
+        "help": "path to TOML configuration file",
+        "help_first_line": "path to TOML configuration file",
+        "short": [],
+        "long": [
+          "config"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "string",
+          "usage": "<string>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "version",
+        "usage": "--version",
+        "help": "print version information and exit",
+        "help_first_line": "print version information and exit",
+        "short": [],
+        "long": [
+          "version"
+        ],
+        "hide": false,
+        "global": false
+      }
+    ],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "alps",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "usage": "",
+  "complete": {},
+  "unknown_flags": null
+}
