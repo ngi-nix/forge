@@ -56,7 +56,10 @@ in
                 default = [ ];
                 description = ''
                   Default arguments of the main program. If the runner of the
-                  service gets arguments, these arguments replace `argv`.
+                  service gets arguments, these arguments replace `argv`. In
+                  these arguments, the runner replaces `$XDG_CONFIG_HOME` and
+                  `''${XDG_CONFIG_HOME}` with the directory of the configuration
+                  files.
                 '';
                 example = [
                   "--config"

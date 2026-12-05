@@ -7,9 +7,11 @@
 # If `configOverrideDir` contains a file at the `path` of a `process.configData`
 # item, the service gets that file instead of the file from the build.
 #
-# If the executable gets arguments, the service gets only these arguments.
-# Else, the service gets `process.argv` and then the flags of
-# `process.environment`. The items of `process.argv` are double-quoted shell
+# If the executable gets arguments, the service gets only these arguments, with
+# `$XDG_CONFIG_HOME` and `${XDG_CONFIG_HOME}` replaced by the value of the
+# variable. Thus, a user can give items of `process.argv` that refer to
+# configuration files. Else, the service gets `process.argv` and then the flags
+# of `process.environment`. The items of `process.argv` are double-quoted shell
 # words. Thus, `$VAR` and `${VAR}` expand at service start and each item stays
 # one argument. `$$` is a literal `$`. Other shell syntax has no special
 # meaning.
@@ -149,7 +151,7 @@ let
         );
     in
     lib.concatStrings [
-      "The arguments are given to the service. They replace the default arguments:\n  ${lib.concatStringsSep " " process.argv}\n"
+      "The arguments are given to the service. They replace the default arguments. $XDG_CONFIG_HOME in an argument is the directory of the configuration files:\n  ${lib.concatStringsSep " " process.argv}\n"
       (section "Environment variables:" (
         lib.mapAttrsToList describeVariable process.publicEnvironment
         ++ describeReference "Other variables of the service" process.references.environment
@@ -176,7 +178,11 @@ let
   startScript = pkgs.writeShellScript "${name}-start" ''
     command=${esc (if lib.isDerivation command then lib.getExe command else command)}
     if [ "$#" -gt 0 ]; then
-      args=("$@")
+      args=()
+      for arg in "$@"; do
+        arg=''${arg//"\''${XDG_CONFIG_HOME}"/"$XDG_CONFIG_HOME"}
+        args+=("''${arg//"\$XDG_CONFIG_HOME"/"$XDG_CONFIG_HOME"}")
+      done
     else
       args=(${lib.concatMapStringsSep " " quoteArg process.argv})
       ${lib.concatStrings (lib.mapAttrsToList addFlag flagVariables)}
