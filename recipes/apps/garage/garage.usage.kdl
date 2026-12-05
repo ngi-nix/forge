@@ -1,0 +1,10 @@
+// The command line of the Garage service. `garage.usage.json` is made from
+// this file with `usage generate json --file garage.usage.kdl`.
+name "Garage"
+bin "garage"
+about "Lightweight geo-distributed data store compatible with Amazon S3"
+cmd "server" help="Run the Garage daemon" {
+  flag "--single-node" help="Automatically configure a single-node layout in the cluster. Garage will refuse to run if the cluster already has other nodes"
+  flag "--default-access-key" help="Configure a default S3 API key using environment variables `GARAGE_DEFAULT_ACCESS_KEY` and `GARAGE_DEFAULT_SECRET_KEY`. Requires `--single-node`" requires="--single-node"
+  flag "--default-bucket" help="Configure a default bucket using environment variable `GARAGE_DEFAULT_BUCKET`. Implies `--default-access-key`. Requires `--single-node`" requires="--single-node"
+}

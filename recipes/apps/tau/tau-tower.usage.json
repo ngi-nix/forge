@@ -1,0 +1,164 @@
+{
+  "name": "tau-tower",
+  "bin": "tau-tower",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[FLAGS]",
+    "subcommands": {},
+    "args": [],
+    "flags": [
+      {
+        "name": "username",
+        "usage": "-u --username <USERNAME>",
+        "help": "Webradio username",
+        "help_first_line": "Webradio username",
+        "short": [
+          "u"
+        ],
+        "long": [
+          "username"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "USERNAME",
+          "usage": "<USERNAME>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "password",
+        "usage": "-p --password <PASSWORD>",
+        "help": "Webradio password",
+        "help_first_line": "Webradio password",
+        "short": [
+          "p"
+        ],
+        "long": [
+          "password"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "PASSWORD",
+          "usage": "<PASSWORD>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "listen-port",
+        "usage": "-l --listen-port <LISTEN_PORT>",
+        "help": "Stream port",
+        "help_first_line": "Stream port",
+        "short": [
+          "l"
+        ],
+        "long": [
+          "listen-port"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "LISTEN_PORT",
+          "usage": "<LISTEN_PORT>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "broadcast-port",
+        "usage": "-b --broadcast-port <BROADCAST_PORT>",
+        "help": "Stream port",
+        "help_first_line": "Stream port",
+        "short": [
+          "b"
+        ],
+        "long": [
+          "broadcast-port"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "BROADCAST_PORT",
+          "usage": "<BROADCAST_PORT>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "cors-allow-list",
+        "usage": "-a --cors-allow-list <CORS_ALLOW_LIST>",
+        "short": [
+          "a"
+        ],
+        "long": [
+          "cors-allow-list"
+        ],
+        "var": true,
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "CORS_ALLOW_LIST",
+          "usage": "<CORS_ALLOW_LIST>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "broadcast-endpoint",
+        "usage": "-e --broadcast-endpoint <BROADCAST_ENDPOINT>",
+        "short": [
+          "e"
+        ],
+        "long": [
+          "broadcast-endpoint"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "BROADCAST_ENDPOINT",
+          "usage": "<BROADCAST_ENDPOINT>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "reset-config",
+        "usage": "--reset-config",
+        "short": [],
+        "long": [
+          "reset-config"
+        ],
+        "hide": false,
+        "global": false
+      }
+    ],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "tau-tower",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "version": "0.2.3",
+  "usage": "Usage: tau-tower [OPTIONS]",
+  "complete": {},
+  "about": "Webradio server, distributes audio stream from a tau-radio client",
+  "unknown_flags": null
+}

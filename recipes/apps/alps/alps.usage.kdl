@@ -1,0 +1,3 @@
+bin "alps"
+flag "--config <string>" help="path to TOML configuration file"
+flag "--version" help="print version information and exit"

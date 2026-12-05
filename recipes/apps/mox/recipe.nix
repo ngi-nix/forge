@@ -99,8 +99,11 @@ in
         };
         process.user = "root";
         process.command = pkgs.mox;
+        # Run `usage-spec flag mox mox main.go 'flag.Usage = func()' flag.CommandLine ''` in this directory after an update of the
+        # package. The command writes the usage spec of the package.
+        process.usageSpec = lib.importJSON ./mox.usage.json;
         process.argv = [
-          "-config"
+          "--config"
           "$XDG_CONFIG_HOME/mox.conf"
           "serve"
         ];

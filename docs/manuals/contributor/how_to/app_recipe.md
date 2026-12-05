@@ -296,14 +296,35 @@ services = {
 ```
 
 Additionally, environment variables can be used to configure the service using
-the `process.environment` option.
+the `process.environment` option. A string or an integer is the value of the
+variable.
+
+For a value that a user can change after build, give the variable a
+`description`. The user of the service then sees the variable, for example in
+the _Run_ dialog. A variable with a description has a type (`string`,
+`integer` or `boolean`), and optionally a default value and a list of permitted
+values.
+
+If the program does not read the environment variable, use `flag` to give the
+value to the program as a command line flag. The program gets the flag after
+`process.argv`.
 
 ```nix
 services = {
   components.my-service = {
     ...
     process.environment = {
-      LOG_LEVEL = "info";
+      DEBUG = "1";
+      LOG_LEVEL = {
+        description = "Verbosity of the service logs.";
+        enum = [ "info" "debug" ];
+        default = "info";
+      };
+      BASE_URL = {
+        description = "Public URL of the service.";
+        default = "http://localhost:8080";
+        flag = "--base-url";
+      };
     };
     ...
   };
@@ -560,6 +581,167 @@ When services work as expected, run the entire application in containers:
 nix run .#apps.<app-name>.container
 ```
 
+A user can configure a built container without Nix. The _Run_ dialog of the
+application shows this configuration for each service, and the image label
+`usage` shows it for an image.
+`nix run .#apps.<app-name>.container.load` loads the images into podman as
+`localhost/<image>:latest`, and does not start them. `<image>` is
+`<app-name>-<service>`, or `<app-name>` if the service has the name of the
+application. Arguments of
+`nix run .#apps.<app-name>.container` go to `podman-compose up`, not to the
+services.
+
+- Environment variables: `podman run --env` sets a value of
+  `process.environment`. `nix run` gets the values of the variables that have a
+  `description` from the host environment.
+- Arguments: without arguments after the image name, the service gets
+  `process.argv` and then the flags of the `process.environment` items that
+  have a `flag`. Arguments after the image name replace all of these
+  arguments. Thus, a user who gives arguments must also give the arguments of
+  `process.argv` that the service needs. To let a user change a value of the
+  default command and keep the other default arguments, put the value in a
+  variable with a `flag` and not in `process.argv`.
+- Configuration files: a file at `/config/<path>` in the container replaces the
+  `process.configData` item with the same `path`. `process.argv` must read the
+  file from `$XDG_CONFIG_HOME`. The log shows the path of each file. `nix run`
+  mounts the `$FORGE_CONFIG_DIR/<service>` directory at `/config`. By default,
+  `FORGE_CONFIG_DIR` is a directory of the application in the Forge cache
+  directory. `podman-compose` with only `compose.yaml` does not mount `/config`.
+
+```bash
+podman run --env LOG_LEVEL=debug localhost/<image>:latest
+
+podman run localhost/<image>:latest --config /etc/service.toml --verbose
+
+podman run --volume ./service.toml:/config/service.toml:ro,z \
+  localhost/<image>:latest
+
+LOG_LEVEL=debug FORGE_CONFIG_DIR=./config nix run .#apps.<app-name>.container
+```
+
+A module of the program can give the command line and the configuration files.
+Put a copy of an upstream module in the `_upstream` directory of the recipe,
+with a `README.md` that tells its source. The `forge/upstream` directory
+contains the library modules of these modules.
+
+- `process.commandModule.modules` gives `process.command` and `process.argv`.
+  The modules have the format of
+  `forge/upstream/lib/modules/generic/command-line.nix` with
+  `prefix = [ "portable" ]`. Each `process.commandModule.environment` item is a
+  `process.environment` item with the description, type, value and flag of an
+  option of the module.
+- `process.configModule.inputs` gives `process.configData` from the inputs of a
+  `config-files.nix` file for
+  `forge/upstream/pkgs/pkgs-lib/config-files.nix`. Each
+  `process.configModule.settings` item makes the fields of a file public: the
+  _Run_ dialog shows a form of the fields, with the JSON Schema of the option,
+  and makes a file to mount at `/config/<path>`.
+
+```nix
+process.commandModule = {
+  modules = [
+    ./_upstream/commands/<program>.nix
+    {
+      package = pkgs.<program>;
+      port = app.parameters.port;
+    }
+  ];
+  environment.<PROGRAM>_PORT.option = [ "port" ];
+};
+
+process.configModule = {
+  inputs = import ./_upstream/config-files.nix;
+  modules = [ { settings.server.port = app.parameters.port; } ];
+  settings."config.toml" = [ "settings" ];
+};
+```
+
+`process.usageSpec` describes the command line of `process.command`, in the
+JSON format of [usage](https://usage.jdx.dev). The _Run_ dialog shows a form of
+the flags of the subcommand in `process.argv`, and the image label `usage`
+shows the flags. usage has no type for the value of a flag: a flag without a
+value is a boolean field, a flag with `choices` is a selection, and other
+flags are text fields. The variables of `process.environment` must not have a
+`flag` together with `process.usageSpec`, because the arguments of the form
+replace these flags.
+
+Put the specification in KDL in `<program>.usage.kdl` in the recipe directory,
+and put the JSON in `<program>.usage.json`. If the program uses `clap`,
+`cobra` or the Go package `flag`, the command `usage-spec` of the development shell makes the two files
+from the source code of the package. Run it in the recipe directory:
+
+```bash
+# clap: insert the generator before the first line of <file> that contains
+# <line>. <command> is an expression of type `clap::Command`.
+usage-spec clap <package> <program> <file> <line> <command>
+# cobra: add the generator to the Go package in <directory>. <command> is the
+# root `*cobra.Command`.
+usage-spec cobra <package> <program> <directory> <command>
+# Go `flag`: insert the generator before the first line of <file> that
+# contains <line>, normally the line that parses the flags. <flagset> is the
+# `*flag.FlagSet`, for example `flag.CommandLine`. <commands> is the list of
+# subcommands (separated by spaces) that have these flags, or ''.
+usage-spec flag <package> <program> <file> <line> <flagset> <commands>
+```
+
+The usage specification has long flags with two dashes, for example
+`--config`. The Go package `flag` accepts one or two dashes. Thus, write the
+flags of a Go program in `process.argv` with two dashes, so that the form
+shows their values.
+
+An optional last argument is a script that prepares the source code before the
+build. Put the command in a comment in the recipe, so that a contributor can
+run it again after an update of the package. For a program that uses an other
+library, write the KDL file manually (see the recipe of `garage`). The flake
+check `usage-specs` makes sure that each JSON file agrees with its KDL file.
+Make the JSON file again after a change of the KDL file:
+
+```bash
+nix shell nixpkgs#usage --command \
+  usage generate json --file <program>.usage.kdl > <program>.usage.json
+```
+
+```nix
+process.usageSpec = lib.importJSON ./<program>.usage.json;
+```
+
+Use `process.references` to link to the upstream reference of the command line,
+the environment variables and the configuration files. The image labels and
+the _Run_ dialog show these links.
+
+```nix
+process.references = {
+  commandLine = "https://example.com/docs/cli";
+  environment = "https://example.com/docs/environment";
+  configFile = "https://example.com/docs/configuration";
+};
+```
+
+The image label `ngi-forge.environment` contains a JSON Schema of the
+environment variables that have a description, with the flag of a variable in
+`x-flag`. The label `ngi-forge.config-files` contains the configuration files,
+`ngi-forge.config` the JSON Schema, the value and the format of the fields of
+each file in `process.configModule.settings`, `ngi-forge.usage` the
+`process.usageSpec`, and `ngi-forge.references` the references:
+
+```bash
+podman image inspect --format '{{ index .Labels "ngi-forge.environment" }}' \
+  localhost/<image>:latest
+```
+
+Usual tools for container images also show how to configure the image. The
+label `usage` contains a description of the environment variables, the
+configuration files and the arguments. The label `help` contains a command
+that runs the image with `--help`, after the subcommands of `process.argv` if
+the service has `process.usageSpec`. The label
+`org.opencontainers.image.description` contains the `description` of the app.
+`skopeo inspect` shows the labels of an image in a registry before a pull:
+
+```bash
+podman image inspect --format '{{ index .Labels "usage" }}' localhost/<image>:latest
+podman container runlabel help localhost/<image>:latest
+```
+
 #### Debugging
 
 Build container artifacts (required for next steps):
@@ -689,6 +871,10 @@ test.services = {
   '';
 };
 ```
+
+Use `test.services.containerScript` to test the configuration of a container
+after `script`. `test.services.nixosConfig` can set the environment of the
+`nix run` command for the test.
 
 Run all tests:
 

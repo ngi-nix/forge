@@ -6,6 +6,16 @@
   lib,
   ...
 }:
+let
+  module-schema = import (forge-inputs.module-schema + "/lib/module-schema.nix") { inherit lib; };
+
+  configFiles = import ../../../upstream/pkgs/pkgs-lib/config-files.nix {
+    inherit lib;
+    pkgs = pkgs // {
+      generatedFiles = import ../../../upstream/pkgs/pkgs-lib/generated-files.nix { inherit lib pkgs; };
+    };
+  };
+in
 {
   imports = [ ./endpoints.nix ];
 
@@ -24,6 +34,11 @@
           (lib.modules.importApply (forge-inputs.nixpkgs + "/lib/services/config-data.nix") {
             inherit pkgs;
           })
+          ./environment.nix
+          (lib.modules.importApply ./command-module.nix { inherit module-schema; })
+          (lib.modules.importApply ./config-module.nix { inherit module-schema configFiles; })
+          ./config-files.nix
+          ./references.nix
           {
             options = {
               command = lib.mkOption {
@@ -39,28 +54,29 @@
               argv = lib.mkOption {
                 type = lib.types.listOf lib.types.singleLineStr;
                 default = [ ];
-                description = "List of arguments that will be passed to the main program.";
+                description = ''
+                  Default arguments of the main program. If the runner of the
+                  service gets arguments, these arguments replace `argv`. In
+                  these arguments, the runner replaces `$XDG_CONFIG_HOME` and
+                  `''${XDG_CONFIG_HOME}` with the directory of the configuration
+                  files.
+                '';
                 example = [
                   "--config"
                   "service.toml"
                 ];
               };
 
-              environment = lib.mkOption {
-                type = lib.types.attrsOf (lib.types.coercedTo lib.types.int toString lib.types.str);
-                default = { };
+              usageSpec = lib.mkOption {
+                type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+                default = null;
                 description = ''
-                  Environment variables passed to the service.
+                  Specification of the command line of `command`, in the JSON
+                  format of the `usage` tool (`usage generate json`).
 
-                  Integers are converted to strings, for example
-                  `PORT = app.parameters.port`.
-                '';
-                example = lib.literalExpression ''
-                  {
-                    DEBUG = "1";
-                    LOG_LEVEL = "info";
-                    PORT = 8080;
-                  }
+                  A user interface uses it to show fields for the arguments of
+                  `command`. The variables of `environment` must then not have a
+                  `flag`, because arguments of a user replace these flags.
                 '';
               };
 

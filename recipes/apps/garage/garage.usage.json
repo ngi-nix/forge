@@ -1,0 +1,92 @@
+{
+  "name": "Garage",
+  "bin": "garage",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[SUBCOMMAND]",
+    "subcommands": {
+      "server": {
+        "full_cmd": [
+          "server"
+        ],
+        "usage": "server [FLAGS]",
+        "subcommands": {},
+        "args": [],
+        "flags": [
+          {
+            "name": "single-node",
+            "usage": "--single-node",
+            "help": "Automatically configure a single-node layout in the cluster. Garage will refuse to run if the cluster already has other nodes",
+            "help_first_line": "Automatically configure a single-node layout in the cluster. Garage will refuse to run if the cluster already has other nodes",
+            "short": [],
+            "long": [
+              "single-node"
+            ],
+            "hide": false,
+            "global": false
+          },
+          {
+            "name": "default-access-key",
+            "usage": "--default-access-key",
+            "help": "Configure a default S3 API key using environment variables `GARAGE_DEFAULT_ACCESS_KEY` and `GARAGE_DEFAULT_SECRET_KEY`. Requires `--single-node`",
+            "help_first_line": "Configure a default S3 API key using environment variables `GARAGE_DEFAULT_ACCESS_KEY` and `GARAGE_DEFAULT_SECRET_KEY`. Requires `--single-node`",
+            "short": [],
+            "long": [
+              "default-access-key"
+            ],
+            "hide": false,
+            "global": false,
+            "requires": [
+              "--single-node"
+            ]
+          },
+          {
+            "name": "default-bucket",
+            "usage": "--default-bucket",
+            "help": "Configure a default bucket using environment variable `GARAGE_DEFAULT_BUCKET`. Implies `--default-access-key`. Requires `--single-node`",
+            "help_first_line": "Configure a default bucket using environment variable `GARAGE_DEFAULT_BUCKET`. Implies `--default-access-key`. Requires `--single-node`",
+            "short": [],
+            "long": [
+              "default-bucket"
+            ],
+            "hide": false,
+            "global": false,
+            "requires": [
+              "--single-node"
+            ]
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Run the Garage daemon",
+        "name": "server",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      }
+    },
+    "args": [],
+    "flags": [],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "garage",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "usage": "",
+  "complete": {},
+  "about": "Lightweight geo-distributed data store compatible with Amazon S3",
+  "unknown_flags": null
+}

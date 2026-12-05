@@ -92,6 +92,40 @@
         "type": "github"
       }
     },
+    "module-schema": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796387563,
+        "narHash": "sha256-Sr7uJmtTGAF1N4pzWxqhqJvHB6fu73+LkQ4TiXoee28=",
+        "ref": "attrname-pattern-unicode",
+        "rev": "cf83d78eb6f8cf8b560271a1f0e4906f5a13f874",
+        "revCount": 203,
+        "type": "git",
+        "url": "https://git.fediversity.eu/kiara/module-schema"
+      },
+      "original": {
+        "ref": "attrname-pattern-unicode",
+        "type": "git",
+        "url": "https://git.fediversity.eu/kiara/module-schema"
+      }
+    },
+    "nix-module-form": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796480611,
+        "narHash": "sha256-Vyx3IcgjvtIKdxCBxf4A7f9Qu62qZLu8aynPfoj9JaQ=",
+        "ref": "forge-integration",
+        "rev": "430c1bc89f5e6fd69a94b9884a269c2c95ec77f0",
+        "revCount": 151,
+        "type": "git",
+        "url": "https://git.fediversity.eu/kiara/nix-module-form"
+      },
+      "original": {
+        "ref": "forge-integration",
+        "type": "git",
+        "url": "https://git.fediversity.eu/kiara/nix-module-form"
+      }
+    },
     "nix-utils": {
       "flake": false,
       "locked": {
@@ -145,6 +179,8 @@
         "elm2nix": "elm2nix",
         "flake-parts": "flake-parts",
         "import-tree": "import-tree",
+        "module-schema": "module-schema",
+        "nix-module-form": "nix-module-form",
         "nix-utils": "nix-utils",
         "nixpkgs": "nixpkgs",
         "treefmt-nix": "treefmt-nix"

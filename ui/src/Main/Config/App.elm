@@ -2,6 +2,7 @@ module Main.Config.App exposing (..)
 
 import Dict exposing (Dict)
 import Json.Decode as Decode exposing (Decoder)
+import Json.Encode as Encode
 import Main.Helpers.Json.Decode as Decode
 
 
@@ -250,14 +251,165 @@ decodeAppResource =
         decodeAppEndpoints
 
 
+type alias EnvironmentVariable =
+    { environmentVariable_description : String
+    , environmentVariable_default : Maybe String
+    , environmentVariable_enum : Maybe (List String)
+    , environmentVariable_flag : Maybe String
+    }
+
+
+decodeEnvironmentVariable : Decoder EnvironmentVariable
+decodeEnvironmentVariable =
+    Decode.map4 EnvironmentVariable
+        (Decode.field "description" Decode.string)
+        (Decode.field "default"
+            (Decode.nullable
+                (Decode.oneOf
+                    [ Decode.string
+                    , Decode.map String.fromInt Decode.int
+                    , Decode.map
+                        (\value ->
+                            if value then
+                                "true"
+
+                            else
+                                "false"
+                        )
+                        Decode.bool
+                    ]
+                )
+            )
+        )
+        (Decode.field "enum" (Decode.nullable (Decode.list Decode.string)))
+        (Decode.field "flag" (Decode.nullable Decode.string))
+
+
+type alias AppConfigFile =
+    { appConfigFile_path : String
+    , appConfigFile_format : Maybe String
+    }
+
+
+type alias AppReferences =
+    { appReferences_commandLine : Maybe String
+    , appReferences_environment : Maybe String
+    , appReferences_configFile : Maybe String
+    }
+
+
+decodeAppReferences : Decoder AppReferences
+decodeAppReferences =
+    Decode.map3 AppReferences
+        (Decode.field "commandLine" (Decode.nullable Decode.string))
+        (Decode.field "environment" (Decode.nullable Decode.string))
+        (Decode.field "configFile" (Decode.nullable Decode.string))
+
+
 type alias AppComponent =
     { appComponent_endpoints : List AppEndpoint
+    , appComponent_environment : Dict String EnvironmentVariable
+    , appComponent_configFiles : List AppConfigFile
+    , appComponent_references : AppReferences
+    , -- `process.publicEnvironment` and `process.publicConfig` for the `forge-config-form` element.
+      appComponent_publicEnvironment : Decode.Value
+    , appComponent_publicConfig : Decode.Value
+    , -- `process.usageSpec` and `process.argv` as `{ spec, argv }`, if the image gives its arguments to the service without change.
+      appComponent_cli : Maybe Decode.Value
     }
 
 
 decodeAppComponent : Decoder AppComponent
 decodeAppComponent =
-    Decode.map AppComponent decodeAppEndpoints
+    AppComponent
+        |> Decode.flipMap decodeAppEndpoints
+        |> Decode.andMap (Decode.at [ "process", "publicEnvironment" ] (Decode.dict decodeEnvironmentVariable))
+        |> Decode.andMap
+            (Decode.at [ "process", "configData" ]
+                (Decode.dict decodeAppConfigFile
+                    |> Decode.map (Dict.values >> List.filterMap identity)
+                )
+            )
+        |> Decode.andMap (Decode.at [ "process", "references" ] decodeAppReferences)
+        |> Decode.andMap (Decode.at [ "process", "publicEnvironment" ] Decode.value)
+        |> Decode.andMap (Decode.at [ "process", "publicConfig" ] Decode.value)
+        |> Decode.andMap decodeAppComponentCli
+
+
+decodeAppComponentCli : Decoder (Maybe Decode.Value)
+decodeAppComponentCli =
+    Decode.map2
+        (\spec argv ->
+            spec
+                |> Maybe.map
+                    (\value ->
+                        Encode.object
+                            [ ( "spec", value )
+                            , ( "argv", Encode.list Encode.string argv )
+                            ]
+                    )
+        )
+        (Decode.maybe (Decode.at [ "process", "usageSpec" ] Decode.value)
+            |> Decode.map
+                (Maybe.andThen
+                    (\value ->
+                        if value == Encode.null then
+                            Nothing
+
+                        else
+                            Just value
+                    )
+                )
+        )
+        (Decode.oneOf [ Decode.at [ "process", "argv" ] (Decode.list Decode.string), Decode.succeed [] ])
+
+
+{-| An enabled configuration file.
+-}
+decodeAppConfigFile : Decoder (Maybe AppConfigFile)
+decodeAppConfigFile =
+    Decode.map3
+        (\enable path format ->
+            if enable then
+                Just (AppConfigFile path format)
+
+            else
+                Nothing
+        )
+        (Decode.field "enable" Decode.bool)
+        (Decode.field "path" Decode.string)
+        (Decode.field "format" (Decode.nullable Decode.string))
+
+
+{-| Service components that have settings to change after the build.
+-}
+appConfigurableComponents : App -> List ( String, AppComponent )
+appConfigurableComponents app =
+    app.app_services.appServices_components
+        |> Dict.toList
+        |> List.filter
+            (\( _, component ) ->
+                not (Dict.isEmpty component.appComponent_environment)
+                    || not (List.isEmpty component.appComponent_configFiles)
+                    || (component.appComponent_cli /= Nothing)
+                    || (appComponentReferences component /= [])
+            )
+
+
+{-| Upstream references of a service component, as pairs of title and URL.
+-}
+appComponentReferences : AppComponent -> List ( String, String )
+appComponentReferences component =
+    let
+        references =
+            component.appComponent_references
+    in
+    List.filterMap
+        (\( title, link ) -> Maybe.map (Tuple.pair title) link)
+        [ ( "Command line", references.appReferences_commandLine )
+        , ( "Environment variables", references.appReferences_environment )
+        , ( "Configuration files", references.appReferences_configFile )
+        ]
 
 
 type alias AppServices =
