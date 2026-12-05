@@ -67,6 +67,9 @@ in
       components.beacondb = {
         process = {
           command = pkgs.beacondb;
+          # Run `usage-spec clap beacondb beacondb src/main.rs 'let cli = Cli::parse();' '<Cli as clap::CommandFactory>::command()'` in this directory after an update of the
+          # package. The command writes the usage spec of the package.
+          usageSpec = lib.importJSON ./beacondb.usage.json;
           argv = [
             "-c"
             "$XDG_CONFIG_HOME/config.toml"

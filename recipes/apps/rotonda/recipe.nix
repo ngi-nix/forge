@@ -78,6 +78,9 @@ in
     services = {
       components.rotonda = {
         process.command = pkgs.rotonda;
+        # Run `usage-spec clap rotonda rotonda src/main.rs 'let matches = config_args.try_get_matches()' 'config_args.clone()'` in this directory after an update of the
+        # package. The command writes the usage spec of the package.
+        process.usageSpec = lib.importJSON ./rotonda.usage.json;
         process.argv = [
           "-c"
           "${pkgs.replaceVars ./rotonda.conf { inherit (app.parameters) apiPort bmpPort; }}"

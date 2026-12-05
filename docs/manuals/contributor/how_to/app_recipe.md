@@ -665,11 +665,26 @@ flags are text fields. The variables of `process.environment` must not have a
 `flag` together with `process.usageSpec`, because the arguments of the form
 replace these flags.
 
-Write the specification in KDL in `<program>.usage.kdl` in the recipe
-directory, and put the JSON in `<program>.usage.json`. A program can also give
-its specification, for example with `clap_usage` for a program that uses
-`clap`. The flake check `usage-specs` makes sure that each JSON file agrees
-with its KDL file. Make the JSON file again after a change of the KDL file:
+Put the specification in KDL in `<program>.usage.kdl` in the recipe directory,
+and put the JSON in `<program>.usage.json`. If the program uses `clap` or
+`cobra`, the command `usage-spec` of the development shell makes the two files
+from the source code of the package. Run it in the recipe directory:
+
+```bash
+# clap: insert the generator before the first line of <file> that contains
+# <line>. <command> is an expression of type `clap::Command`.
+usage-spec clap <package> <program> <file> <line> <command>
+# cobra: add the generator to the Go package in <directory>. <command> is the
+# root `*cobra.Command`.
+usage-spec cobra <package> <program> <directory> <command>
+```
+
+An optional last argument is a script that prepares the source code before the
+build. Put the command in a comment in the recipe, so that a contributor can
+run it again after an update of the package. For a program that uses an other
+library, write the KDL file manually (see the recipe of `garage`). The flake
+check `usage-specs` makes sure that each JSON file agrees with its KDL file.
+Make the JSON file again after a change of the KDL file:
 
 ```bash
 nix shell nixpkgs#usage --command \

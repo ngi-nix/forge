@@ -101,6 +101,9 @@ in
         };
         process.references.configFile = "https://krill.docs.nlnetlabs.nl/en/stable/config.html";
         process.command = lib.getExe' pkgs.krill "krill";
+        # Run `usage-spec clap krill krill src/bin/krill.rs 'let args = Args::parse();' '<Args as clap::CommandFactory>::command()'` in this directory after an update of the
+        # package. The command writes the usage spec of the package.
+        process.usageSpec = lib.importJSON ./krill.usage.json;
         process.argv = [
           "--config"
           "$XDG_CONFIG_HOME/krill.conf"

@@ -1,6 +1,7 @@
 {
   config,
   forge-lib,
+  lib,
   pkgs,
   ...
 }:
@@ -96,6 +97,9 @@ in
       components.hister = {
         process = {
           command = pkgs.hister;
+          # Run `usage-spec cobra hister hister cmd rootCmd 'mkdir -p server/static/app && touch server/static/app/index.html'` in this directory after an update of the
+          # package. The command writes the usage spec of the package.
+          usageSpec = lib.importJSON ./hister.usage.json;
           argv = [
             "listen"
             "-a"

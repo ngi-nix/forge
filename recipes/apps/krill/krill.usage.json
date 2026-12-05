@@ -1,0 +1,55 @@
+{
+  "name": "Krill",
+  "bin": "krill",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[-c --config <CONFIG>]",
+    "subcommands": {},
+    "args": [],
+    "flags": [
+      {
+        "name": "config",
+        "usage": "-c --config <CONFIG>",
+        "help": "Override the path to the config file",
+        "help_first_line": "Override the path to the config file",
+        "short": [
+          "c"
+        ],
+        "long": [
+          "config"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "CONFIG",
+          "usage": "<CONFIG>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "default": [
+          "/etc/krill.conf"
+        ]
+      }
+    ],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "krill",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "version": "0.16.2",
+  "usage": "Usage: Krill [OPTIONS]",
+  "complete": {},
+  "about": "Resource Public Key Infrastructure (RPKI) daemon",
+  "unknown_flags": null
+}

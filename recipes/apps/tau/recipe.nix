@@ -63,6 +63,9 @@ in
     services = {
       components.tau-tower = {
         process.command = pkgs.tau-tower;
+        # Run `usage-spec clap tau-tower tau-tower src/main.rs 'let args = Args::parse();' '<Args as clap::CommandFactory>::command()'` in this directory after an update of the
+        # package. The command writes the usage spec of the package.
+        process.usageSpec = lib.importJSON ./tau-tower.usage.json;
         process.configData."tau/tower.toml" = {
           source = pkgs.replaceVars ./config.toml {
             inherit (app.parameters) sourcePort broadcastPort;
