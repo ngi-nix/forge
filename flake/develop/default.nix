@@ -17,6 +17,15 @@
         inherit formatter;
       };
 
+      # Attribute set containing packages from ./commands
+      devCommands = lib.pipe devShell.commands [
+        (lib.map (x: {
+          name = x.package.pname or x.package.name or x.name;
+          value = x.package or x.command;
+        }))
+        (lib.listToAttrs)
+      ];
+
       devPkgs = {
         tools = [
           pkgs.json-diff
@@ -104,5 +113,7 @@
     {
       formatter = formatter.package;
       devShells = lib.mapAttrs (_: shell: shell.finalPackage) devShells;
+      # TODO: expose other commands?
+      packages.forge-update = devCommands.forge-update;
     };
 }
