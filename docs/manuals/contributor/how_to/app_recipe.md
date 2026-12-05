@@ -582,8 +582,8 @@ nix run .#apps.<app-name>.container
 ```
 
 A user can configure a built container without Nix. The _Run_ dialog of the
-application shows this configuration for each service, and
-`podman run --rm <image> --forge-help` shows it for an image.
+application shows this configuration for each service, and the image label
+`usage` shows it for an image.
 `nix run .#apps.<app-name>.container.load` loads the images into podman as
 `localhost/<image>:latest`, and does not start them. `<image>` is
 `<app-name>-<service>`, or `<app-name>` if the service has the name of the
@@ -594,47 +594,24 @@ services.
 - Environment variables: `podman run --env` sets a value of
   `process.environment`. `nix run` gets the values of the variables that have a
   `description` from the host environment.
-- Flags: each `process.environment` item with a `flag` is an option of the
-  image. The value of the flag after the image name replaces the default value
-  and the value of the environment variable, and the service gets the flag one
-  time. To let a user replace a value of the default command, put the value in
-  a variable and not in `process.argv`. Use one variable for each option of the
-  command that a user can change.
-- Other arguments: the service gets other arguments after the image name after
-  `process.argv` and the flags of the variables. The service also gets all arguments
-  after `--`.
-- Command line options: each option of `process.commandModule.modules` that a
-  user can change has a flag. The runner replaces the arguments of the option
-  in `process.argv`. See the command module below.
-- Configuration file fields: each field that a module of
-  `process.configModule.settings` declares has a flag. A string field takes the
-  value as it is, and the value of other fields is parsed as YAML.
-  `--forge-set <path>:<field>=<value>` sets one field of a `process.configData`
-  item that has a `format`, also a field without a flag. The field is a `yq`
-  path and the value is parsed as YAML. The file name extension sets the
-  `format` of JSON, TOML and YAML files. Other files need `format`, or a user
-  can only replace them. `process.argv` must read the file from
-  `$XDG_CONFIG_HOME`. The runner changes a copy of the file in
-  `$XDG_CONFIG_HOME`, not the file in the store. The log shows the path of the
-  copy.
-- Flag names: the flag of an option or a field is its attribute path in kebab
-  case, with `.` between the names. For example, the option `defaultBucket`
-  gives `--default-bucket`, and the field `s3_api.s3_region` gives
-  `--s3-api.s3-region`. A boolean flag without a value sets `true`, for example
-  `--default-bucket` or `--default-bucket=false`. Other flags take the value as
-  the next argument or after `=`. If two flags of a service have the same name,
-  the build fails.
+- Arguments: without arguments after the image name, the service gets
+  `process.argv` and then the flags of the `process.environment` items that
+  have a `flag`. Arguments after the image name replace all of these
+  arguments. Thus, a user who gives arguments must also give the arguments of
+  `process.argv` that the service needs. To let a user change a value of the
+  default command and keep the other default arguments, put the value in a
+  variable with a `flag` and not in `process.argv`.
 - Configuration files: a file at `/config/<path>` in the container replaces the
-  `process.configData` item with the same `path`. `nix run` mounts the
-  `$FORGE_CONFIG_DIR/<service>` directory at `/config`. By default,
+  `process.configData` item with the same `path`. `process.argv` must read the
+  file from `$XDG_CONFIG_HOME`. The log shows the path of each file. `nix run`
+  mounts the `$FORGE_CONFIG_DIR/<service>` directory at `/config`. By default,
   `FORGE_CONFIG_DIR` is a directory of the application in the Forge cache
   directory. `podman-compose` with only `compose.yaml` does not mount `/config`.
 
 ```bash
-podman run --env LOG_LEVEL=debug localhost/<image>:latest \
-  --base-url=http://example.test \
-  --server.port 8080 \
-  --verbose
+podman run --env LOG_LEVEL=debug localhost/<image>:latest
+
+podman run localhost/<image>:latest --config /etc/service.toml --verbose
 
 podman run --volume ./service.toml:/config/service.toml:ro,z \
   localhost/<image>:latest
@@ -653,20 +630,12 @@ contains the library modules of these modules.
   `prefix = [ "portable" ]`. Each `process.commandModule.environment` item is a
   `process.environment` item with the description, type, value and flag of an
   option of the module.
-- The user of a built service can change the other options of the command
-  module with a string, integer, boolean or enum type with the flag of the
-  option, for example `--server` for the option `server`. The build evaluates the module with test values of each
-  option, and finds the arguments of `process.argv` that change. An option is
-  not available if its arguments are not clear, for example if the option
-  changes the arguments of other options. `process.argv` must start with the
-  arguments of the module. `--forge-help` shows the flags of the options, and the
-  _Run_ dialog shows a form of the options.
 - `process.configModule.inputs` gives `process.configData` from the inputs of a
   `config-files.nix` file for
   `forge/upstream/pkgs/pkgs-lib/config-files.nix`. Each
   `process.configModule.settings` item makes the fields of a file public: the
-  _Run_ dialog shows a form of the fields, with the JSON Schema of the option.
-  `--forge-help` shows the flags of the fields.
+  _Run_ dialog shows a form of the fields, with the JSON Schema of the option,
+  and makes a file to mount at `/config/<path>`.
 
 ```nix
 process.commandModule = {
@@ -687,9 +656,33 @@ process.configModule = {
 };
 ```
 
+`process.usageSpec` describes the command line of `process.command`, in the
+JSON format of [usage](https://usage.jdx.dev). The _Run_ dialog shows a form of
+the flags of the subcommand in `process.argv`, and the image label `usage`
+shows the flags. usage has no type for the value of a flag: a flag without a
+value is a boolean field, a flag with `choices` is a selection, and other
+flags are text fields. The variables of `process.environment` must not have a
+`flag` together with `process.usageSpec`, because the arguments of the form
+replace these flags.
+
+Write the specification in KDL in `<program>.usage.kdl` in the recipe
+directory, and put the JSON in `<program>.usage.json`. A program can also give
+its specification, for example with `clap_usage` for a program that uses
+`clap`. The flake check `usage-specs` makes sure that each JSON file agrees
+with its KDL file. Make the JSON file again after a change of the KDL file:
+
+```bash
+nix shell nixpkgs#usage --command \
+  usage generate json --file <program>.usage.kdl > <program>.usage.json
+```
+
+```nix
+process.usageSpec = lib.importJSON ./<program>.usage.json;
+```
+
 Use `process.references` to link to the upstream reference of the command line,
-the environment variables and the configuration files. `--forge-help`, the image
-labels and the _Run_ dialog show these links.
+the environment variables and the configuration files. The image labels and
+the _Run_ dialog show these links.
 
 ```nix
 process.references = {
@@ -701,12 +694,10 @@ process.references = {
 
 The image label `ngi-forge.environment` contains a JSON Schema of the
 environment variables that have a description, with the flag of a variable in
-`x-flag`. The label `ngi-forge.config-files`
-contains the configuration files, `ngi-forge.config` the JSON Schema, the
-value, the flags and the format of the fields of each file in
-`process.configModule.settings`, `ngi-forge.options` the options of the
-command module with their flags, and `ngi-forge.references` the
-references:
+`x-flag`. The label `ngi-forge.config-files` contains the configuration files,
+`ngi-forge.config` the JSON Schema, the value and the format of the fields of
+each file in `process.configModule.settings`, `ngi-forge.usage` the
+`process.usageSpec`, and `ngi-forge.references` the references:
 
 ```bash
 podman image inspect --format '{{ index .Labels "ngi-forge.environment" }}' \
@@ -714,8 +705,10 @@ podman image inspect --format '{{ index .Labels "ngi-forge.environment" }}' \
 ```
 
 Usual tools for container images also show how to configure the image. The
-label `usage` contains the text of `--forge-help`, and the label `help`
-contains a command that runs the image with `--forge-help`. The label
+label `usage` contains a description of the environment variables, the
+configuration files and the arguments. The label `help` contains a command
+that runs the image with `--help`, after the subcommands of `process.argv` if
+the service has `process.usageSpec`. The label
 `org.opencontainers.image.description` contains the `description` of the app.
 `skopeo inspect` shows the labels of an image in a registry before a pull:
 

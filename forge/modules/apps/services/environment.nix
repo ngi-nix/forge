@@ -19,7 +19,7 @@ let
 
             If this is not `null`, the variable is public: the user of the
             service can see it, for example in the UI, in the image labels and
-            in the output of `--forge-help`.
+            in the image label `usage`.
           '';
         };
 
@@ -67,18 +67,15 @@ let
           description = ''
             Command line flag that gets the value of the variable.
 
-            The service gets this flag after `process.argv`. A variable that
-            is empty or not set adds no flag. A variable of type `boolean`
-            adds only the flag, and only if the value is `true`.
+            If the service starts with the default arguments, it gets this
+            flag after `process.argv`. A variable that is empty or not set adds
+            no flag. A variable of type `boolean` adds only the flag, and only
+            if the value is `true`. Arguments of a user replace the default
+            arguments and thus also this flag.
 
-            A user can give this flag as an argument of the container, as
-            `--flag value` or `--flag=value`. This value replaces the default
-            value and the value of the environment variable, and the service
-            gets the flag one time. A variable of type `boolean` accepts
-            `--flag` and `--flag=false`.
-
-            To let a user replace a value of the default command, put the value
-            here and not in `process.argv`.
+            To let a user change a value of the default command, put the value
+            here and not in `process.argv`. This is not possible together with
+            `process.usageSpec`.
           '';
           example = "--base-url";
         };

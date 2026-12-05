@@ -20,6 +20,15 @@ let
   );
 
   references = lib.filterAttrs (_: link: link != null) service.process.references;
+
+  # The subcommands of `process.usageSpec` at the start of `argv`, for example
+  # `[ "server" ]`.
+  helpCommand =
+    command: argv:
+    if argv != [ ] && command.subcommands or { } ? ${lib.head argv} then
+      [ (lib.head argv) ] ++ helpCommand command.subcommands.${lib.head argv} (lib.tail argv)
+    else
+      [ ];
 in
 {
   name = imageName;
@@ -64,6 +73,8 @@ in
     ];
 
   config = {
+    # The runner uses `process.argv` if the container gets no arguments. `Cmd`
+    # cannot hold `process.argv`, because `Cmd` does not expand variables.
     Entrypoint = [ (lib.getExe runner) ];
     WorkingDir = service.process.stateDir;
     User = if service.process.user == "root" then "root" else serviceName;
@@ -88,8 +99,8 @@ in
     // lib.optionalAttrs (service.process.publicConfig != { }) {
       "ngi-forge.config" = builtins.toJSON service.process.publicConfig;
     }
-    // lib.optionalAttrs (service.process.publicOptions != { }) {
-      "ngi-forge.options" = builtins.toJSON service.process.publicOptions;
+    // lib.optionalAttrs (service.process.usageSpec != null) {
+      "ngi-forge.usage" = builtins.toJSON service.process.usageSpec;
     }
     // lib.optionalAttrs (references != { }) {
       "ngi-forge.references" = builtins.toJSON references;
@@ -98,8 +109,14 @@ in
     # `podman image inspect` and `skopeo inspect` show `usage`, and
     # `podman container runlabel help <image>` runs the command in `help`.
     // {
-      usage = "podman run [-e NAME=value ...] IMAGE [flag ...] [-- argument ...]\n\n${runner.help}";
-      help = "podman run --rm IMAGE --forge-help";
+      usage = "podman run [-e NAME=value ...] [-v FILE:/config/PATH ...] IMAGE [argument ...]\n\n${runner.help}";
+      help = lib.concatStringsSep " " (
+        [ "podman run --rm IMAGE" ]
+        ++ lib.optionals (service.process.usageSpec != null) (
+          helpCommand service.process.usageSpec.cmd service.process.argv
+        )
+        ++ [ "--help" ]
+      );
     }
     // lib.filterAttrs (_: value: value != null) {
       "org.opencontainers.image.title" = app.displayName;

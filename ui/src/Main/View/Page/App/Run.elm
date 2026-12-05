@@ -344,7 +344,7 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
                 |> Result.withDefault False
 
         hasOptions =
-            not (List.isEmpty component.appComponent_options)
+            component.appComponent_cli /= Nothing
 
         hasFlags =
             List.any (\( _, variable ) -> variable.environmentVariable_flag /= Nothing) variables
@@ -352,21 +352,25 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
     [ h6 [] [ text name ]
     , p [ class "mb-1" ]
         [ text "Show the configuration of the image:" ]
-    , bashCodeBlock (String.join " " [ "podman run --rm", image, "--forge-help" ])
+    , bashCodeBlock (String.join " " [ "podman image inspect --format '{{ index .Labels \"usage\" }}'", image ])
     , if List.isEmpty variables then
         text ""
 
       else
         div []
             [ p [ class "mb-1" ]
-                [ text
-                    (if hasFlags then
-                        "Set these environment variables, or give their flags after the image name. A flag replaces the value of its variable."
+                (List.concat
+                    [ [ text "Set these environment variables with "
+                      , code [] [ text "-e" ]
+                      , text "."
+                      ]
+                    , if hasFlags then
+                        [ text " Without arguments after the image name, the service gets the flag of each set variable." ]
 
-                     else
-                        "Set these environment variables."
-                    )
-                ]
+                      else
+                        []
+                    ]
+                )
             , table [ class "table table-sm" ]
                 [ thead []
                     [ tr []
@@ -394,18 +398,13 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
             [ p [ class "mb-1" ]
                 (text "Change the values in the form to make a command."
                     :: (if hasOptions then
-                            [ text " A changed command line option becomes its flag." ]
+                            [ text " If a command line option changes, the command gives all arguments after the image name. They replace the default arguments of the image." ]
 
                         else
                             []
                        )
                     ++ (if hasPublicConfig then
-                            [ text " A changed field of a configuration file becomes its flag, or a "
-                            , code [] [ text "--forge-set" ]
-                            , text " flag if the field has no flag. If more than 3 fields of a file change, the command mounts the file in place of the flags. Run the container with "
-                            , code [] [ text "--forge-help" ]
-                            , text " to see all flags."
-                            ]
+                            [ text " If a field of a configuration file changes, the command mounts the file." ]
 
                         else
                             []
@@ -415,7 +414,7 @@ viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
                 [ attribute "image" image
                 , attribute "environment" (Encode.encode 0 component.appComponent_publicEnvironment)
                 , attribute "config" (Encode.encode 0 component.appComponent_publicConfig)
-                , attribute "options" (Encode.encode 0 component.appComponent_publicOptions)
+                , attribute "cli" (component.appComponent_cli |> Maybe.map (Encode.encode 0) |> Maybe.withDefault "null")
                 , on "forge-command" (Decode.map (Update_ContainerCommand image) (Decode.field "detail" Decode.string))
                 ]
                 []

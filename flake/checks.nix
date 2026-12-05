@@ -78,6 +78,40 @@
           lib.optionalAttrs (lib.isDerivation shell && shell ? drvPath) {
             "shells.${shellName}" = lib.removeAttrs shell subDrvs;
           }
-        ) config.devShells;
+        ) config.devShells
+        # Each `<program>.usage.json` file of a recipe is the JSON of the
+        # `<program>.usage.kdl` file next to it.
+        // {
+          usage-specs =
+            let
+              specs = lib.filter (file: lib.hasSuffix ".usage.kdl" (toString file)) (
+                lib.filesystem.listFilesRecursive ../recipes
+              );
+            in
+            pkgs.runCommand "usage-specs"
+              {
+                nativeBuildInputs = [
+                  pkgs.usage
+                  pkgs.jq
+                ];
+              }
+              ''
+                ${lib.concatMapStrings (
+                  kdl:
+                  let
+                    json = dirOf kdl + "/${lib.removeSuffix ".kdl" (baseNameOf kdl)}.json";
+                  in
+                  ''
+                    usage generate json --file ${kdl} | jq --sort-keys . > generated.json
+                    jq --sort-keys . ${json} > expected.json
+                    if ! diff -u expected.json generated.json; then
+                      echo "${json} is not the JSON of ${kdl}. Run \`usage generate json --file\` to make it again." >&2
+                      exit 1
+                    fi
+                  ''
+                ) specs}
+                touch $out
+              '';
+        };
     };
 }

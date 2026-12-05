@@ -4,7 +4,9 @@
 // - `image`: the reference of the image.
 // - `environment`: `process.publicEnvironment` as JSON.
 // - `config`: `process.publicConfig` as JSON.
-// - `options`: `process.publicOptions` as JSON.
+// - `cli`: `{ spec, argv }` as JSON, with `process.usageSpec` and
+//   `process.argv`, or `null`. With `cli`, the form of the command line shows
+//   the flags of `spec`.
 //
 // The element loads `js/forms-island.js` when it is in the page for the
 // first time. Thus, pages without forms do not load the bundle. After each
@@ -20,7 +22,7 @@ customElements.define(
   "forge-config-form",
   class extends HTMLElement {
     static get observedAttributes() {
-      return ["image", "environment", "config", "options"];
+      return ["image", "environment", "config", "cli"];
     }
 
     connectedCallback() {
@@ -41,7 +43,7 @@ customElements.define(
         image: this.getAttribute("image") ?? "",
         environment: JSON.parse(this.getAttribute("environment") || "{}"),
         config: JSON.parse(this.getAttribute("config") || "{}"),
-        options: JSON.parse(this.getAttribute("options") || "{}"),
+        cli: JSON.parse(this.getAttribute("cli") || "null"),
       };
       const key = JSON.stringify(inputs);
       if (key === this.key) return;

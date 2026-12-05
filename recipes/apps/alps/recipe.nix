@@ -7,6 +7,7 @@
 }:
 let
   app = config.apps.alps;
+  configFile = app.services.components.alps.process.configData."config.toml".source;
 in
 {
   pkgs.alps = {
@@ -86,16 +87,17 @@ in
     '';
 
     test.services.containerScript = ''
-      podman run --detach --name configured --publish 1324:1324 localhost/alps:latest \
-        --server.addr :1324
+      # A file at `/config/config.toml` replaces the file of the image. The
+      # default arguments expand `$XDG_CONFIG_HOME`.
+      config=$(mktemp --directory)
+      podman run --rm --network none --entrypoint cat localhost/alps:latest ${configFile} |
+        sed 's/":${toString app.parameters.port}"/":1324"/' > "$config/config.toml"
+      chmod a+r "$config/config.toml"
+      podman run --detach --name configured --publish 1324:1324 \
+        --volume "$config/config.toml:/config/config.toml:ro" localhost/alps:latest
       curl --retry 10 --retry-max-time 120 --retry-all-errors -fs localhost:1324/ | grep -i "alps"
-      podman logs configured 2>&1 | grep --fixed-strings "Config: config.toml: set server.addr in /"
+      podman logs configured 2>&1 | grep --fixed-strings "Config: config.toml -> /config/config.toml"
       podman rm --force configured
-
-      podman run --rm --network none localhost/alps:latest --forge-help
-      status=0
-      podman run --rm --network none localhost/alps:latest --forge-set other.toml:a=1 || status=$?
-      test "$status" = 64
     '';
   };
 }

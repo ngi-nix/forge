@@ -260,33 +260,23 @@ in
         $curl "http://localhost:${toString app.parameters.port}/sbom?path=${pkgs.cdxgen.src}/test/repotests/npm-smoke&type=npm"
       '';
       services.containerScript = ''
-        podman run --rm --network none localhost/cdxgen:latest --forge-help |
-          grep --fixed-strings -- "--server-port"
+        podman image inspect --format '{{ index .Labels "usage" }}' localhost/cdxgen:latest |
+          grep --fixed-strings -- "CDXGEN_SERVER_PORT, --server-port"
 
-        podman run --detach --name configured --network none localhost/cdxgen:latest \
-          --server-port=9191 --server-host 127.0.0.1
+        # Without arguments, the environment variables give the flags.
+        podman run --detach --name configured --network none \
+          --env CDXGEN_SERVER_HOST=127.0.0.1 --env CDXGEN_SERVER_PORT=9191 localhost/cdxgen:latest
         for i in $(seq 1 10); do
           if podman logs configured 2>&1 | grep --quiet "Running:"; then break; fi
           sleep 1
         done
         logs=$(podman logs configured 2>&1)
-        grep --fixed-strings -- "--server-host 127.0.0.1 --server-port 9191" <<<"$logs"
-        if grep --fixed-strings -- "--server-host 0.0.0.0" <<<"$logs"; then
-          echo "The flag did not replace the default value"
-          exit 1
-        fi
+        grep -- "Running: .*/cdxgen --server --server-host 127.0.0.1 --server-port 9191$" <<<"$logs"
         podman rm --force configured
 
-        podman run --rm --network none localhost/cdxgen:latest --forge-help |
-          grep --fixed-strings -- "--server"
-        status=0
-        podman run --rm --network none localhost/cdxgen:latest --server=maybe || status=$?
-        test "$status" = 64
-
-        # Without `--server`, cdxgen does not start a server. The arguments
-        # after the executable show that `--server` is not there.
-        logs=$(podman run --rm --network none localhost/cdxgen:latest --server=false --version 2>&1)
-        grep "Running: .*/cdxgen --server-host 0.0.0.0 --server-port 9090 --version" <<<"$logs"
+        # The arguments replace the default arguments and the flags.
+        logs=$(podman run --rm --network none --env CDXGEN_SERVER_PORT=9191 localhost/cdxgen:latest --version 2>&1)
+        grep "Running: .*/cdxgen --version$" <<<"$logs"
       '';
     };
   };

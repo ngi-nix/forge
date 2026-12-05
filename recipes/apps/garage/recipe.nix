@@ -41,8 +41,10 @@ in
       garage -c /path/to/garage.toml status
       ```
 
-      The service runs a cluster of one node (`--single-node`), which makes the layout of the cluster automatically.
-      In the configuration form of the service, you can change the environment variables, the fields of `garage.toml`, and the options of `garage server`.
+      The container runs `garage server --single-node`, a cluster of one node that makes the layout of the cluster automatically.
+      The arguments of the container replace `server --single-node`.
+      To replace `garage.toml`, mount a file at `/config/garage.toml`.
+      In the configuration form of the service, you can change the environment variables, the fields of `garage.toml`, and the flags of `garage server`.
       For example, this makes an S3 API key and a bucket at the start of the service:
 
       ```
@@ -51,10 +53,10 @@ in
         -e GARAGE_DEFAULT_SECRET_KEY=my-secret-key-1234 \
         -e GARAGE_DEFAULT_BUCKET=my-bucket \
         localhost/garage:latest \
-        --default-bucket
+        server --single-node --default-bucket
       ```
 
-      Run the container with `--forge-help` to see all flags.
+      Run the container with `server --help` to see the flags of `garage server`.
 
       #### Example
 
@@ -133,6 +135,9 @@ in
     services = {
       components.garage = {
         process = {
+          # Run `usage generate json --file garage.usage.kdl` after a change
+          # of `garage.usage.kdl`.
+          usageSpec = lib.importJSON ./garage.usage.json;
           preStart = ''
             mkdir -p /var/lib/garage/meta /var/lib/garage/data
           '';
@@ -242,38 +247,37 @@ in
     '';
 
     test.services.containerScript = ''
-      help=$(podman run --rm --network none localhost/garage:latest --forge-help)
-      grep --fixed-strings -- "--single-node" <<<"$help"
-      grep --fixed-strings -- "--db-engine <value>" <<<"$help"
-      # The labels of the image also show the flags.
+      # The labels of the image show the command line of the service.
       podman image inspect --format '{{ index .Labels "usage" }}' localhost/garage:latest |
-        grep --fixed-strings -- "--db-engine <value>"
+        grep --fixed-strings -- "--default-bucket"
+      podman image inspect --format '{{ index .Labels "ngi-forge.usage" }}' localhost/garage:latest |
+        grep --fixed-strings -- '"bin":"garage"'
       podman container runlabel help localhost/garage:latest |
-        grep --fixed-strings -- "--db-engine <value>"
-      status=0
-      podman run --rm --network none localhost/garage:latest --single-node=maybe || status=$?
-      test "$status" = 64
+        grep --fixed-strings -- "--single-node"
+
+      # A changed `garage.toml` replaces the file of the image.
+      config=$(mktemp --directory)
+      podman run --rm --network none --entrypoint cat localhost/garage:latest ${configFile} |
+        grep --invert-match '^db_engine\|^block_size' > "$config/settings.toml"
+      { printf 'db_engine = "sqlite"\nblock_size = 2097152\n'; cat "$config/settings.toml"; } > "$config/garage.toml"
+      chmod a+r "$config/garage.toml"
 
       podman run --detach --name configured --network none \
         --env GARAGE_LOG_FORMAT=json \
         --env GARAGE_DEFAULT_ACCESS_KEY=GKforgetest \
         --env GARAGE_DEFAULT_SECRET_KEY=forge-test-secret-key \
         --env GARAGE_DEFAULT_BUCKET=forge-bucket \
+        --volume "$config/garage.toml:/config/garage.toml:ro" \
         localhost/garage:latest \
-        --default-bucket \
-        --db-engine sqlite \
-        --s3-api.s3-region forge-region \
-        --forge-set 'garage.toml:block_size=2097152'
+        server --single-node --default-bucket
       for i in $(seq 1 30); do
         if podman exec configured garage -c ${configFile} bucket list 2>/dev/null | grep forge-bucket; then break; fi
         sleep 1
       done
       logs=$(podman logs configured 2>&1)
-      grep --fixed-strings "Config: garage.toml: set db_engine in /" <<<"$logs"
-      grep --fixed-strings "Config: garage.toml: set s3_api.s3_region in /" <<<"$logs"
-      grep --fixed-strings "Config: garage.toml: set block_size in /" <<<"$logs"
-      grep "Running: .*/garage server --default-bucket --single-node" <<<"$logs"
-      grep --ignore-case "sqlite" <<<"$logs"
+      grep "Running: .*/garage server --single-node --default-bucket$" <<<"$logs"
+      # `db_engine` of the mounted file.
+      podman exec configured test -e /var/lib/garage/meta/db.sqlite
       # JSON logs.
       grep '^{.*"level"' <<<"$logs"
       podman exec configured garage -c ${configFile} bucket list | grep forge-bucket

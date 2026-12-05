@@ -7,6 +7,7 @@ import {
   TEST_PARAMETER_APP_NAME,
   TEST_PARAMETER_ENUM,
   TEST_PARAMETER_FLAG,
+  TEST_PARAMETER_HELP,
   TEST_PARAMETER_OPTION,
   TEST_PARAMETER_OPTION_FLAG,
   TEST_PARAMETER_VALUE,
@@ -43,7 +44,7 @@ test.describe("Run Modal and Hash State", () => {
     const configure = page.getByTestId("run-container-configure");
     await configure.getByText("Configure services").click();
     await expect(configure).toContainText(TEST_PARAMETER);
-    await expect(configure).toContainText("--forge-help");
+    await expect(configure).toContainText(TEST_PARAMETER_HELP);
     await expect(configure).toContainText(".container.load");
     await expect(configure).not.toContainText(TEST_PARAMETER_FLAG);
 
@@ -67,7 +68,7 @@ test.describe("Run Modal and Hash State", () => {
     await expect(command).toContainText(TEST_PARAMETER_OPTION_FLAG);
   });
 
-  test("the command mounts a configuration file with many changed fields", async ({ page, browserName }) => {
+  test("the command mounts a changed configuration file", async ({ page, browserName }) => {
     // eslint-disable-next-line playwright/no-skipped-test
     test.skip(isProd, "Only the mock data has the file");
     await page.goto(`./app/${TEST_APP_NAME}#run-container`);
@@ -78,16 +79,12 @@ test.describe("Run Modal and Hash State", () => {
     // The command of the form is in the element after the form.
     const command = form.locator("xpath=following-sibling::*[1]");
     const download = form.getByRole("link", { name: "Download words.toml" });
-    for (const field of ["First", "Second", "Third"]) {
-      await form.getByLabel(field, { exact: true }).fill(`new ${field}`);
-    }
-    await expect(command).toContainText("--third 'new Third'");
     await expect(command).not.toContainText("words.toml:/config");
     await expect(download).toBeHidden();
 
-    await form.getByLabel("Fourth", { exact: true }).fill("new Fourth");
+    await form.getByLabel("First", { exact: true }).fill("new First");
     await expect(command).toContainText("-v ./words.toml:/config/words.toml:ro,z");
-    await expect(command).not.toContainText("--third");
+    await expect(download).toBeVisible();
 
     // eslint-disable-next-line playwright/no-conditional-in-test
     if (browserName !== "chromium") return;

@@ -9,10 +9,8 @@
 # fields of the file as its value, as the `settings` option of RFC 42.
 # `publicConfig` describes the fields.
 #
-# The user of a built service can change a field with its flag (see
-# `flag-name.nix`) or with `--forge-set`. Each field that the module declares,
-# also in a declared submodule, has a flag. A field of a freeform type has no
-# flag, thus only `--forge-set` can change it.
+# The user of a built container can replace a file with a mount at
+# `/config/<path>`. A user interface can use `publicConfig` to make the file.
 {
   # Non-module arguments (`lib.modules.importApply`).
   module-schema,
@@ -31,37 +29,6 @@ let
   files = lib.filterAttrs (_: file: file.enable) evaluation.config.portable.files;
 
   targets = lib.mapAttrsToList (_: file: file.target) files;
-
-  flagName = import ./flag-name.nix lib;
-
-  # The flags of the declared fields in a JSON Schema. `kind` tells how the
-  # runner reads the value of a flag: `string` uses the value as it is,
-  # `boolean` needs no value for `true`, and `yaml` parses the value as YAML.
-  fieldFlags =
-    path: schema:
-    lib.concatLists (
-      lib.mapAttrsToList (
-        name: property:
-        if property ? properties then
-          fieldFlags (path ++ [ name ]) property
-        else
-          [
-            (lib.nameValuePair (flagName (path ++ [ name ])) {
-              field = path ++ [ name ];
-              kind =
-                if
-                  property.type or null == "string"
-                  || (property ? enum && property.type or null == null && lib.all lib.isString property.enum)
-                then
-                  "string"
-                else if property.type or null == "boolean" then
-                  "boolean"
-                else
-                  "yaml";
-            })
-          ]
-      ) (schema.properties or { })
-    );
 
   toPublic =
     target: path:
@@ -85,7 +52,6 @@ let
               "$defs" = null;
             } schema;
           value = lib.getAttrFromPath path evaluation.config;
-          flags = lib.listToAttrs (fieldFlags [ ] schema.properties.value);
           inherit (config.configData.${target}) format;
         }
       );
@@ -135,11 +101,9 @@ in
       default = lib.mapAttrs toPublic cfg.settings;
       description = ''
         Fields of each file in `configModule.settings`: `schema` is the JSON
-        Schema of the fields, `value` is the value in the built file,
-        `flags` gives the field (`field`, an attribute path) of each flag and
-        how the runner reads the value (`kind`: `string`, `boolean` or `yaml`),
-        and `format` is the format of the file. The attribute name is the path
-        of the file.
+        Schema of the fields, `value` is the value in the built file, and
+        `format` is the format of the file. The attribute name is the path of
+        the file.
       '';
     };
   };

@@ -10,13 +10,17 @@ export const TEST_PARAMETER_VARIABLE = process.env.TEST_PARAMETER_VARIABLE
   || (isProd ? "GARAGE_DEFAULT_BUCKET" : "GREETING");
 export const TEST_PARAMETER_VALUE = process.env.TEST_PARAMETER_VALUE || (isProd ? "forge-bucket" : "Hi");
 export const TEST_PARAMETER_FLAG = process.env.TEST_PARAMETER_FLAG
-  || (isProd ? "-e GARAGE_DEFAULT_BUCKET=forge-bucket" : "--greeting=Hi");
+  || (isProd ? "-e GARAGE_DEFAULT_BUCKET=forge-bucket" : "-e GREETING=Hi");
 // A variable of `TEST_PARAMETER_APP_NAME` with an `enum`.
 export const TEST_PARAMETER_ENUM = process.env.TEST_PARAMETER_ENUM || (isProd ? "GARAGE_LOG_FORMAT" : "LOG_LEVEL");
 // A command line option of `TEST_PARAMETER_APP_NAME` with a boolean type, and the flag that changes its default.
-export const TEST_PARAMETER_OPTION = process.env.TEST_PARAMETER_OPTION || (isProd ? "defaultBucket" : "traditional");
-export const TEST_PARAMETER_OPTION_FLAG = process.env.TEST_PARAMETER_OPTION_FLAG
+// The command gives all arguments after the image name.
+export const TEST_PARAMETER_OPTION = process.env.TEST_PARAMETER_OPTION
   || (isProd ? "--default-bucket" : "--traditional");
+export const TEST_PARAMETER_OPTION_FLAG = process.env.TEST_PARAMETER_OPTION_FLAG
+  || (isProd ? "server --single-node --default-bucket" : "--traditional");
+// The command that shows the configuration of the image of `TEST_PARAMETER_APP_NAME`.
+export const TEST_PARAMETER_HELP = process.env.TEST_PARAMETER_HELP || `index .Labels "usage"`;
 export const TEST_PARAMETER = process.env.TEST_PARAMETER
   || (isProd ? "GARAGE_LOG_FORMAT=text" : "GREETING='Hello World'");
 export const TEST_PKG_NAME = process.env.TEST_PKG_NAME || (isProd ? "emerge" : "mock-test-pkg");

@@ -54,11 +54,27 @@ in
               argv = lib.mkOption {
                 type = lib.types.listOf lib.types.singleLineStr;
                 default = [ ];
-                description = "List of arguments that will be passed to the main program.";
+                description = ''
+                  Default arguments of the main program. If the runner of the
+                  service gets arguments, these arguments replace `argv`.
+                '';
                 example = [
                   "--config"
                   "service.toml"
                 ];
+              };
+
+              usageSpec = lib.mkOption {
+                type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+                default = null;
+                description = ''
+                  Specification of the command line of `command`, in the JSON
+                  format of the `usage` tool (`usage generate json`).
+
+                  A user interface uses it to show fields for the arguments of
+                  `command`. The variables of `environment` must then not have a
+                  `flag`, because arguments of a user replace these flags.
+                '';
               };
 
               preStart = lib.mkOption {

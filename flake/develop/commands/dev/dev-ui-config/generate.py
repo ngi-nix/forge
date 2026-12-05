@@ -131,10 +131,24 @@ apps."{name}" = {{
           }};
         }})
       ];
+      process.usageSpec = {{
+        name = "hello";
+        bin = "hello";
+        cmd = {{
+          name = "hello";
+          flags = [
+            {{
+              name = "traditional";
+              long = [ "traditional" ];
+              short = [ "t" ];
+              help = "Print the greeting in the traditional format.";
+            }}
+          ];
+        }};
+      }};
       process.environment.GREETING = {{
         description = "Text to print.";
         default = "Hello World";
-        flag = "--greeting";
       }};
       process.environment.LOG_LEVEL = {{
         description = "Verbosity of the logs.";

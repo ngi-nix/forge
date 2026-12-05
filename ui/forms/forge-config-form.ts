@@ -5,15 +5,18 @@
 //
 // `mount` shows the forms of a service in a container image: one form for the
 // environment variables (`process.publicEnvironment`), one form for the
-// command line options (`process.publicOptions`), and one form for each
-// configuration file (`process.publicConfig`). After each change, the host
-// element gets a `forge-command` event. Its `detail` is a `podman run` command
-// that sets each value which is different from the value in the image. A
-// changed option or field becomes its flag, for example `--db-engine sqlite`.
-// A changed field without a flag becomes a `--forge-set` flag. If more than
-// `fieldLimit` fields of a file change, the command mounts the file at
-// `/config` in place of the flags, and the form gives a link to download the
-// file.
+// command line (`process.usageSpec`), and one form for each configuration file
+// (`process.publicConfig`). After each change, the host element gets a
+// `forge-command` event. Its `detail` is a `podman run` command that sets each
+// value which is different from the value in the image:
+//
+// - A changed environment variable becomes a `-e` option.
+// - A changed configuration file is mounted at `/config`, and the form gives a
+//   link to download the file.
+// - The runner of the image gives its arguments to the service without change.
+//   The form of the command line shows the flags of the command that the
+//   default arguments (`process.argv`) select. A changed flag makes the
+//   command give all arguments after the image name.
 //
 // The forms are in a shadow root. Thus, the styles of the host page (Bootstrap)
 // do not change the forms, and the styles of the forms do not change the host
@@ -30,32 +33,38 @@ interface Field {
   maximum?: number | null;
 }
 
-interface Variable extends Field {
-  flag: string | null;
-}
-
-interface Option extends Field {
-  flag: string;
-}
-
-// How the runner reads the value of a field flag.
-interface FieldFlag {
-  field: string[];
-  kind: "string" | "boolean" | "yaml";
-}
-
 interface ConfigFile {
   schema: JsonSchema;
   value: unknown;
-  flags: Record<string, FieldFlag>;
   format: "json" | "toml" | "yaml" | null;
+}
+
+// A flag of a `usage` specification (`usage generate json`).
+interface UsageFlag {
+  name: string;
+  long: string[];
+  short: string[];
+  help?: string | null;
+  hide?: boolean;
+  arg?: { choices?: { choices: string[] } | null } | null;
+}
+
+interface UsageCommand {
+  flags?: UsageFlag[];
+  subcommands?: Record<string, UsageCommand>;
+}
+
+// `process.usageSpec` and the default arguments (`process.argv`).
+export interface Cli {
+  spec: { cmd: UsageCommand };
+  argv: string[];
 }
 
 export interface Inputs {
   image: string;
-  environment: Record<string, Variable>;
+  environment: Record<string, Field>;
   config: Record<string, ConfigFile>;
-  options: Record<string, Option>;
+  cli?: Cli | null;
 }
 
 const clone = <T>(value: T): T => JSON.parse(JSON.stringify(value));
@@ -67,9 +76,6 @@ const shellQuote = (input: string): string =>
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
-// A key of a `yq` path. A key that is not an identifier is a JSON string.
-const pathKey = (key: string): string => (/^[A-Za-z_][A-Za-z0-9_]*$/.test(key) ? key : JSON.stringify(key));
-
 // The fields of `value` that are different from `baseline`, as `[path, value]`.
 // A removed field has the value `null`.
 const changedFields = (baseline: unknown, value: unknown, path: string[] = []): [string[], unknown][] => {
@@ -80,14 +86,83 @@ const changedFields = (baseline: unknown, value: unknown, path: string[] = []): 
   return JSON.stringify(baseline ?? null) === JSON.stringify(value ?? null) ? [] : [[path, value ?? null]];
 };
 
-export const fieldLimit = 3;
-
-const changedFileFields = (file: ConfigFile, value: unknown): [string[], unknown][] =>
-  changedFields(file.value, value).filter(([field]) => field.length > 0);
-
-// The file is mounted in place of the field flags.
+// The command mounts a changed file.
 const isMounted = (file: ConfigFile, value: unknown): boolean =>
-  file.format !== null && changedFileFields(file, value).length > fieldLimit;
+  file.format !== null && changedFields(file.value, value).some(([field]) => field.length > 0);
+
+// The subcommands at the start of `argv`, and the command that they select.
+const selectCommand = (command: UsageCommand, argv: string[]): { path: string[]; command: UsageCommand } => {
+  const path: string[] = [];
+  for (const name of argv) {
+    const next = command.subcommands?.[name];
+    if (!next) break;
+    path.push(name);
+    command = next;
+  }
+  return { path, command };
+};
+
+const flagName = (flag: UsageFlag): string => (flag.long.length > 0 ? `--${flag.long[0]}` : `-${flag.short[0]}`);
+
+const cliFlags = (cli: Cli): UsageFlag[] =>
+  (selectCommand(cli.spec.cmd, cli.argv).command.flags ?? []).filter((flag) => !flag.hide);
+
+// The fields of the form of the command line. The name of a field is its flag.
+export const cliFields = (cli: Cli): Record<string, Field> =>
+  Object.fromEntries(
+    cliFlags(cli).map((flag) => [flagName(flag), {
+      type: flag.arg ? ("string" as const) : ("boolean" as const),
+      default: flag.arg ? null : false,
+      description: flag.help ?? null,
+      enum: flag.arg?.choices?.choices ?? null,
+    }]),
+  );
+
+// The values of the flags in `args`, and the other arguments.
+const parseArguments = (flags: UsageFlag[], args: string[]): { values: Record<string, unknown>; rest: string[] } => {
+  const values: Record<string, unknown> = {};
+  const rest: string[] = [];
+  for (let index = 0; index < args.length; index++) {
+    const [name, inline] = args[index].startsWith("--") && args[index].includes("=")
+      ? [args[index].slice(0, args[index].indexOf("=")), args[index].slice(args[index].indexOf("=") + 1)]
+      : [args[index], undefined];
+    const flag = flags.find((flag) =>
+      flag.long.some((long) => name === `--${long}`) || flag.short.some((short) => name === `-${short}`)
+    );
+    if (!flag || (!flag.arg && inline !== undefined)) rest.push(args[index]);
+    else if (!flag.arg) values[flagName(flag)] = true;
+    else if (inline !== undefined) values[flagName(flag)] = inline;
+    else if (index + 1 < args.length) values[flagName(flag)] = args[++index];
+    else rest.push(args[index]);
+  }
+  return { values, rest };
+};
+
+// A flag without a value has the value `false`, `null` or `""`.
+const setFlags = (values: Record<string, unknown>): Record<string, unknown> =>
+  Object.fromEntries(Object.entries(values).filter(([, value]) => value !== false && value != null && value !== ""));
+
+// The default values of the fields of the command line.
+export const cliValues = (cli: Cli): Record<string, unknown> => {
+  const { path } = selectCommand(cli.spec.cmd, cli.argv);
+  return { ...fieldDefaults(cliFields(cli)), ...parseArguments(cliFlags(cli), cli.argv.slice(path.length)).values };
+};
+
+// The arguments that replace `argv`, or `null` if the flags did not change.
+// The other arguments of `argv` stay after the flags.
+export const cliArguments = (cli: Cli, values: Record<string, unknown>): string[] | null => {
+  const { path } = selectCommand(cli.spec.cmd, cli.argv);
+  const flags = cliFlags(cli);
+  const { rest } = parseArguments(flags, cli.argv.slice(path.length));
+  const set = setFlags(values);
+  if (JSON.stringify(set) === JSON.stringify(setFlags(cliValues(cli)))) return null;
+  const flagArguments = flags.flatMap((flag) => {
+    const value = set[flagName(flag)];
+    if (value === undefined) return [];
+    return flag.arg ? [flagName(flag), String(value)] : [flagName(flag)];
+  });
+  return [...path, ...flagArguments, ...rest];
+};
 
 const baseName = (path: string): string => path.slice(path.lastIndexOf("/") + 1);
 
@@ -155,24 +230,6 @@ const fieldDefaults = (fields: Record<string, Field>): Record<string, unknown> =
       .map(([name, field]) => [name, field.default]),
   );
 
-// A boolean flag without a value sets `true`.
-const valueFlag = (flag: string, boolean: boolean, value: string): string =>
-  boolean ? (value === "true" ? flag : `${flag}=${value}`) : `${flag} ${shellQuote(value)}`;
-
-// The flag of the field, or a `--forge-set` flag if the field has no flag or
-// the flag cannot give the value.
-const fieldFlag = (file: ConfigFile, path: string, field: string[], value: unknown): string => {
-  const key = JSON.stringify(field);
-  const flag = Object.entries(file.flags ?? {}).find(([, spec]) => JSON.stringify(spec.field) === key);
-  if (flag) {
-    const [name, { kind }] = flag;
-    if (kind === "string" && typeof value === "string") return valueFlag(name, false, value);
-    if (kind === "boolean" && typeof value === "boolean") return valueFlag(name, true, String(value));
-    if (kind === "yaml") return valueFlag(name, false, JSON.stringify(value));
-  }
-  return `--forge-set ${shellQuote(`${path}:${field.map(pathKey).join(".")}=${JSON.stringify(value)}`)}`;
-};
-
 export function command(
   inputs: Inputs,
   environment: Record<string, unknown>,
@@ -180,31 +237,19 @@ export function command(
   options: Record<string, unknown>,
 ): string {
   const defaults = fieldDefaults(inputs.environment);
-  const optionDefaults = fieldDefaults(inputs.options);
   const podmanOptions: string[] = [];
-  const flags: string[] = [];
-  for (const [name, variable] of Object.entries(inputs.environment)) {
+  for (const name of Object.keys(inputs.environment)) {
     const value = environment[name];
     if (value === undefined || value === null || value === defaults[name]) continue;
-    const assignment = `=${String(value)}`;
-    if (variable.flag) flags.push(shellQuote(variable.flag + assignment));
-    else podmanOptions.push(`-e ${shellQuote(name + assignment)}`);
-  }
-  for (const [name, option] of Object.entries(inputs.options)) {
-    const value = options[name];
-    if (value === undefined || value === null || value === optionDefaults[name]) continue;
-    flags.push(valueFlag(option.flag, option.type === "boolean", String(value)));
+    podmanOptions.push(`-e ${shellQuote(`${name}=${String(value)}`)}`);
   }
   for (const [path, file] of Object.entries(inputs.config)) {
     if (isMounted(file, config[path])) {
       podmanOptions.push(`-v ${shellQuote(`./${baseName(path)}:/config/${path}:ro,z`)}`);
-      continue;
-    }
-    for (const [field, value] of changedFileFields(file, config[path])) {
-      flags.push(fieldFlag(file, path, field, value));
     }
   }
-  return ["podman run", ...podmanOptions, inputs.image, ...flags].join(" ");
+  const args = inputs.cli ? (cliArguments(inputs.cli, options) ?? []) : [];
+  return ["podman run", ...podmanOptions, inputs.image, ...args.map(shellQuote)].join(" ");
 }
 
 const theme = (): "light" | "dark" =>
@@ -253,7 +298,8 @@ export function mount(host: HTMLElement, inputs: Inputs): () => void {
   styleObserver.observe(document.head, { childList: true, subtree: true, characterData: true });
 
   let environment = fieldDefaults(inputs.environment);
-  let options = fieldDefaults(inputs.options);
+  const optionFields = inputs.cli ? cliFields(inputs.cli) : {};
+  let options = inputs.cli ? cliValues(inputs.cli) : {};
   const config: Record<string, unknown> = Object.fromEntries(
     Object.entries(inputs.config).map(([path, file]) => [path, clone(file.value)]),
   );
@@ -282,7 +328,7 @@ export function mount(host: HTMLElement, inputs: Inputs): () => void {
     link.download = baseName(path);
     link.textContent = `Download ${baseName(path)}`;
     paragraph.append(
-      `More than ${fieldLimit} fields of this file changed. Thus, the command mounts the file. `,
+      "This file changed. Thus, the command mounts the file. ",
       link,
       " and run the command in the directory of the file.",
     );
@@ -309,9 +355,9 @@ export function mount(host: HTMLElement, inputs: Inputs): () => void {
       },
     });
   }
-  if (Object.keys(inputs.options).length > 0) {
+  if (Object.keys(optionFields).length > 0) {
     section("Command line options", {
-      schema: fieldSchema(inputs.options),
+      schema: fieldSchema(optionFields),
       value: clone(options),
       baseline: options,
       onChange: (data) => {

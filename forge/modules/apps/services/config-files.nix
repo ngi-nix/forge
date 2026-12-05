@@ -1,6 +1,6 @@
 # Format of the items of `process.configData`.
 #
-# `mkServiceRunner.nix` uses the format to change a field of a file at run time.
+# A user interface uses the format to write a changed file.
 { lib, ... }:
 let
   formats = {

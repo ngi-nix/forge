@@ -2,6 +2,7 @@ module Main.Config.App exposing (..)
 
 import Dict exposing (Dict)
 import Json.Decode as Decode exposing (Decoder)
+import Json.Encode as Encode
 import Main.Helpers.Json.Decode as Decode
 
 
@@ -310,30 +311,57 @@ type alias AppComponent =
     , appComponent_environment : Dict String EnvironmentVariable
     , appComponent_configFiles : List AppConfigFile
     , appComponent_references : AppReferences
-    , -- Names of the command line options (`process.publicOptions`).
-      appComponent_options : List String
-    , -- `process.publicEnvironment`, `process.publicConfig` and `process.publicOptions` for the `forge-config-form` element.
+    , -- `process.publicEnvironment` and `process.publicConfig` for the `forge-config-form` element.
       appComponent_publicEnvironment : Decode.Value
     , appComponent_publicConfig : Decode.Value
-    , appComponent_publicOptions : Decode.Value
+    , -- `process.usageSpec` and `process.argv` as `{ spec, argv }`, if the image gives its arguments to the service without change.
+      appComponent_cli : Maybe Decode.Value
     }
 
 
 decodeAppComponent : Decoder AppComponent
 decodeAppComponent =
-    Decode.map8 AppComponent
-        decodeAppEndpoints
-        (Decode.at [ "process", "publicEnvironment" ] (Decode.dict decodeEnvironmentVariable))
-        (Decode.at [ "process", "configData" ]
-            (Decode.dict decodeAppConfigFile
-                |> Decode.map (Dict.values >> List.filterMap identity)
+    AppComponent
+        |> Decode.flipMap decodeAppEndpoints
+        |> Decode.andMap (Decode.at [ "process", "publicEnvironment" ] (Decode.dict decodeEnvironmentVariable))
+        |> Decode.andMap
+            (Decode.at [ "process", "configData" ]
+                (Decode.dict decodeAppConfigFile
+                    |> Decode.map (Dict.values >> List.filterMap identity)
+                )
             )
+        |> Decode.andMap (Decode.at [ "process", "references" ] decodeAppReferences)
+        |> Decode.andMap (Decode.at [ "process", "publicEnvironment" ] Decode.value)
+        |> Decode.andMap (Decode.at [ "process", "publicConfig" ] Decode.value)
+        |> Decode.andMap decodeAppComponentCli
+
+
+decodeAppComponentCli : Decoder (Maybe Decode.Value)
+decodeAppComponentCli =
+    Decode.map2
+        (\spec argv ->
+            spec
+                |> Maybe.map
+                    (\value ->
+                        Encode.object
+                            [ ( "spec", value )
+                            , ( "argv", Encode.list Encode.string argv )
+                            ]
+                    )
         )
-        (Decode.at [ "process", "references" ] decodeAppReferences)
-        (Decode.at [ "process", "publicOptions" ] (Decode.keyValuePairs Decode.value |> Decode.map (List.map Tuple.first)))
-        (Decode.at [ "process", "publicEnvironment" ] Decode.value)
-        (Decode.at [ "process", "publicConfig" ] Decode.value)
-        (Decode.at [ "process", "publicOptions" ] Decode.value)
+        (Decode.maybe (Decode.at [ "process", "usageSpec" ] Decode.value)
+            |> Decode.map
+                (Maybe.andThen
+                    (\value ->
+                        if value == Encode.null then
+                            Nothing
+
+                        else
+                            Just value
+                    )
+                )
+        )
+        (Decode.oneOf [ Decode.at [ "process", "argv" ] (Decode.list Decode.string), Decode.succeed [] ])
 
 
 {-| An enabled configuration file.
@@ -363,7 +391,7 @@ appConfigurableComponents app =
             (\( _, component ) ->
                 not (Dict.isEmpty component.appComponent_environment)
                     || not (List.isEmpty component.appComponent_configFiles)
-                    || not (List.isEmpty component.appComponent_options)
+                    || (component.appComponent_cli /= Nothing)
                     || (appComponentReferences component /= [])
             )
 
