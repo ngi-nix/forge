@@ -92,6 +92,23 @@
         "type": "github"
       }
     },
+    "module-schema": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796574477,
+        "narHash": "sha256-ndUcEfv6SQjms0/eTE8R4U/amlzpozAnbY33vFLZDaI=",
+        "ref": "attrname-pattern-unicode",
+        "rev": "589353dd2e73f724ce183db78a16b36dd80303e8",
+        "revCount": 203,
+        "type": "git",
+        "url": "https://git.fediversity.eu/kiara/module-schema"
+      },
+      "original": {
+        "ref": "attrname-pattern-unicode",
+        "type": "git",
+        "url": "https://git.fediversity.eu/kiara/module-schema"
+      }
+    },
     "nix-utils": {
       "flake": false,
       "locked": {
@@ -145,6 +162,7 @@
         "elm2nix": "elm2nix",
         "flake-parts": "flake-parts",
         "import-tree": "import-tree",
+        "module-schema": "module-schema",
         "nix-utils": "nix-utils",
         "nixpkgs": "nixpkgs",
         "treefmt-nix": "treefmt-nix"

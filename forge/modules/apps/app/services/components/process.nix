@@ -6,6 +6,18 @@
   pkgs,
 }:
 { lib, ... }:
+let
+  module-schema = import (forge-inputs.module-schema + "/lib/module-schema.nix") { inherit lib; };
+
+  configFiles = import ../../../../../upstream/pkgs/pkgs-lib/config-files.nix {
+    inherit lib;
+    pkgs = pkgs // {
+      generatedFiles = import ../../../../../upstream/pkgs/pkgs-lib/generated-files.nix {
+        inherit lib pkgs;
+      };
+    };
+  };
+in
 {
   imports = [
     (lib.modules.importApply (forge-inputs.nixpkgs + "/lib/services/config-data.nix") {
@@ -13,6 +25,7 @@
     })
     (lib.modules.importApply ./process/config-data.nix { inherit app component pkgs; })
     (lib.modules.importApply ./process/environment.nix app)
+    (lib.modules.importApply ./process/config-module.nix { inherit module-schema configFiles; })
     ./process/config-files.nix
     ./process/references.nix
   ];
