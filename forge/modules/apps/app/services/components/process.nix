@@ -9,6 +9,8 @@
 let
   module-schema = import (forge-inputs.module-schema + "/lib/module-schema.nix") { inherit lib; };
 
+  usage = import ../../../../../lib/usage.nix { inherit lib; };
+
   configFiles = import ../../../../../upstream/pkgs/pkgs-lib/config-files.nix {
     inherit lib;
     pkgs = pkgs // {
@@ -25,9 +27,35 @@ in
     })
     (lib.modules.importApply ./process/config-data.nix { inherit app component pkgs; })
     (lib.modules.importApply ./process/environment.nix app)
+    (lib.modules.importApply ./process/command-module.nix { inherit app; })
     (lib.modules.importApply ./process/config-module.nix { inherit module-schema configFiles; })
     ./process/config-files.nix
     ./process/references.nix
+    (
+      { config, ... }:
+      {
+        options.argvValue = lib.mkOption {
+          internal = true;
+          readOnly = true;
+          type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+          default =
+            let
+              parsed = usage.parseCommandLine config.usageSpec.cmd config.argv;
+            in
+            if config.usageSpec == null then
+              null
+            else
+              lib.throwIf (parsed.errors != [ ])
+                "${component.name}: `process.usageSpec` does not accept `process.argv`: ${lib.concatStringsSep ", " parsed.errors}"
+                parsed.value;
+          description = ''
+            Value of `argv` for `usageSpec`, in the format of
+            `forge/lib/usage.nix`. The form of the command line
+            gets its value from this option.
+          '';
+        };
+      }
+    )
   ];
 
   options = {
@@ -55,6 +83,19 @@ in
         "--config"
         "service.toml"
       ];
+    };
+
+    usageSpec = lib.mkOption {
+      type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+      default = null;
+      description = ''
+        Specification of the command line of `command`, in the JSON
+        format of the `usage` tool (`usage generate json`).
+
+        A user interface uses it to show fields for the arguments of
+        `command`. Then `argv` must not refer to the variables of app
+        parameters, because arguments of a user replace `argv`.
+      '';
     };
 
     preStart = lib.mkOption {

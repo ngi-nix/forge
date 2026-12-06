@@ -12,6 +12,7 @@
   },
   pkgs,
   lib,
+  forge-lib,
   ...
 }:
 let
@@ -90,6 +91,9 @@ in
     // lib.optionalAttrs (service.process.publicConfig != { }) {
       "ngi-forge.config" = builtins.toJSON service.process.publicConfig;
     }
+    // lib.optionalAttrs (service.process.usageSpec != null) {
+      "ngi-forge.usage" = builtins.toJSON service.process.usageSpec;
+    }
     // lib.optionalAttrs (references != { }) {
       "ngi-forge.references" = builtins.toJSON references;
     }
@@ -98,7 +102,13 @@ in
     # `podman container runlabel help <image>` runs the command in `help`.
     // {
       usage = "podman run [-e NAME=value ...] [-v FILE:/config/PATH ...] IMAGE [argument ...]\n\n${runner.help}";
-      help = "podman run --rm IMAGE --help";
+      help = lib.concatStringsSep " " (
+        [ "podman run --rm IMAGE" ]
+        ++ lib.optionals (service.process.usageSpec != null) (
+          forge-lib.usageSubcommands service.process.argvValue
+        )
+        ++ [ "--help" ]
+      );
     }
     // lib.filterAttrs (_: value: value != null) {
       "org.opencontainers.image.title" = app.displayName;
