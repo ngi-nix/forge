@@ -12,6 +12,11 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
     flake-parts.url = "github:hercules-ci/flake-parts";
+
+    module-schema = {
+      url = "git+https://git.fediversity.eu/kiara/module-schema?ref=attrname-pattern-unicode";
+      flake = false;
+    };
     import-tree.url = "github:vic/import-tree";
 
     treefmt-nix = {

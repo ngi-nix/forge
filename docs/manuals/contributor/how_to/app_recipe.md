@@ -654,6 +654,67 @@ podman run --volume ./service.toml:/config/service.toml:ro,z \
 LOG_LEVEL=debug FORGE_CONFIG_DIR=./config nix run .#apps.<app-name>.container
 ```
 
+A module of the program can give the configuration files. Put a copy of an
+upstream module in the `_upstream` directory of the recipe, with a `README.md`
+that tells its source. The `forge/upstream` directory contains the library
+modules of these modules.
+
+- `process.configModule.inputs` gives `process.configData` from the inputs of a
+  `config-files.nix` file for
+  `forge/upstream/pkgs/pkgs-lib/config-files.nix`. Each
+  `process.configModule.settings` item makes the fields of a file public: the
+  image label `ngi-forge.config` contains the JSON Schema of the option and
+  the value of the fields. A user interface can then show a form of the
+  fields, and make a file to mount at `/config/<path>`.
+- `process.configModule.schemas.<path>` adds a JSON Schema of a file in
+  `process.configModule.settings`. The JSON Schema of the fields then also
+  contains the fields of this schema that the options do not declare. If the
+  options and the schema declare the same field, the keywords of the option
+  have priority. The fields of the values of an `attrsOf` or `listOf` option
+  merge with the fields in `additionalProperties` or `items` of the schema.
+  Each `$ref` to the `definitions` or `$defs` of the schema gets the keywords
+  of the definition. A schema can come from
+  [SchemaStore](https://www.schemastore.org), or from the source code of the
+  package.
+
+```nix
+process.configModule = {
+  inputs = import ./_upstream/config-files.nix;
+  modules = [ { settings.server.port = app.parameters.port; } ];
+  settings."config.toml" = [ "settings" ];
+  schemas."config.toml" = lib.importJSON ./config.toml.schema.json;
+};
+```
+
+If the program is in Go and decodes the file into a struct, the command
+`config-schema` of the development shell makes `<path>.schema.json` from the
+source code of the package, with
+[`invopop/jsonschema`](https://github.com/invopop/jsonschema). The
+descriptions come from the comments of the Go types and fields. Run it in the
+recipe directory:
+
+```bash
+# Add the generator to the Go package in <directory>. <type> is the struct of
+# the file. <tag> is the struct tag of the field names, for example `toml`.
+config-schema go <package> <path> <directory> <type> <tag>
+```
+
+If [SchemaStore](https://www.schemastore.org) has a schema of the file, the
+command downloads it from a commit of a SchemaStore repository on GitHub:
+
+```bash
+# Download `src/schemas/json/<schema>.json`. The defaults of <repository> and
+# <ref> are `SchemaStore/schemastore` and `master`. <ref> can be a branch, a
+# tag or a commit.
+config-schema schemastore <package> <path> <schema> [<repository> [<ref>]]
+```
+
+The command downloads files. Thus, no flake check makes the file again. The
+`$comment` of the schema records the command and the version of the package,
+and the commit of a SchemaStore schema. Run the command again to get the
+changes of a SchemaStore branch. After an update of the package, the flake
+check `spec-versions` fails and shows the command to run again.
+
 Use `process.references` to link to the upstream reference of the command line,
 the environment variables and the configuration files. The image labels show
 these links.
@@ -669,7 +730,9 @@ process.references = {
 The image label `ngi-forge.environment` contains a JSON Schema of the
 environment variables that have a description, with the flag of a variable in
 `x-flag`. The label `ngi-forge.config-files` contains the configuration files,
-and `ngi-forge.references` the references:
+`ngi-forge.config` the JSON Schema, the value and the format of the fields of
+each file in `process.configModule.settings`, and `ngi-forge.references` the
+references:
 
 ```bash
 podman image inspect --format '{{ index .Labels "ngi-forge.environment" }}' \
