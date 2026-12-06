@@ -11,6 +11,8 @@ let
 
   # Alps is served by the reverse proxy.
   alpsUrl = app.services.reverseProxy.localUrl;
+
+  configFile = app.services.components.alps.process.configData."config.toml".source;
 in
 {
   pkgs.alps = {
@@ -74,6 +76,7 @@ in
             '';
             path = "config.toml";
           };
+          references.configFile = "https://git.sr.ht/~migadu/alps/tree/main/item/docs/CONFIGURATION.md";
           command = pkgs.alps;
           argv = [
             "-config"
@@ -105,6 +108,19 @@ in
       }
       [ "$(login https://localhost)" != 403 ]
       [ "$(login https://example.org)" = 403 ]
+    '';
+
+    test.services.containerScript = ''
+      # A file at `/config/config.toml` replaces the file of the image. The
+      # default arguments expand `$XDG_CONFIG_HOME`.
+      config=$(mktemp --directory)
+      sed 's/":${toString app.parameters.port}"/":1324"/' ${configFile} > "$config/config.toml"
+      chmod a+r "$config/config.toml"
+      podman run --detach --name configured --publish 1324:1324 \
+        --volume "$config/config.toml:/config/config.toml:ro" localhost/alps:latest
+      curl --retry 10 --retry-max-time 120 --retry-all-errors -fs localhost:1324/ | grep -i "alps"
+      podman logs configured 2>&1 | grep --fixed-strings "Config: config.toml -> /config/config.toml"
+      podman rm --force configured
     '';
   };
 }
