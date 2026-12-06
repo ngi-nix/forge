@@ -59,11 +59,10 @@ in
     services = {
       components.ironcalc = {
         process.command = lib.getExe pkgs.ironcalc;
-        process.environment = {
-          ROCKET_ADDRESS = "0.0.0.0";
-          ROCKET_PORT = app.parameters.port;
-          IRONCALC_DB_PATH = "/var/lib/ironcalc/ironcalc.sqlite";
-        };
+        process.environment = lib.mkMerge [
+          (lib.importJSON ./ironcalc.env.json)
+          { ROCKET_PORT = app.parameters.port; }
+        ];
         endpoints = {
           web = {
             port = app.parameters.port;

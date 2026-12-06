@@ -127,12 +127,14 @@ in
             exec ${lib.getExe pkgs.ties} "$@"
           '';
 
+          environment = lib.mkMerge [
+            (lib.importJSON ./ties.env.json)
+            { TIES_BASE_URL.default = "http://localhost:${toString app.parameters.port}"; }
+          ];
           argv = [
             "start"
             "--database-url"
             "postgresql://postgres@database/postgres"
-            "--base-url"
-            "http://localhost:${toString app.parameters.port}"
             "--listen"
             "0.0.0.0:${toString app.parameters.port}" # accept connections from outside the container
           ];
@@ -170,6 +172,28 @@ in
         };
       };
     };
+
+    test.services.nixosConfig = {
+      environment.variables = {
+        TIES_BASE_URL = "http://ties.test";
+        # A relative path, from `/tmp`, the working directory of the test script.
+        FORGE_CONFIG_DIR = "../etc/forge-config";
+      };
+      environment.etc."forge-config/ties/adminUsername" = {
+        text = "test_admin";
+        mode = "0444";
+      };
+    };
+
+    test.services.containerScript = ''
+      logs=$(podman logs ties_ties_1 2>&1)
+      grep --fixed-strings -- "--base-url http://ties.test" <<<"$logs"
+      grep --fixed-strings -- "Config: adminUsername -> /config/adminUsername" <<<"$logs"
+      podman inspect --format '{{ index .Config.Labels "ngi-forge.environment" }}' ties_ties_1 |
+        grep --fixed-strings TIES_BASE_URL
+      # The arguments replace `start ...`. Thus, `--help` without `start` shows no `--listen`.
+      podman run --rm --network none localhost/ties:latest start --help | grep --fixed-strings -- --listen
+    '';
 
     test.services.script = ''
       # wait for ties to become ready
