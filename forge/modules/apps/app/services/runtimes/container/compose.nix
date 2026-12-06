@@ -7,6 +7,7 @@
 
   app,
   componentsWithSecrets,
+  imageName,
   secretsDir,
   ...
 }:
@@ -39,8 +40,15 @@ let
 
   componentServices = lib.mapAttrs (
     name: service:
+    let
+      environment =
+        lib.optional (
+          service.secrets != { } && !config.useDefaultSecrets
+        ) "CREDENTIALS_DIRECTORY=${secretsDir name}"
+        ++ lib.attrNames service.process.publicEnvironment;
+    in
     {
-      image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
+      image = "localhost/${imageName name}:${config.result.images.${name}.tag}";
       ports = forwardedPorts name;
       # Backend resources start before components, components depend on them.
       depends_on = lib.genAttrs (service.dependsOn ++ resourceNamesByRole "backend") (depName: {
@@ -58,9 +66,9 @@ let
       ++ lib.optional (service.secrets != { }) "${name}-secrets:${secretsDir name}";
       labels = [ "ngi-forge.type=component" ];
     }
-    // lib.optionalAttrs (service.secrets != { } && !config.useDefaultSecrets) {
-      environment.CREDENTIALS_DIRECTORY = secretsDir name;
-    }
+    # A name without a value gives the container the variable of the host
+    # if it is set. If not, the value of the image stays.
+    // lib.optionalAttrs (environment != [ ]) { inherit environment; }
     // lib.optionalAttrs service.healthcheck.enable {
       healthcheck = {
         test = [ "CMD" ] ++ service.healthcheck.test;
@@ -95,7 +103,7 @@ let
   };
 
   resourceServices = lib.mapAttrs (name: resource: {
-    image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
+    image = "localhost/${imageName name}:${config.result.images.${name}.tag}";
     ports = forwardedPorts name;
     # Frontend resources start after all components so that upstream
     # hostnames are registered in the container network DNS before the

@@ -36,6 +36,14 @@ let
     ) "${error location} Value: `${result}`.";
     result;
 
+  # A runtime value can be in the `default` of a variable of type `string`.
+  replaceInVariable =
+    name: variable:
+    variable
+    // lib.optionalAttrs (lib.isString (variable.default or null)) {
+      default = replace "`process.environment.${name}`" variable.default;
+    };
+
   replaceInFile =
     file:
     file
@@ -66,9 +74,14 @@ service
     service.process
     // {
       argv = map (replace "`process.argv`") service.process.argv;
-      environment = lib.mapAttrs (
+      environment = lib.mapAttrs replaceInVariable service.process.environment;
+      environmentValues = lib.mapAttrs (
         name: replace "`process.environment.${name}`"
-      ) service.process.environment;
+      ) service.process.environmentValues;
+      publicEnvironment = lib.mapAttrs replaceInVariable service.process.publicEnvironment;
+      publicEnvironmentSchema = service.process.publicEnvironmentSchema // {
+        properties = lib.mapAttrs replaceInVariable service.process.publicEnvironmentSchema.properties;
+      };
     }
     # Without runtime values, the files are not rewritten, nor checked.
     // lib.optionalAttrs (values != { }) {
