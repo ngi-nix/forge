@@ -99,6 +99,7 @@ in
     services = {
       components.offen = {
         process.command = pkgs.offen;
+        process.usageSpec = lib.importJSON ./offen.usage.json;
         process.argv = [ "serve" ];
         process.packages = [
           pkgs.coreutils # `rm` in `preStart`

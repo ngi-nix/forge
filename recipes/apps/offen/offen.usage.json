@@ -1,0 +1,68 @@
+{
+  "name": "offen",
+  "bin": "offen",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[SUBCOMMAND]",
+    "subcommands": {
+      "serve": {
+        "full_cmd": [
+          "serve"
+        ],
+        "usage": "serve [--envfile <string>]",
+        "subcommands": {},
+        "args": [],
+        "flags": [
+          {
+            "name": "envfile",
+            "usage": "--envfile <string>",
+            "help": "the env file to use",
+            "help_first_line": "the env file to use",
+            "short": [],
+            "long": [
+              "envfile"
+            ],
+            "hide": false,
+            "global": false,
+            "arg": {
+              "name": "string",
+              "usage": "<string>",
+              "required": true,
+              "double_dash": "Optional",
+              "hide": false
+            }
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "name": "serve",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      }
+    },
+    "args": [],
+    "flags": [],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "offen",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "version": "1.4.2-unstable-2026-03-04",
+  "usage": "",
+  "complete": {},
+  "unknown_flags": null
+}

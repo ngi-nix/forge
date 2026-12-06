@@ -67,6 +67,7 @@ in
       components.beacondb = {
         process = {
           command = pkgs.beacondb;
+          usageSpec = lib.importJSON ./beacondb.usage.json;
           argv = [
             "-c"
             "$XDG_CONFIG_HOME/config.toml"

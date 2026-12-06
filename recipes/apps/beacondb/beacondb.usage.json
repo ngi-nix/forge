@@ -1,0 +1,254 @@
+{
+  "name": "beacondb",
+  "bin": "beacondb",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[-c --config <CONFIG>] [SUBCOMMAND]",
+    "subcommands": {
+      "serve": {
+        "full_cmd": [
+          "serve"
+        ],
+        "usage": "serve",
+        "subcommands": {},
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Serve the beacondb geolocate service",
+        "name": "serve",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "process": {
+        "full_cmd": [
+          "process"
+        ],
+        "usage": "process",
+        "subcommands": {},
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Process newly submitted reports",
+        "name": "process",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "map": {
+        "full_cmd": [
+          "map"
+        ],
+        "usage": "map [-l --lookback-size <LOOKBACK_SIZE>]",
+        "subcommands": {},
+        "args": [],
+        "flags": [
+          {
+            "name": "lookback-size",
+            "usage": "-l --lookback-size <LOOKBACK_SIZE>",
+            "help": "Size of the lookback buffer used when merging cells",
+            "help_long": "Size of the lookback buffer used when merging cells.\n\nA larger lookback buffer will find more clusters of cells that can be merged, but will be slower and use more memory.",
+            "help_first_line": "Size of the lookback buffer used when merging cells",
+            "short": [
+              "l"
+            ],
+            "long": [
+              "lookback-size"
+            ],
+            "hide": false,
+            "global": false,
+            "arg": {
+              "name": "LOOKBACK_SIZE",
+              "usage": "<LOOKBACK_SIZE>",
+              "required": true,
+              "double_dash": "Optional",
+              "hide": false
+            },
+            "default": [
+              "20"
+            ]
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Export a map of all data as h3 hexagons",
+        "name": "map",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "bulk": {
+        "full_cmd": [
+          "bulk"
+        ],
+        "usage": "bulk <SUBCOMMAND>",
+        "subcommands": {
+          "export": {
+            "full_cmd": [
+              "bulk",
+              "export"
+            ],
+            "usage": "bulk export",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Export processed reports into a JSON file for cold storage (for now)",
+            "name": "export",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "parse": {
+            "full_cmd": [
+              "bulk",
+              "parse"
+            ],
+            "usage": "bulk parse",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Parse reports to catch unexpected parsing errors",
+            "name": "parse",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "process": {
+            "full_cmd": [
+              "bulk",
+              "process"
+            ],
+            "usage": "bulk process",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Update database based on exported reports",
+            "name": "process",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "map-cells": {
+            "full_cmd": [
+              "bulk",
+              "map-cells"
+            ],
+            "usage": "bulk map-cells",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Calculate h3 cells for the map table without reprocessing the entire database",
+            "name": "map-cells",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Archive reports out of the database",
+        "name": "bulk",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "format-mls": {
+        "full_cmd": [
+          "format-mls"
+        ],
+        "usage": "format-mls",
+        "subcommands": {},
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Reformat data to the MLS format",
+        "name": "format-mls",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      }
+    },
+    "args": [],
+    "flags": [
+      {
+        "name": "config",
+        "usage": "-c --config <CONFIG>",
+        "short": [
+          "c"
+        ],
+        "long": [
+          "config"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "CONFIG",
+          "usage": "<CONFIG>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      }
+    ],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "beacondb",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "version": "0.2.0",
+  "usage": "Usage: beacondb [OPTIONS] <COMMAND>",
+  "complete": {},
+  "about": "Command line interface parser",
+  "unknown_flags": null
+}

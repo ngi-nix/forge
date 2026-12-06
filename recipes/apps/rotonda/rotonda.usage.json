@@ -1,0 +1,137 @@
+{
+  "name": "rotonda",
+  "bin": "rotonda",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "<FLAGS>",
+    "subcommands": {},
+    "args": [],
+    "flags": [
+      {
+        "name": "config",
+        "usage": "-c --config <PATH>",
+        "help": "Config file to use",
+        "help_first_line": "Config file to use",
+        "short": [
+          "c"
+        ],
+        "long": [
+          "config"
+        ],
+        "required": true,
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "PATH",
+          "usage": "<PATH>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "quiet",
+        "usage": "-q --quiet",
+        "help": " Log less information, twice for no information",
+        "help_first_line": " Log less information, twice for no information",
+        "short": [
+          "q"
+        ],
+        "long": [
+          "quiet"
+        ],
+        "var": true,
+        "hide": false,
+        "global": false,
+        "count": true
+      },
+      {
+        "name": "verbose",
+        "usage": "-v --verbose",
+        "help": " Log more information, twice or thrice for even more",
+        "help_first_line": " Log more information, twice or thrice for even more",
+        "short": [
+          "v"
+        ],
+        "long": [
+          "verbose"
+        ],
+        "var": true,
+        "hide": false,
+        "global": false,
+        "count": true
+      },
+      {
+        "name": "logfile",
+        "usage": "--logfile <PATH>",
+        "help": " Log to this file",
+        "help_first_line": " Log to this file",
+        "short": [],
+        "long": [
+          "logfile"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "PATH",
+          "usage": "<PATH>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "syslog",
+        "usage": "--syslog",
+        "help": " Log to syslog",
+        "help_first_line": " Log to syslog",
+        "short": [],
+        "long": [
+          "syslog"
+        ],
+        "hide": false,
+        "global": false
+      },
+      {
+        "name": "syslog-facility",
+        "usage": "--syslog-facility <FACILITY>",
+        "help": " Facility to use for syslog logging",
+        "help_first_line": " Facility to use for syslog logging",
+        "short": [],
+        "long": [
+          "syslog-facility"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "FACILITY",
+          "usage": "<FACILITY>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "default": [
+          "daemon"
+        ]
+      }
+    ],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "rotonda",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "version": "0.6.0",
+  "usage": "Usage: rotonda [OPTIONS] --config <PATH>",
+  "complete": {},
+  "unknown_flags": null
+}

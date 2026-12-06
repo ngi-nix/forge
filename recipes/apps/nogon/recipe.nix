@@ -1,6 +1,7 @@
 {
   config,
   forge-lib,
+  lib,
   pkgs,
   ...
 }:
@@ -101,6 +102,7 @@ in
       components.nogon = {
         process = {
           command = pkgs.nogon;
+          usageSpec = lib.importJSON ./nogon.usage.json;
           argv = [
             "listen"
             "-a"

@@ -1,0 +1,214 @@
+{
+  "about": "Mail and collaboration server",
+  "bin": "stalwart",
+  "cmd": {
+    "aliases": [],
+    "args": [],
+    "args_override_self": true,
+    "examples": [],
+    "flags": [
+      {
+        "arg": {
+          "double_dash": "Optional",
+          "hide": false,
+          "name": "PATH",
+          "required": true,
+          "usage": "<PATH>"
+        },
+        "global": false,
+        "help": "Start server with the specified configuration file",
+        "help_first_line": "Start server with the specified configuration file",
+        "hide": false,
+        "long": [
+          "config"
+        ],
+        "name": "config",
+        "short": [
+          "c"
+        ],
+        "usage": "-c --config <PATH>"
+      },
+      {
+        "arg": {
+          "double_dash": "Optional",
+          "hide": false,
+          "name": "PATH",
+          "required": true,
+          "usage": "<PATH>"
+        },
+        "global": false,
+        "help": "Export all store data to a specific path. Requires `--config`",
+        "help_first_line": "Export all store data to a specific path. Requires `--config`",
+        "hide": false,
+        "long": [
+          "export"
+        ],
+        "name": "export",
+        "requires": [
+          "--config"
+        ],
+        "short": [
+          "e"
+        ],
+        "usage": "-e --export <PATH>"
+      },
+      {
+        "arg": {
+          "double_dash": "Optional",
+          "hide": false,
+          "name": "PATH",
+          "required": true,
+          "usage": "<PATH>"
+        },
+        "global": false,
+        "help": "Import store data from a specific path. Requires `--config`",
+        "help_first_line": "Import store data from a specific path. Requires `--config`",
+        "hide": false,
+        "long": [
+          "import"
+        ],
+        "name": "import",
+        "requires": [
+          "--config"
+        ],
+        "short": [
+          "i"
+        ],
+        "usage": "-i --import <PATH>"
+      },
+      {
+        "global": false,
+        "help": "Open the store console. Requires `--config`",
+        "help_first_line": "Open the store console. Requires `--config`",
+        "hide": false,
+        "long": [
+          "console"
+        ],
+        "name": "console",
+        "requires": [
+          "--config"
+        ],
+        "short": [
+          "o"
+        ],
+        "usage": "-o --console"
+      },
+      {
+        "arg": {
+          "double_dash": "Optional",
+          "hide": false,
+          "name": "PATH",
+          "required": true,
+          "usage": "<PATH>"
+        },
+        "global": false,
+        "help": "Restore the data store from a local backup directory, then exit. Requires `--config`",
+        "help_first_line": "Restore the data store from a local backup directory, then exit. Requires `--config`",
+        "hide": false,
+        "long": [
+          "restore-backup"
+        ],
+        "name": "restore-backup",
+        "requires": [
+          "--config"
+        ],
+        "short": [
+          "r"
+        ],
+        "usage": "-r --restore-backup <PATH>"
+      },
+      {
+        "arg": {
+          "double_dash": "Optional",
+          "hide": false,
+          "name": "NAME",
+          "required": true,
+          "usage": "<NAME>"
+        },
+        "global": false,
+        "help": "Backup to restore (default: the newest one in the directory)",
+        "help_first_line": "Backup to restore (default: the newest one in the directory)",
+        "hide": false,
+        "long": [
+          "backup-name"
+        ],
+        "name": "backup-name",
+        "requires": [
+          "--restore-backup"
+        ],
+        "short": [],
+        "usage": "--backup-name <NAME>"
+      },
+      {
+        "arg": {
+          "double_dash": "Optional",
+          "hide": false,
+          "name": "PATH",
+          "required": true,
+          "usage": "<PATH>"
+        },
+        "global": false,
+        "help": "File holding the base64 key of an encrypted backup",
+        "help_first_line": "File holding the base64 key of an encrypted backup",
+        "hide": false,
+        "long": [
+          "backup-key-file"
+        ],
+        "name": "backup-key-file",
+        "requires": [
+          "--restore-backup"
+        ],
+        "short": [],
+        "usage": "--backup-key-file <PATH>"
+      },
+      {
+        "global": false,
+        "help": "Overwrite an existing database when restoring",
+        "help_first_line": "Overwrite an existing database when restoring",
+        "hide": false,
+        "long": [
+          "force"
+        ],
+        "name": "force",
+        "requires": [
+          "--restore-backup"
+        ],
+        "short": [],
+        "usage": "--force"
+      },
+      {
+        "global": false,
+        "help": "Print version",
+        "help_first_line": "Print version",
+        "hide": false,
+        "long": [
+          "version"
+        ],
+        "name": "version",
+        "short": [
+          "V"
+        ],
+        "usage": "-V --version"
+      }
+    ],
+    "full_cmd": [],
+    "headings": [],
+    "hidden_aliases": [],
+    "hide": false,
+    "mounts": [],
+    "name": "stalwart",
+    "subcommands": {},
+    "unknown_flags": null,
+    "usage": "[FLAGS]"
+  },
+  "complete": {},
+  "config": {
+    "files": [],
+    "props": {},
+    "sources": {}
+  },
+  "name": "Stalwart",
+  "unknown_flags": null,
+  "usage": "",
+  "version": "1.2.4"
+}

@@ -100,6 +100,7 @@ in
     services = {
       components.dutagent = {
         process.command = "${pkgs.dutctl}/bin/dutagent";
+        process.usageSpec = lib.importJSON ./dutagent.usage.json;
         process.argv = [
           "-a" # address
           "0.0.0.0:${toString app.parameters.port}"
