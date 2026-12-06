@@ -1,5 +1,18 @@
 import { expect, test } from "@playwright/test";
-import { TEST_APP_NAME } from "../constants";
+import { readFileSync } from "node:fs";
+import {
+  isProd,
+  TEST_APP_NAME,
+  TEST_PARAMETER,
+  TEST_PARAMETER_APP_NAME,
+  TEST_PARAMETER_ENUM,
+  TEST_PARAMETER_FLAG,
+  TEST_PARAMETER_HELP,
+  TEST_PARAMETER_OPTION,
+  TEST_PARAMETER_OPTION_FLAG,
+  TEST_PARAMETER_VALUE,
+  TEST_PARAMETER_VARIABLE,
+} from "../constants";
 
 test.describe("Run Modal and Hash State", () => {
   const targetPage = `./app/${TEST_APP_NAME}`;
@@ -23,6 +36,104 @@ test.describe("Run Modal and Hash State", () => {
 
     const shellTab = page.getByRole("tab", { name: /shell/i });
     await expect(shellTab).toHaveClass(/active/);
+  });
+
+  test("Container tab shows how to configure the services", async ({ page }) => {
+    await page.goto(`./app/${TEST_PARAMETER_APP_NAME}#run-container`);
+
+    const configure = page.getByTestId("run-container-configure");
+    await configure.getByText("Configure services").click();
+    await expect(configure).toContainText(TEST_PARAMETER);
+    await expect(configure).toContainText(TEST_PARAMETER_HELP);
+    await expect(configure).toContainText(".container.load");
+    await expect(configure).not.toContainText(TEST_PARAMETER_FLAG);
+
+    await configure.locator("forge-config-form").getByLabel(TEST_PARAMETER_VARIABLE, { exact: true }).fill(
+      TEST_PARAMETER_VALUE,
+    );
+    await expect(configure).toContainText(TEST_PARAMETER_FLAG);
+    await expect(configure).toContainText(
+      `environment.${TEST_PARAMETER_VARIABLE}.default = lib.mkForce "${TEST_PARAMETER_VALUE}";`,
+    );
+  });
+
+  test("a changed command line option becomes its flag", async ({ page }) => {
+    await page.goto(`./app/${TEST_PARAMETER_APP_NAME}#run-container`);
+
+    const configure = page.getByTestId("run-container-configure");
+    await configure.getByText("Configure services").click();
+    const form = configure.locator("forge-config-form");
+    // The command of the form is in the element after the form.
+    const command = form.locator("xpath=following-sibling::*[1]");
+    await expect(command).not.toContainText(TEST_PARAMETER_OPTION_FLAG);
+
+    await form.getByLabel(TEST_PARAMETER_OPTION, { exact: true }).click();
+    await expect(command).toContainText(TEST_PARAMETER_OPTION_FLAG);
+  });
+
+  test("the command mounts a changed configuration file", async ({ page, browserName }) => {
+    // eslint-disable-next-line playwright/no-skipped-test
+    test.skip(isProd, "Only the mock data has the file");
+    await page.goto(`./app/${TEST_APP_NAME}#run-container`);
+
+    const configure = page.getByTestId("run-container-configure");
+    await configure.getByText("Configure services").click();
+    const form = configure.locator("forge-config-form");
+    // The command of the form is in the element after the form.
+    const command = form.locator("xpath=following-sibling::*[1]");
+    const download = form.getByRole("link", { name: "Download words.toml" });
+    await expect(command).not.toContainText("words.toml:/config");
+    await expect(download).toBeHidden();
+
+    await form.getByLabel("First", { exact: true }).fill("new First");
+    await expect(command).toContainText("-v ./words.toml:/config/words.toml:ro,z");
+    await expect(download).toBeVisible();
+    await expect(configure).toContainText("configModule.modules");
+    await expect(configure).toContainText(`= lib.mkForce "new First";`);
+
+    // eslint-disable-next-line playwright/no-conditional-in-test
+    if (browserName !== "chromium") return;
+    const [file] = await Promise.all([page.waitForEvent("download"), download.click()]);
+    expect(file.suggestedFilename()).toBe("words.toml");
+    const content = readFileSync(await file.path(), "utf8");
+    expect(content).toContain(`first = "new First"`);
+    expect(content).toContain(`[server]\nport = 8080`);
+  });
+
+  test("the options of a select in the configuration form are legible", async ({ page }) => {
+    await page.goto(`./app/${TEST_PARAMETER_APP_NAME}#run-container`);
+
+    const configure = page.getByTestId("run-container-configure");
+    await configure.getByText("Configure services").click();
+    const form = configure.locator("forge-config-form");
+    await form.getByRole("combobox", { name: TEST_PARAMETER_ENUM }).click();
+    const options = form.getByRole("option");
+    await options.nth(1).hover();
+
+    // The overlay of the active and of the hovered option has the color of the
+    // text. An opaque overlay hides the text.
+    for (const index of [0, 1]) {
+      const opacity = await options.nth(index).locator(".v-list-item__overlay").evaluate((overlay) =>
+        Number(getComputedStyle(overlay).opacity)
+      );
+      expect(opacity).toBeLessThan(0.5);
+    }
+  });
+
+  test("the configuration form has the background of the modal in the dark theme", async ({ page }) => {
+    await page.addInitScript(() => {
+      localStorage.setItem("preferences", JSON.stringify({ theme: "dark" }));
+    });
+    await page.goto(`./app/${TEST_PARAMETER_APP_NAME}#run-container`);
+
+    const configure = page.getByTestId("run-container-configure");
+    await configure.getByText("Configure services").click();
+    const form = configure.locator("forge-config-form");
+    const background = (element: Element) => getComputedStyle(element).backgroundColor;
+    await expect.poll(() => form.locator(".v-application").first().evaluate(background)).toBe("rgba(0, 0, 0, 0)");
+
+    await form.getByRole("combobox", { name: TEST_PARAMETER_ENUM }).click();
+    await expect.poll(() => form.getByRole("listbox").evaluate(background)).toBe("rgb(33, 37, 41)");
   });
 
   test("modal closes via Escape, close button, and backdrop click", async ({ page }) => {
