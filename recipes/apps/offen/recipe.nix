@@ -1,6 +1,7 @@
 {
   config,
   forge-lib,
+  lib,
   pkgs,
   ...
 }:
@@ -70,6 +71,7 @@ in
     services = {
       components.offen = {
         process.command = pkgs.offen;
+        process.usageSpec = lib.importJSON ./offen.usage.json;
         process.argv = [ "serve" ];
         process.environment = {
           OFFEN_SERVER_PORT = app.parameters.port;

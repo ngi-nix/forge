@@ -1,6 +1,7 @@
 {
   config,
   forge-lib,
+  lib,
   pkgs,
   ...
 }:
@@ -96,6 +97,7 @@ in
       components.hister = {
         process = {
           command = pkgs.hister;
+          usageSpec = lib.importJSON ./hister.usage.json;
           argv = [
             "listen"
             "-a"

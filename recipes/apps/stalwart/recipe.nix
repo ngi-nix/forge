@@ -82,6 +82,9 @@ in
       components.stalwart = {
         process = {
           command = stalwart;
+          # Run `usage generate json --file stalwart.usage.kdl` after a change
+          # of `stalwart.usage.kdl`.
+          usageSpec = lib.importJSON ./stalwart.usage.json;
           argv = [ "--config=$XDG_CONFIG_HOME/config.json" ];
           # Stalwart keeps all other settings in its database.
           configData."config.json" = {

@@ -66,8 +66,9 @@ in
           };
           references.configFile = "https://git.sr.ht/~migadu/alps/tree/main/item/docs/CONFIGURATION.md";
           command = pkgs.alps;
+          usageSpec = lib.importJSON ./alps.usage.json;
           argv = [
-            "-config"
+            "--config"
             "$XDG_CONFIG_HOME/config.toml"
           ];
         };
