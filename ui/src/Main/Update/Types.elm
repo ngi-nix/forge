@@ -37,6 +37,8 @@ type Update
     | Update_CycleTheme
     | Update_Focus String
     | Update_SetPreferences Preferences
+    | -- `Update_ConfigForm key output` sets the output of the `forge-config-form` element with the key.
+      Update_ConfigForm String ConfigFormOutput
     | Update_ShuffleApps
     | Update_ToggleAppsSortDropdown
     | Update_CategorySearch String

@@ -15,6 +15,46 @@ function ensureMarkdownComments() {
   }
 }
 
+// The bash grammar of highlight.js finds a command name in a flag, for example
+// `rm` in `podman run --rm`. Thus, a flag is one token without a color.
+function ensureBashFlags() {
+  if (typeof hljs !== "undefined" && hljs.getLanguage && hljs.getLanguage("bash")) {
+    const bashLang = hljs.getLanguage("bash");
+    if (!bashLang._hasFlags && bashLang.rawDefinition) {
+      const rawDef = bashLang.rawDefinition;
+      hljs.registerLanguage("bash", (inst) => {
+        const def = rawDef(inst);
+        def.contains.push({ match: /(?<![\w-])--?[A-Za-z][\w-]*/, relevance: 0 });
+        return def;
+      });
+      hljs.getLanguage("bash")._hasFlags = true;
+    }
+  }
+}
+
+// The nix grammar of highlight.js does not find the first character of an
+// attribute path at the start of a line, for example `s` in
+// `services.x = 1;`. Thus, an attribute path at the start of a line is one
+// `attr` token.
+function ensureNixAttrs() {
+  if (typeof hljs !== "undefined" && hljs.getLanguage && hljs.getLanguage("nix")) {
+    const nixLang = hljs.getLanguage("nix");
+    if (!nixLang._hasLineAttrs && nixLang.rawDefinition) {
+      const rawDef = nixLang.rawDefinition;
+      hljs.registerLanguage("nix", (inst) => {
+        const def = rawDef(inst);
+        def.contains.unshift({
+          scope: "attr",
+          match: /^[A-Za-z_][\w'-]*(\.[A-Za-z_][\w'-]*)*(?=\s*=(?!=))/,
+          relevance: 0,
+        });
+        return def;
+      });
+      hljs.getLanguage("nix")._hasLineAttrs = true;
+    }
+  }
+}
+
 customElements.define(
   "highlightjs-code",
   class extends HTMLElement {
@@ -36,6 +76,12 @@ customElements.define(
       const code = this.getAttribute("body") || "";
       if (lang === "markdown") {
         ensureMarkdownComments();
+      }
+      if (lang === "bash") {
+        ensureBashFlags();
+      }
+      if (lang === "nix") {
+        ensureNixAttrs();
       }
       const validLang = (typeof hljs !== "undefined" && hljs.getLanguage && hljs.getLanguage(lang))
         ? lang

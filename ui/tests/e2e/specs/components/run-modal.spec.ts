@@ -51,7 +51,7 @@ test.describe("Run Modal and Hash State", () => {
     await expect(modal).toBeVisible();
 
     // Verify Flakes command is shown
-    await expect(modal.locator("pre").last()).toContainText("nix shell");
+    await expect(modal.locator("pre:not(details pre)").last()).toContainText("nix shell");
 
     // Verify there is no Flakes/Traditional switcher
     await expect(modal.getByRole("button", { name: /flakes/i })).toHaveCount(0);
@@ -72,7 +72,7 @@ test.describe("Run Modal and Hash State", () => {
     await expect(modal).toBeVisible();
 
     // Verify app runs, decodes preferences without crash, and shows flake commands
-    await expect(modal.locator("pre").last()).toContainText("nix shell");
+    await expect(modal.locator("pre:not(details pre)").last()).toContainText("nix shell");
   });
 
   test("copy button works and copies the command", async ({ context, page, browserName }) => {
@@ -84,7 +84,7 @@ test.describe("Run Modal and Hash State", () => {
     const modal = page.getByTestId("run-modal-container");
     await expect(modal).toBeVisible();
 
-    const copyBtn = modal.locator("button.copy").last();
+    const copyBtn = modal.locator("button.copy:not(details button)").last();
 
     await copyBtn.click();
     await expect(copyBtn).toHaveClass(/active/);

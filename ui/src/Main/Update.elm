@@ -85,6 +85,11 @@ update upd modelInit =
             , File.Download.string filename "text/plain" content
             )
 
+        Update_ConfigForm key output ->
+            ( { model | model_configForms = Dict.insert key output model.model_configForms }
+            , Cmd.none
+            )
+
         Update_SetPreferences prefs ->
             ( { model | model_preferences = prefs }
             , setPreferences prefs

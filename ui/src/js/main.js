@@ -5,6 +5,7 @@ import { getPreferences, initPreferences } from "./Preferences.js";
 import { initSmoothScroll } from "./SmoothScroll.js";
 import { initTitle } from "./Title.js";
 import "./CodeHighlightJS.js";
+import "./ConfigForm.js";
 
 // Intercept clicks if the user is selecting text, preventing cards from navigating
 document.addEventListener("click", (e) => {

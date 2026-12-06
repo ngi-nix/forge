@@ -94,6 +94,9 @@ let
     ui = pkgs.callPackage ../ui/package.nix {
       inherit (config.packages) _forge;
       inherit appIcons appScreenshots;
+      nix-module-form = pkgs.callPackage (forge-inputs.nix-module-form + "/package.nix") {
+        entry = ../ui/forms/forge-config-form.ts;
+      };
       buildElmApplication =
         let
           elm2nix = pkgs.callPackage ./packages/elm2nix.nix { inherit forge-inputs; };
