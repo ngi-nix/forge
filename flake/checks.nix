@@ -1,5 +1,6 @@
 {
   lib,
+  self,
   ...
 }:
 
@@ -78,6 +79,42 @@
           lib.optionalAttrs (lib.isDerivation shell && shell ? drvPath) {
             "shells.${shellName}" = lib.removeAttrs shell subDrvs;
           }
-        ) config.devShells;
+        ) config.devShells
+        # Each `<name>.env.json` file of a recipe is the JSON of the
+        # `<name>.env.schema` file next to it.
+        // {
+          env-specs =
+            let
+              schemas = lib.filter (file: lib.hasSuffix ".env.schema" (toString file)) (
+                lib.filesystem.listFilesRecursive ../recipes
+              );
+            in
+            pkgs.runCommand "env-specs"
+              {
+                nativeBuildInputs = [
+                  (pkgs.callPackage ./develop/commands/maintenance/env-spec { })
+                  pkgs.jq
+                ];
+              }
+              ''
+                ${lib.concatMapStrings (
+                  schema:
+                  let
+                    json = dirOf schema + "/${lib.removeSuffix ".schema" (baseNameOf schema)}.json";
+                  in
+                  ''
+                    install -m 644 ${schema} generated.env.schema
+                    env-spec generated.env.schema
+                    jq --sort-keys . generated.env.json > generated.json
+                    jq --sort-keys . ${json} > expected.json
+                    if ! diff -u expected.json generated.json; then
+                      echo "${json} is not the JSON of ${schema}. Run \`env-spec\` to make it again." >&2
+                      exit 1
+                    fi
+                  ''
+                ) schemas}
+                touch $out
+              '';
+        };
     };
 }
