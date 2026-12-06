@@ -174,14 +174,21 @@ in
 
     services = {
       components.cdxgen = {
-        process.command = pkgs.cdxgen;
-        process.argv = [
-          "--server"
-          "--server-host"
-          "$CDXGEN_SERVER_HOST"
-          "--server-port"
-          (toString app.parameters.port)
-        ];
+        process.commandModule = {
+          modules = [
+            ./_upstream/commands/cdxgen.nix
+            {
+              package = pkgs.cdxgen;
+              server = true;
+              host = app.parameters.CDXGEN_SERVER_HOST;
+              port = app.parameters.port;
+            }
+          ];
+          environment.CDXGEN_SERVER_HOST = {
+            option = [ "host" ];
+            flag = "server-host";
+          };
+        };
         process.references = {
           commandLine = "https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/CLI.md";
           environment = "https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/ENV.md";
@@ -248,7 +255,7 @@ in
           sleep 1
         done
         logs=$(podman logs configured 2>&1)
-        grep -- "Running: .*/cdxgen --server --server-host 127.0.0.1 --server-port ${toString app.parameters.port}$" <<<"$logs"
+        grep -- "Running: .*/cdxgen --server --server-port ${toString app.parameters.port} --server-host 127.0.0.1$" <<<"$logs"
         podman rm --force configured
 
         # The arguments replace the default arguments.
