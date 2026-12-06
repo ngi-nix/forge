@@ -108,7 +108,84 @@ apps."{name}" = {{
 
   services = {{
     components.{name} = {{
-      process.command = pkgs.hello;
+      process.commandModule.modules = [
+        ({{ config, lib, ... }}: {{
+          imports = [
+            (lib.modules.importApply ../../../forge/upstream/lib/modules/generic/command-line.nix {{
+              prefix = [ "portable" ];
+            }})
+          ];
+          options.traditional = lib.mkOption {{
+            type = lib.types.bool;
+            default = false;
+            description = "Print the greeting in the traditional format.";
+          }};
+          config.portable = {{
+            executable = lib.getExe pkgs.hello;
+            flagFormat = flag: {{
+              option = "--${{flag}}";
+              explicitBool = false;
+              sep = null;
+            }};
+            flags.traditional = config.traditional;
+          }};
+        }})
+      ];
+      process.usageSpec = {{
+        name = "hello";
+        bin = "hello";
+        cmd = {{
+          name = "hello";
+          flags = [
+            {{
+              name = "traditional";
+              long = [ "traditional" ];
+              short = [ "t" ];
+              help = "Print the greeting in the traditional format.";
+            }}
+          ];
+        }};
+      }};
+      process.environment.GREETING = {{
+        description = "Text to print.";
+        default = "Hello World";
+      }};
+      process.environment.LOG_LEVEL = {{
+        description = "Verbosity of the logs.";
+        enum = [ "info" "debug" "verbose" ];
+        default = "info";
+      }};
+      process.configData.greeting = {{
+        text = "Hello";
+        path = "greeting";
+      }};
+      process.configModule = {{
+        inputs = {{
+          name = "{name}";
+          modules = [
+            ({{ config, lib, ... }}: {{
+              options.settings = lib.mkOption {{
+                type = lib.types.submodule {{
+                  options = lib.genAttrs [ "first" "second" "third" "fourth" ] (field: lib.mkOption {{
+                    type = lib.types.str;
+                    default = field;
+                    description = "The ${{field}} word.";
+                  }}) // {{
+                    server.port = lib.mkOption {{
+                      type = lib.types.port;
+                      default = 8080;
+                      description = "Port of the server.";
+                    }};
+                  }};
+                }};
+                default = {{ }};
+              }};
+              config.portable.files."words.toml".source = (pkgs.formats.toml {{ }}).generate "words.toml" config.settings;
+            }})
+          ];
+        }};
+        settings."words.toml" = [ "settings" ];
+      }};
     }};
     runtimes = {{
       container = {{

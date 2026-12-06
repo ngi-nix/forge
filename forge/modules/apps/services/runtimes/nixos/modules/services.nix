@@ -33,7 +33,7 @@
     {
       description = "${app.name}: ${serviceName}";
       wantedBy = [ "default.target" ];
-      environment = service.process.environment // {
+      environment = service.process.environmentValues // {
         XDG_CONFIG_HOME = "/run/${runtimeDirectory}";
       };
       path = service.process.packages;
@@ -50,7 +50,7 @@
           Restart = "always";
           RestartSec = "1";
           RuntimeDirectory = runtimeDirectory;
-          PassEnvironment = lib.attrNames service.process.environment;
+          PassEnvironment = lib.attrNames service.process.environmentValues;
           User = lib.mkDefault serviceName;
           Group = lib.mkDefault serviceName;
           StateDirectory = lib.removePrefix "/var/lib/" service.process.stateDir;

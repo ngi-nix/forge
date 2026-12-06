@@ -15,6 +15,8 @@
     ln -snvf ${_forge.docs} $out/docs
     ln -snvf ${highlight-js}/highlight.min.js $out/js/highlight.min.js
     ln -snvf ${highlight-js}/theme.css $out/css/highlightjs-theme.css
+    ln -snvf ${_forge.ui.passthru.nix-module-form}/forms-island.js $out/js/forms-island.js
+    ln -snvf ${_forge.ui.passthru.nix-module-form}/forms-island.css $out/css/forms-island.css
   '';
   passthru = {
     inherit highlight-js;

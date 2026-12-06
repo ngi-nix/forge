@@ -1,0 +1,840 @@
+// Made by `usage-spec cobra hister hister cmd rootCmd 'mkdir -p server/static/app && touch server/static/app/index.html'` from the source of hister 0.21.0.
+name hister
+bin hister
+version "v0.21.0"
+about "Your own search engine"
+long_about "Hister - your own search engine"
+flag --client-timeout help="HTTP client timeout in seconds (default 10; explicitly set 0 to disable the timeout)" global=#true default="0" {
+    arg <CLIENT_TIMEOUT>
+}
+flag --config help="config file (default paths: ./config.yml or $HOME/.histerrc or $HOME/.config/hister/config.yml)" global=#true default="config.yml" {
+    arg <CONFIG>
+}
+flag "-l --log-level" help="set log level (possible options: error, warning, info, debug, trace)" global=#true default=info {
+    arg <LOG_LEVEL>
+}
+flag "-s --search-url" help="set default search engine url" global=#true default="https://google.com/search?q={query}" {
+    arg <SEARCH_URL>
+}
+flag "-u --server-url" help="hister server URL" global=#true {
+    arg <SERVER_URL>
+}
+flag "-t --token" help="access token (overrides config access_token)" global=#true {
+    arg <TOKEN>
+}
+cmd check-update help="Check whether a new Hister version is available"
+cmd cleanup help="Remove stale local documents and orphaned data" {
+    long_help "Remove indexed local documents that no longer match configured directories, and remove HTML and favicon files that are no longer referenced by any document in the index\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+}
+cmd companion subcommand_required=#true help="Run browser integration companions" {
+    long_help "Run browser integration companions\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+    cmd qutebrowser help="Index rendered qutebrowser pages through DevTools" {
+        long_help "Watch qutebrowser tabs through a local Qt WebEngine DevTools endpoint.\n\nThe command submits rendered page content to the configured Hister server.\nDestination settings come from the global --server-url, --token, and\n--client-timeout options.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --command-timeout help="timeout for a DevTools command" default="10s" {
+            arg <COMMAND_TIMEOUT>
+        }
+        flag --debounce help="quiet period before updated page content is submitted" default="10s" {
+            arg <DEBOUNCE>
+        }
+        flag --devtools-url help="qutebrowser DevTools HTTP endpoint" default="http://127.0.0.1:9222" {
+            arg <DEVTOOLS_URL>
+        }
+        flag --initial-delay help="delay before submitting a newly loaded page" default="1s" {
+            arg <INITIAL_DELAY>
+        }
+        flag --label help="label applied to submitted documents" {
+            arg <LABEL>
+        }
+        flag --max-favicon-bytes help="largest favicon response accepted" default="1048576" {
+            arg <MAX_FAVICON_BYTES>
+        }
+        flag --max-wait help="longest page update burst allowed to postpone submission, zero disables the limit" default="30s" {
+            arg <MAX_WAIT>
+        }
+        flag --reconnect-delay help="delay before reconnecting to qutebrowser" default="3s" {
+            arg <RECONNECT_DELAY>
+        }
+        flag --request-timeout help="timeout for DevTools discovery and favicon requests" default="30s" {
+            arg <REQUEST_TIMEOUT>
+        }
+        flag --retry-delay help="delay before retrying a failed Hister submission, zero disables retries" default="30s" {
+            arg <RETRY_DELAY>
+        }
+    }
+}
+cmd config subcommand_required=#true help="Create, inspect, and validate configuration" {
+    long_help "Create, inspect, and validate configuration\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+    cmd create help="Create default configuration file" {
+        long_help "Write the default configuration to FILENAME, or print it to standard output when no filename is given.\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+        arg "[FILENAME]" required=#false
+    }
+    cmd path help="Print the selected configuration file path" {
+        long_help "Print the absolute path of the selected main configuration file, or (defaults) when no file is present. The file does not need to contain valid YAML.\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+    }
+    cmd show help="Print effective configuration with credentials redacted" {
+        long_help "Print effective main configuration as YAML after applying defaults, environment variables, and global flags. Credentials, header and cookie values, URL credentials and query values, database connection strings, and external command arguments are redacted. Separate rules and TUI configuration are not included.\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+    }
+    cmd validate help="Validate configuration without creating runtime files" {
+        long_help "Validate configuration without creating runtime files\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+    }
+}
+cmd crawl subcommand_required=#true help="Manage persistent crawl jobs" {
+    long_help "Manage persistent crawl jobs\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+    cmd delete help="Delete a persistent crawl job" {
+        long_help "Delete a crawl job and all its associated URL tracking data\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+    }
+    cmd errors help="List failed crawl URLs" {
+        long_help "List failed crawl URL error codes and URLs for a persistent crawl job\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+    }
+    cmd list help="List persistent crawl jobs" {
+        long_help "Display all persistent crawl jobs with their status and URL counts\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+    }
+    cmd queue help="List crawl queue URLs" {
+        long_help "List crawl URL status, depth, and URL rows for a persistent crawl job\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+        flag "-c --count" help="only print the number of queued URLs"
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+    }
+    cmd show help="Show detailed persistent crawl job state" {
+        long_help "Display detailed information about a persistent crawl job and its queued URL state\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+    }
+    cmd urls help="List crawl job URLs" {
+        long_help "List crawl job URL status, depth, and URL rows, optionally filtered by status\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+        flag "-c --count" help="only print the number of matching URLs"
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --status help="filter URLs by status (pending, failed, done, or skipped)" {
+            arg <STATUS>
+        }
+    }
+}
+cmd create-config hide=#true help="Deprecated alias for config create" {
+    long_help "Deprecated: use hister config create [FILENAME]. Write default configuration to FILENAME, or print it to standard output when no filename is given.\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+    arg "[FILENAME]" required=#false
+}
+cmd create-user hide=#true help="Deprecated alias for user create" {
+    long_help "Deprecated: use hister user create instead.\n\nCreate a user account on the configured running Hister server. Requires user handling on that server and an administrator token. Use --offline to create an account directly in the configured database with the server stopped. Offline administrator creation prints the new access token for bootstrap or recovery.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+    flag --admin help="create user with admin privileges"
+    flag --offline help="create user directly in the configured database (server must be stopped); prints the new token with --admin"
+}
+cmd delete help="Remove documents from the index" {
+    long_help "Remove documents from the index using the search query language.\n\nThe QUERY syntax is the same as the search queries.\n\nExamples:\n  hister delete \"url:https://example.com/page\"\n  hister delete \"url:file:///home/user/file.pdf\"\n  hister delete \"domain:example.com\"\n  hister delete \"language:en domain:example.com\"\n  hister delete --dry \"updated:>90d\"\n\nNon-admin users are restricted to their own documents by the server.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+    flag --dry help="display the number of documents that would be deleted without actually deleting them"
+    flag "-v --verbose" help="list all URLs that would be deleted before performing the deletion. Can be used with --dry"
+    flag "-y --yes" help="delete without prompting for confirmation"
+}
+cmd delete-user hide=#true help="Deprecated alias for user delete" {
+    long_help "Deprecated: use hister user delete instead.\n\nDelete a user account on the configured running Hister server. Requires user handling on that server and an administrator token. Use --purge to also remove all indexed documents belonging to the user.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+    flag --purge help="also delete all indexed documents belonging to the user"
+}
+cmd doctor help="Diagnose configuration, connectivity, authentication, and index compatibility" {
+    long_help "Check local configuration and extractor dependencies, then contact the configured server to verify authentication, index metadata, and server extractor dependencies. Does not repair data, run extractors, or contact an embedding provider. Server diagnostics require admin access in multi user mode.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+    flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+        arg <FORMAT>
+    }
+}
+cmd export help="Export indexed documents to a JSON file" {
+    long_help "Export all indexed documents, or only those matching a search query, to a JSON file.\n\nEach document is written as a single JSON line. Lines not starting with '{' are\nstructural markers ('[', ']', ',') and can be safely skipped by parsers.\n\nIf OUTPUT_FILE has no extension, .json is appended automatically. Explicit\nextensions are preserved; use .json so the file importer recognizes the export.\n\nAn existing export is replaced only after the new export has been written\nsuccessfully. Symbolic links and other nonregular destinations are rejected.\n\nUse --start-date and --end-date (format: YYYY-MM-DD) to only export\ndocuments updated within the given date range.\n\nUse '-' as OUTPUT_FILE to write to stdout.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+    flag --end-date help="only export documents updated on or before this date (YYYY-MM-DD)" {
+        arg <END_DATE>
+    }
+    flag --start-date help="only export documents updated on or after this date (YYYY-MM-DD)" {
+        arg <START_DATE>
+    }
+    arg "[QUERY...]" required=#false
+}
+cmd import subcommand_required=#true help="Import documents from files, sitemaps, browsers, or services" {
+    long_help "Import documents from files, sitemaps, browser history, browser bookmarks, or external services.\n\nUse one of the available subcommands to select the import source.\n\nExecution scopes describe access to Hister state. Remote commands use the\nconfigured Hister HTTP server without opening the local Hister database or\nsearch index. Hybrid commands access local files or Hister state and also use\nthe configured Hister HTTP server.\n\nThe file importer reads and prepares local files before submitting documents\nto the server. The browser importers read local history or bookmarks, keep\nresumable crawl state locally, fetch page contents, and submit the prepared\ndocuments to the server. Use import browser history for visit history or\nimport browser bookmarks for bookmarks from Firefox based browsers, Chromium\nbased browsers, and Ladybird. Both subcommands accept --browser and --db.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+    flag --ignore-rules help="Bypass URL indexing rules and preserve submitted documents during reindexing" global=#true
+    flag --label help="Label to attach to all imported documents" global=#true {
+        arg <LABEL>
+    }
+    flag --ignore-rules help="Bypass URL indexing rules and preserve submitted documents during reindexing"
+    flag --label help="Label to attach to all imported documents" {
+        arg <LABEL>
+    }
+    cmd browser help="Import browsing history or bookmarks from a supported browser" {
+        long_help "Import browsing history from a supported browser.\n\nUse `hister import browser history` or `hister import browser bookmarks` for named-flag imports.\nThe bare `hister import browser` command still imports visit history.\n\nUsage:\n  hister import browser                        auto-detect all installed browsers\n  hister import browser BROWSER_TYPE           auto-detect database path\n  hister import browser DB_PATH                auto-detect browser type\n  hister import browser BROWSER_TYPE DB_PATH   import a browser type with a specific database path\n\nBrowser types supported for automatic detection: firefox, chrome, chromium, brave, edge, vivaldi, opera, zen, waterfox, ladybird, safari\n\nThe Firefox URL database is usually located at ~/.mozilla/firefox/*.default/places.sqlite\nThe Chrome/Chromium URL database is usually located at ~/.config/chromium/Default/History\nThe Safari URL database is located at ~/Library/Safari/History.db (macOS only), and reading it\nrequires Full Disk Access for the terminal or application running hister\n\nUse --start-date (format: YYYY-MM-DD) to only import URLs whose most recent\nrecorded visit is on or after the given date.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+        flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+            arg <BACKEND>
+        }
+        flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+            arg <BACKEND_OPTION>
+        }
+        flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+            arg <COOKIE>
+        }
+        flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+            arg <HEADER>
+        }
+        flag "-m --min-visit" help="only import URLs visited at least this many times" default="1" {
+            arg <MIN_VISIT>
+        }
+        flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+            arg <PROXY>
+        }
+        flag --start-date help="only import URLs visited on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        arg "[BROWSER_TYPE]" required=#false
+        arg "[DB_PATH]" required=#false
+        cmd bookmarks help="Import browser bookmarks" {
+            long_help "Import bookmarks from a supported browser.\n\nUsage:\n  hister import browser bookmarks\n  hister import browser bookmarks --browser firefox\n  hister import browser bookmarks --browser chrome\n  hister import browser bookmarks --db ~/.mozilla/firefox/example.default/places.sqlite\n  hister import browser bookmarks --db ~/.config/google-chrome/Default/Bookmarks\n  hister import browser bookmarks --db ~/.config/Ladybird/Bookmarks.json\n  hister import browser bookmarks --db ~/.config/Ladybird/Profiles/default/Bookmarks.json\n\n--browser limits autodetection to a supported browser.\n--db imports a specific bookmark store.\n\nSupported stores:\n  firefox, zen, waterfox   places.sqlite (moz_bookmarks)\n  chrome, chromium, brave, edge, vivaldi, opera   Bookmarks JSON\n  ladybird                 Bookmarks.json\n\nThe pages are then fetched and indexed through the same crawl job used by\nbrowser history import. Allow and skip rules apply the same way; there is no extra\ndenylist for a browser's shipped default bookmarks.\n\nUse --label LABEL to replace the default bookmarks label. --start-date is not\nsupported: it would drop bookmarks that have never been visited.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+            flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+                arg <BACKEND>
+            }
+            flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+                arg <BACKEND_OPTION>
+            }
+            flag --browser help="limit autodetection to a supported browser" {
+                arg <BROWSER>
+            }
+            flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+                arg <COOKIE>
+            }
+            flag --db help="bookmark store path (places.sqlite, Bookmarks, or Bookmarks.json)" {
+                arg <DB>
+            }
+            flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+                arg <HEADER>
+            }
+            flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+                arg <PROXY>
+            }
+        }
+        cmd history help="Import browsing history" {
+            long_help "Import browsing history from a supported browser.\n\nUsage:\n  hister import browser history\n  hister import browser history --browser firefox\n  hister import browser history --db ~/.mozilla/firefox/example.default/places.sqlite\n  hister import browser history --browser chrome --db ~/.config/google-chrome/Default/History\n\n--browser limits autodetection to a supported browser name.\n--db imports a specific history database (places.sqlite, History, or History.db).\n\nUse --min-visit N to import only URLs visited at least N times.\nUse --start-date YYYY-MM-DD to import only URLs whose most recent recorded\nvisit is on or after that date.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+            flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+                arg <BACKEND>
+            }
+            flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+                arg <BACKEND_OPTION>
+            }
+            flag --browser help="limit autodetection to a supported browser" {
+                arg <BROWSER>
+            }
+            flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+                arg <COOKIE>
+            }
+            flag --db help="browser history database path" {
+                arg <DB>
+            }
+            flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+                arg <HEADER>
+            }
+            flag "-m --min-visit" help="only import URLs visited at least this many times" default="1" {
+                arg <MIN_VISIT>
+            }
+            flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+                arg <PROXY>
+            }
+            flag --start-date help="only import URLs visited on or after this date (YYYY-MM-DD)" {
+                arg <START_DATE>
+            }
+        }
+    }
+    cmd file help="Import documents and local file snapshots" {
+        long_help "Import documents from export files, saved pages, or local files.\n\nJSON files are read line by line; each line starting with '{' is parsed as a\ndocument and submitted to the running server without reprocessing its stored\ncontent. Array brackets and separating commas must be on their own lines.\nCompact or indented export layouts are not supported. Each line must be smaller\nthan 64 MiB; indexer.max_file_size_mb does not change this export limit.\nJSON files that do not have the Hister export array shape are imported as file\nsnapshots.\n\nA Hister JSON export may be read directly or from a 7z compressed archive\n(.7z) containing a single JSON file.\n\nHTML files (.html or .htm) can also be imported: the URL is extracted from\nthe HTML (canonical link, OpenGraph/Twitter meta tags, etc.) and the document\nis submitted to the running server for processing. HTML without URL metadata,\nPDF, DOCX, Markdown, Org mode, and valid UTF 8 files are extracted locally and\nsubmitted through the normal add endpoint as remote file snapshots.\n\nMultiple files may be given; they are imported in order and the result is\nreported as a combined total.\n\nDirectories may be given too and are imported recursively.\n\nFiles in indexer.directories do not need this command when the server can\naccess them. Starting or restarting the server automatically scans those\ndirectories and watches them for later changes.\n\nWith no input, this command creates remote file snapshots from the configured\ndirectories using their file type, pattern, exclusion, hidden path, and label\nrules. This mode is intended for directories that the command line client can\naccess but the server cannot.\n\nUse --watch to import remote file snapshots and keep updating created or changed\nfiles until interrupted. Exports, 7z archives, and HTML with source URL metadata\nare skipped in this mode. --skip-existing applies only to the initial scan.\nRemovals are never synchronized, even with delete_on_remove configured.\nRestarting the command scans all inputs again. Temporary server failures are\nretried while the command remains active. A combined summary is printed on exit.\n\nUse --start-date and --end-date (format: YYYY-MM-DD) to only import\ndocuments whose \"added\" timestamp falls within the given date range.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+        flag --allow-sensitive help="Skip sensitive content checks, allowing matching documents to be indexed"
+        flag --batch-size help="number of documents submitted per bulk request (maximum 100)" default="10" {
+            arg <BATCH_SIZE>
+        }
+        flag --end-date help="only import documents added on or before this date (YYYY-MM-DD)" {
+            arg <END_DATE>
+        }
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make imported documents available for all users (only for admins in multiuser mode)"
+        flag --skip-existing help="Do not overwrite documents that are already in the index"
+        flag --source help="Stable source name used in remote file document URLs" default=stork {
+            arg <SOURCE>
+        }
+        flag --start-date help="only import documents added on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        flag --user-id help="Import documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+        flag --watch help="Keep importing created and changed file snapshots until interrupted"
+        arg "[INPUT_FILE_OR_DIR...]" required=#false
+    }
+    cmd karakeep help="Import bookmarks from Karakeep" {
+        long_help "Import bookmarks and their searchable content from a Karakeep instance.\n\nKarakeep was previously named Hoarder. Set its API token with\nHISTER_IMPORT_KARAKEEP_TOKEN or --api-token.\n\nStored HTML is used when available. When a link bookmark has no stored HTML,\nHister downloads it using the configured crawler backend. Override the backend\nwith --backend and --backend-option.\n\nThe global --token flag remains the access token for the destination Hister server.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --allow-sensitive help="Skip sensitive content checks, allowing matching documents to be indexed"
+        flag --api-token help="Karakeep API token (default: HISTER_IMPORT_KARAKEEP_TOKEN)" {
+            arg <API_TOKEN>
+        }
+        flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+            arg <BACKEND>
+        }
+        flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+            arg <BACKEND_OPTION>
+        }
+        flag --batch-size help="number of documents submitted per bulk request (maximum 100)" default="10" {
+            arg <BATCH_SIZE>
+        }
+        flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+            arg <COOKIE>
+        }
+        flag --end-date help="only import documents added on or before this date (YYYY-MM-DD)" {
+            arg <END_DATE>
+        }
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make imported documents available for all users (only for admins in multiuser mode)"
+        flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+            arg <HEADER>
+        }
+        flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+            arg <PROXY>
+        }
+        flag --skip-existing help="Do not overwrite documents that are already in the index"
+        flag --source help="Stable source name used in remote file document URLs" default=stork {
+            arg <SOURCE>
+        }
+        flag --start-date help="only import documents added on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        flag --user-id help="Import documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+    }
+    cmd linkding help="Import bookmarks from Linkding" {
+        long_help "Import bookmarks, notes, and searchable page content from a Linkding instance.\n\nSet the Linkding API token with HISTER_IMPORT_LINKDING_TOKEN or --api-token.\n\nLinkding stores bookmark metadata rather than complete page content. Hister\ndownloads linked pages using the configured crawler backend. Override the\nbackend with --backend and --backend-option.\n\nThe global --token flag remains the access token for the destination Hister server.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --allow-sensitive help="Skip sensitive content checks, allowing matching documents to be indexed"
+        flag --api-token help="Linkding API token (default: HISTER_IMPORT_LINKDING_TOKEN)" {
+            arg <API_TOKEN>
+        }
+        flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+            arg <BACKEND>
+        }
+        flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+            arg <BACKEND_OPTION>
+        }
+        flag --batch-size help="number of documents submitted per bulk request (maximum 100)" default="10" {
+            arg <BATCH_SIZE>
+        }
+        flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+            arg <COOKIE>
+        }
+        flag --end-date help="only import documents added on or before this date (YYYY-MM-DD)" {
+            arg <END_DATE>
+        }
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make imported documents available for all users (only for admins in multiuser mode)"
+        flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+            arg <HEADER>
+        }
+        flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+            arg <PROXY>
+        }
+        flag --skip-existing help="Do not overwrite documents that are already in the index"
+        flag --source help="Stable source name used in remote file document URLs" default=stork {
+            arg <SOURCE>
+        }
+        flag --start-date help="only import documents added on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        flag --user-id help="Import documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+    }
+    cmd linkwarden help="Import bookmarks from Linkwarden" {
+        long_help "Import bookmarks and their searchable content from a Linkwarden instance.\n\nSet the Linkwarden API token with HISTER_IMPORT_LINKWARDEN_TOKEN or --api-token.\n\nWhen a URL record has no extracted text, Hister downloads it using the configured\ncrawler backend. Override the backend with --backend and --backend-option.\n\nThe global --token flag remains the access token for the destination Hister server.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --allow-sensitive help="Skip sensitive content checks, allowing matching documents to be indexed"
+        flag --api-token help="Linkwarden API token (default: HISTER_IMPORT_LINKWARDEN_TOKEN)" {
+            arg <API_TOKEN>
+        }
+        flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+            arg <BACKEND>
+        }
+        flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+            arg <BACKEND_OPTION>
+        }
+        flag --batch-size help="number of documents submitted per bulk request (maximum 100)" default="10" {
+            arg <BATCH_SIZE>
+        }
+        flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+            arg <COOKIE>
+        }
+        flag --end-date help="only import documents added on or before this date (YYYY-MM-DD)" {
+            arg <END_DATE>
+        }
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make imported documents available for all users (only for admins in multiuser mode)"
+        flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+            arg <HEADER>
+        }
+        flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+            arg <PROXY>
+        }
+        flag --skip-existing help="Do not overwrite documents that are already in the index"
+        flag --source help="Stable source name used in remote file document URLs" default=stork {
+            arg <SOURCE>
+        }
+        flag --start-date help="only import documents added on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        flag --user-id help="Import documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+    }
+    cmd raindrop help="Import bookmarks from Raindrop.io" {
+        long_help "Import bookmarks, notes, highlights, and searchable page content from a\nRaindrop.io account through its API.\n\nSet the Raindrop API token with HISTER_IMPORT_RAINDROP_TOKEN or --api-token.\nEach run reads all bookmarks. Use --skip-existing to keep documents already\nin the destination Hister index.\n\nTo import a CSV export instead, use --input FILE.csv, or --input - for stdin.\nCSV input requires a url column and does not need a Raindrop API token.\n\nHister downloads linked pages using the configured crawler backend. Override\nthe backend with --backend and --backend-option. If a page cannot be downloaded,\nits bookmark details are still imported and the failure is reported.\n\nThe global --token flag remains the access token for the destination Hister server.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+        flag --api-token help="Raindrop API token (default: HISTER_IMPORT_RAINDROP_TOKEN)" {
+            arg <API_TOKEN>
+        }
+        flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+            arg <BACKEND>
+        }
+        flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+            arg <BACKEND_OPTION>
+        }
+        flag --batch-size help="number of documents submitted per bulk request (maximum 100)" default="10" {
+            arg <BATCH_SIZE>
+        }
+        flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+            arg <COOKIE>
+        }
+        flag --end-date help="only import documents added on or before this date (YYYY-MM-DD)" {
+            arg <END_DATE>
+        }
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make imported documents available for all users (only for admins in multiuser mode)"
+        flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+            arg <HEADER>
+        }
+        flag --input help="Read a Raindrop CSV export instead of the API (- for stdin)" {
+            arg <INPUT>
+        }
+        flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+            arg <PROXY>
+        }
+        flag --skip-existing help="Do not overwrite documents that are already in the index"
+        flag --start-date help="only import documents added on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        flag --user-id help="Import documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+    }
+    cmd readeck help="Import bookmarks from Readeck" {
+        long_help "Import bookmarks and their stored article content from a Readeck instance.\n\nSet the Readeck API token with HISTER_IMPORT_READECK_TOKEN or --api-token.\n\nHister uses the article HTML stored by Readeck. If a bookmark has no usable\nstored article, Hister downloads it using the configured crawler backend.\n\nThe global --token flag remains the access token for the destination Hister server.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --allow-sensitive help="Skip sensitive content checks, allowing matching documents to be indexed"
+        flag --api-token help="Readeck API token (default: HISTER_IMPORT_READECK_TOKEN)" {
+            arg <API_TOKEN>
+        }
+        flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+            arg <BACKEND>
+        }
+        flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+            arg <BACKEND_OPTION>
+        }
+        flag --batch-size help="number of documents submitted per bulk request (maximum 100)" default="10" {
+            arg <BATCH_SIZE>
+        }
+        flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+            arg <COOKIE>
+        }
+        flag --end-date help="only import documents added on or before this date (YYYY-MM-DD)" {
+            arg <END_DATE>
+        }
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make imported documents available for all users (only for admins in multiuser mode)"
+        flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+            arg <HEADER>
+        }
+        flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+            arg <PROXY>
+        }
+        flag --skip-existing help="Do not overwrite documents that are already in the index"
+        flag --source help="Stable source name used in remote file document URLs" default=stork {
+            arg <SOURCE>
+        }
+        flag --start-date help="only import documents added on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        flag --user-id help="Import documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+    }
+    cmd readwise help="Import documents from Readwise Reader" {
+        long_help "Import saved documents and their searchable content from Readwise Reader.\n\nSet the Readwise access token with HISTER_IMPORT_READWISE_TOKEN or --api-token.\nGet a token from https://readwise.io/access_token.\n\nHister uses stored HTML when available and downloads missing content from the\noriginal source URL with the configured crawler backend. Uploaded documents\nwithout a source URL use their Reader URL and stored content.\n\nEach run scans the library again. Use --skip-existing to keep existing documents.\nSeparate highlight and note records are skipped; document notes are preserved.\n\nThe global --token flag remains the access token for the destination Hister server.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --allow-sensitive help="Skip sensitive content checks, allowing matching documents to be indexed"
+        flag --api-token help="Readwise API token (default: HISTER_IMPORT_READWISE_TOKEN)" {
+            arg <API_TOKEN>
+        }
+        flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+            arg <BACKEND>
+        }
+        flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+            arg <BACKEND_OPTION>
+        }
+        flag --batch-size help="number of documents submitted per bulk request (maximum 100)" default="10" {
+            arg <BATCH_SIZE>
+        }
+        flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+            arg <COOKIE>
+        }
+        flag --end-date help="only import documents added on or before this date (YYYY-MM-DD)" {
+            arg <END_DATE>
+        }
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make imported documents available for all users (only for admins in multiuser mode)"
+        flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+            arg <HEADER>
+        }
+        flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+            arg <PROXY>
+        }
+        flag --skip-existing help="Do not overwrite documents that are already in the index"
+        flag --source help="Stable source name used in remote file document URLs" default=stork {
+            arg <SOURCE>
+        }
+        flag --start-date help="only import documents added on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        flag --user-id help="Import documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+    }
+    cmd shaarli help="Import bookmarks from Shaarli" {
+        long_help "Import bookmarks, notes, and searchable page content from a Shaarli instance.\n\nSet the API secret from the Shaarli administration page with\nHISTER_IMPORT_SHAARLI_SECRET or --api-token. Hister generates a short lived\nHS512 JWT for every API request. The API secret itself is never sent.\n\nShaarli stores bookmark descriptions rather than complete page content. Hister\ndownloads linked pages using the configured crawler backend. Override the\nbackend with --backend and --backend-option.\n\nThe global --token flag remains the access token for the destination Hister server.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --allow-sensitive help="Skip sensitive content checks, allowing matching documents to be indexed"
+        flag --api-token help="Shaarli API token (default: HISTER_IMPORT_SHAARLI_SECRET)" {
+            arg <API_TOKEN>
+        }
+        flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+            arg <BACKEND>
+        }
+        flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+            arg <BACKEND_OPTION>
+        }
+        flag --batch-size help="number of documents submitted per bulk request (maximum 100)" default="10" {
+            arg <BATCH_SIZE>
+        }
+        flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+            arg <COOKIE>
+        }
+        flag --end-date help="only import documents added on or before this date (YYYY-MM-DD)" {
+            arg <END_DATE>
+        }
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make imported documents available for all users (only for admins in multiuser mode)"
+        flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+            arg <HEADER>
+        }
+        flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+            arg <PROXY>
+        }
+        flag --skip-existing help="Do not overwrite documents that are already in the index"
+        flag --source help="Stable source name used in remote file document URLs" default=stork {
+            arg <SOURCE>
+        }
+        flag --start-date help="only import documents added on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        flag --user-id help="Import documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+    }
+    cmd sitemap help="Import pages listed in an XML sitemap" {
+        long_help "Read an XML sitemap from a local file, an HTTP or HTTPS URL, or standard\ninput with -. Plain XML and gzip compressed sitemaps are supported.\n\nSitemap indexes are expanded by fetching their referenced sitemaps. All loc\nvalues must be absolute HTTP or HTTPS URLs, even in local sitemap indexes.\nDuplicate page URLs and repeated sitemap references are visited once.\n\nOnly pages listed in the sitemaps are indexed; links on those pages are not\nfollowed. Existing documents are skipped unless --force is specified. Robots\nrules and crawler settings apply. Sitemap XML is always fetched over HTTP;\n--backend selects how the listed pages are fetched.\n\nThe pages are queued in a persistent crawl job in the local Hister database\nand submitted to the configured server. Resume an interrupted page import with\nhister index --job-id ID, using the job ID printed when indexing starts.\nSitemap discovery finishes before the job is created.\n\nExamples:\n  hister import sitemap https://example.com/sitemap.xml\n  hister import sitemap sitemap.xml.gz --label reference\n  hister import sitemap - < sitemap.xml\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+        flag --allow-sensitive help="Skip sensitive content checks, allowing matching documents to be indexed"
+        flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+            arg <BACKEND>
+        }
+        flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+            arg <BACKEND_OPTION>
+        }
+        flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+            arg <COOKIE>
+        }
+        flag --delay help="Delay in seconds between requests (0 = no delay; overrides config)" default="0" {
+            arg <DELAY>
+        }
+        flag --failed-urls help="Write failed URLs to this file, one per line, replacing its contents" {
+            arg <FAILED_URLS>
+        }
+        flag --force help="Reindex URLs even if they are already in the index. Already indexed URLs are skipped otherwise"
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make indexed documents available for all users (only for admins in multiuser mode)"
+        flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+            arg <HEADER>
+        }
+        flag --label help="Label to attach to imported pages" default=sitemap {
+            arg <LABEL>
+        }
+        flag --no-robots help="Disable robots.txt compliance during crawling"
+        flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+            arg <PROXY>
+        }
+        flag --timeout help="Request timeout in seconds (0 = 5s default; overrides config)" default="0" {
+            arg <TIMEOUT>
+        }
+        flag --user-agent help="User agent string for requests (overrides config)" {
+            arg <USER_AGENT>
+        }
+        flag --user-id help="Index documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+    }
+    cmd wallabag help="Import saved entries from wallabag" {
+        long_help "Import saved entries and their searchable content from a wallabag instance.\n\nSet the wallabag API access token with HISTER_IMPORT_WALLABAG_TOKEN or\n--api-token.\n\nHister extracts the content stored by wallabag. If an entry has no usable\nstored content, Hister downloads it using the configured crawler backend.\n\nThe global --token flag remains the access token for the destination Hister server.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --allow-sensitive help="Skip sensitive content checks, allowing matching documents to be indexed"
+        flag --api-token help="wallabag API token (default: HISTER_IMPORT_WALLABAG_TOKEN)" {
+            arg <API_TOKEN>
+        }
+        flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+            arg <BACKEND>
+        }
+        flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+            arg <BACKEND_OPTION>
+        }
+        flag --batch-size help="number of documents submitted per bulk request (maximum 100)" default="10" {
+            arg <BATCH_SIZE>
+        }
+        flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+            arg <COOKIE>
+        }
+        flag --end-date help="only import documents added on or before this date (YYYY-MM-DD)" {
+            arg <END_DATE>
+        }
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make imported documents available for all users (only for admins in multiuser mode)"
+        flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+            arg <HEADER>
+        }
+        flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+            arg <PROXY>
+        }
+        flag --skip-existing help="Do not overwrite documents that are already in the index"
+        flag --source help="Stable source name used in remote file document URLs" default=stork {
+            arg <SOURCE>
+        }
+        flag --start-date help="only import documents added on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        flag --user-id help="Import documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+    }
+    cmd zim help="Import HTML and text from a Kiwix ZIM archive" {
+        long_help "Import HTML and plain text from a local Kiwix ZIM archive.\n\nOriginal page URLs are read from canonical, Open Graph, or Twitter metadata,\nor absolute archive entry URLs. Relative URL metadata is resolved using the\npage's HTML base or another known original URL. Use --base-url to supply a\nfallback website base when archive paths match the original website paths.\nPage URL metadata takes priority over this fallback.\n\nEvery document whose original URL cannot be identified is reported on stderr\nand skipped. Relative article links are resolved through their target archive\nentries. Links without an identifiable destination are disabled.\n\nImages, scripts, other assets, and redirects are skipped. Previews do not\nreproduce archive navigation or embedded assets. Each entry is limited by\nindexer.max_file_size_mb, with a maximum of 32 MiB. Date filters use the archive\npublication date. Rerun with --skip-existing to keep already imported URLs.\n\nExamples:\n  hister import zim collection.zim --label reference\n  hister import zim collection.zim --base-url https://example.org/docs/\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+        flag --allow-sensitive help="Skip sensitive content checks"
+        flag --base-url help="Fallback original website base URL for archive entry paths" {
+            arg <BASE_URL>
+        }
+        flag --batch-size help="number of documents submitted per bulk request (maximum 100)" default="10" {
+            arg <BATCH_SIZE>
+        }
+        flag --end-date help="only import documents added on or before this date (YYYY-MM-DD)" {
+            arg <END_DATE>
+        }
+        flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+            arg <FORMAT>
+        }
+        flag --global help="Make imported documents available for all users (only for admins in multiuser mode)"
+        flag --skip-existing help="Do not overwrite documents that are already in the index"
+        flag --start-date help="only import documents added on or after this date (YYYY-MM-DD)" {
+            arg <START_DATE>
+        }
+        flag --user-id help="Import documents under the given user ID (only for admins in multiuser mode)" default="0" {
+            arg <USER_ID>
+        }
+    }
+}
+cmd index help="Index URLs or resume a persistent crawl job" {
+    long_help "Index one or more URLs. Use --recursive to crawl linked pages, --input to create a persistent job from a file or standard input, or --job-id to resume a persistent job.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+    flag --allow-sensitive help="Skip sensitive content checks, allowing matching documents to be indexed"
+    flag --allowed-domain help="Domain to allow during crawl (repeatable; empty = all)" {
+        arg <ALLOWED_DOMAIN>
+    }
+    flag --allowed-pattern help="Regexp pattern URLs must match to be followed (repeatable; empty = all)" {
+        arg <ALLOWED_PATTERN>
+    }
+    flag --backend help="Crawler backend to use (\"http\", \"chromedp\", or \"bidi\")" {
+        arg <BACKEND>
+    }
+    flag --backend-option help="Crawler backend option as key=value (repeatable, e.g. --backend-option exec_path=/usr/bin/chromium)" {
+        arg <BACKEND_OPTION>
+    }
+    flag --cookie help="HTTP cookie as Set-Cookie value (repeatable, e.g. --cookie \"session=abc; Domain=example.com\")" {
+        arg <COOKIE>
+    }
+    flag --delay help="Delay in seconds between requests (0 = no delay; overrides config)" default="0" {
+        arg <DELAY>
+    }
+    flag --exclude-domain help="Domain to exclude during crawl (repeatable)" {
+        arg <EXCLUDE_DOMAIN>
+    }
+    flag --exclude-pattern help="Regexp pattern; matching URLs are skipped (repeatable)" {
+        arg <EXCLUDE_PATTERN>
+    }
+    flag --failed-urls help="Write failed URLs to this file, one per line, replacing its contents" {
+        arg <FAILED_URLS>
+    }
+    flag --force help="Reindex URLs even if they are already in the index. Already indexed URLs are skipped otherwise"
+    flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+        arg <FORMAT>
+    }
+    flag --global help="Make indexed documents available for all users (only for admins in multiuser mode)"
+    flag --header help="Extra HTTP header as KEY=VALUE (repeatable, e.g. --header Accept-Language=en)" {
+        arg <HEADER>
+    }
+    flag --ignore-rules help="Bypass URL indexing rules and preserve submitted documents during reindexing"
+    flag --input help="Read one URL per line from a file, or from standard input with -; creates a persistent crawl job and replaces positional URLs" {
+        arg <INPUT>
+    }
+    flag --job-id help="Persistent crawl job ID; use with --recursive to start a new job or alone to resume an existing one" {
+        arg <JOB_ID>
+    }
+    flag --label help="Label to attach to all indexed documents" {
+        arg <LABEL>
+    }
+    flag --max-depth help="Maximum crawl depth (0 = unlimited)" default="0" {
+        arg <MAX_DEPTH>
+    }
+    flag --max-links help="Maximum number of pages to visit (0 = unlimited)" default="0" {
+        arg <MAX_LINKS>
+    }
+    flag --no-robots help="Disable robots.txt compliance during crawling"
+    flag --proxy help="Proxy URL for crawler requests (http:// or socks5://)" {
+        arg <PROXY>
+    }
+    flag "-r --recursive" help="Recursively crawl linked pages"
+    flag --timeout help="Request timeout in seconds (0 = 5s default; overrides config)" default="0" {
+        arg <TIMEOUT>
+    }
+    flag --url-list help="Deprecated alias for --input" hide=#true deprecated="use --input instead" {
+        arg <URL_LIST>
+    }
+    flag --user-agent help="User agent string for requests (overrides config)" {
+        arg <USER_AGENT>
+    }
+    flag --user-id help="Index documents under the given user ID (only for admins in multiuser mode)" default="0" {
+        arg <USER_ID>
+    }
+    arg "[URL...]" required=#false
+}
+cmd list-files help="List files matching configured directory watch rules" {
+    long_help "List all files that match the configured directory watch patterns.\n\nThis lists indexing candidates, including files rejected by sensitive content,\nsize, or format checks. It does not report whether a file is indexed.\nRejected files remain watched and are checked again when they change.\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+    flag --relative help="print paths relative to each configured indexing directory"
+}
+cmd list-urls help="List indexed URLs" {
+    long_help "List all indexed URLs by fetching them from the running server\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+    flag --offline help="connect to the indexer directly without using the HTTP API (server should be stopped)"
+}
+cmd listen help="Start the Hister HTTP server" {
+    long_help "Start the Hister HTTP server and watch configured directories for file changes.\n\nExecution scope:\n  Local. Runs against configured files and local Hister data without contacting the Hister HTTP server."
+    flag "-a --address" help="Listen address (host:port or unix:/absolute/path; Unix sockets require --server-url or server.base_url)" default="127.0.0.1:4433" {
+        arg <ADDRESS>
+    }
+    flag --public help="allow unauthenticated access to public search interfaces"
+}
+cmd reindex help="Rebuild the search index" {
+    long_help "Rebuild the search index from all stored documents using the running server.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+    flag "-x --exclude-sensitive" help="skip sensitive content checks during reindexing, allowing matching documents to be indexed"
+}
+cmd reload help="Reload the running server's configuration and rules" {
+    long_help "Apply updated settings to the running server, including rules and logging. You can also reload after rotating a log file. Expect a brief interruption and refresh open Hister web pages afterwards. Requires an admin token in multi user mode.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+}
+cmd search help="Search indexed documents" {
+    long_help "Search indexed documents using the running server.\nRun without search terms to open the terminal interface, or provide terms to print results to standard output.\n\nBy default, text output shows only the title and URL. Use --fields text to print\nthe complete stored text. JSON, JSONL, and CSV include the complete text by default;\nuse --fields to select which fields to include. HTML requires --fields html.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+    flag "-F --fields" help="comma-separated list of document fields to display (id, url, title, domain, score, added, updated, language, type, text, favicon, favicon_key, user_id, html)" {
+        arg <FIELDS>
+    }
+    flag "-f --format" help="Output format: text, json, jsonl, csv" default=text {
+        arg <FORMAT>
+    }
+    flag "-L --limit" help="maximum number of results to display (0 means no limit)" default="0" {
+        arg <LIMIT>
+    }
+    flag --sort help="result order: relevance, date, domain, or visits" default=relevance {
+        arg <SORT>
+    }
+}
+cmd show-user hide=#true help="Deprecated alias for user show" {
+    long_help "Deprecated: use hister user show instead.\n\nDisplay information about a user account on the configured running Hister server. Requires user handling on that server and an administrator token. Use --show-token to also retrieve and display the user's access token.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+    flag --show-token help="retrieve and display the user's access token"
+}
+cmd update help="Update attributes of documents matching a query" {
+    long_help "Update mutable attributes of every document matching a search query.\n\nSupported attributes are owner user ID, label, title, and language. An empty\nlabel or title clears that value. A language choice is pinned across reindexing\nand resubmission. Use \"unknown\" to pin the default analyzer, or \"auto\" to clear\nthe pin and detect the language of the stored text using the server settings.\n\nUser ID 0 is reserved for global documents and does not represent a user\naccount. The query \"user_id:0\" selects global documents, while \"--user-id 0\"\nmakes the matching documents global and visible to every user.\n\nChanging an owner requires administrator access. A move is skipped when the\ndestination user already owns a document with the same URL. Local file moves\nalso require the configured watched directory owner to match the destination.\n\nExamples:\n  hister update \"user_id:0\" --user-id 2\n  hister update \"domain:example.com\" --label research\n  hister update \"language:unknown\" --language en\n  hister update \"domain:example.com\" --language auto\n  hister update \"label:old\" --label \"\"\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+    flag --dry help="display the number of affected documents without updating them"
+    flag --label help="new label; an empty value clears the label" {
+        arg <LABEL>
+    }
+    flag --language help="pin a language tag such as en-US, nb, or unknown; use auto to resume detection" {
+        arg <LANGUAGE>
+    }
+    flag --title help="new title; an empty value clears the title" {
+        arg <TITLE>
+    }
+    flag --user-id help="new owner user ID; 0 makes documents global" default="0" {
+        arg <USER_ID>
+    }
+    flag "-y --yes" help="update without prompting for confirmation"
+}
+cmd update-user hide=#true help="Deprecated alias for user update" {
+    long_help "Deprecated: use hister user update instead.\n\nUpdate a user account on the configured running Hister server. Requires user handling on that server and an administrator token. Combine flags to change the username or password, regenerate the token, or toggle administrator status in one update. Concurrent account changes are rejected; review the account before retrying.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+    flag --password help="change password"
+    flag --regen-token help="regenerate access token"
+    flag --toggle-admin help="toggle admin status"
+    flag --username help="new username" {
+        arg <USERNAME>
+    }
+}
+cmd user subcommand_required=#true help="Manage user accounts" {
+    long_help "Create, show, update, or delete user accounts on the configured Hister server. Use user create --offline with the server stopped to create an account directly in its database.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+    cmd create help="Create a user on the server" {
+        long_help "Create a user account on the configured running Hister server. Requires user handling on that server and an administrator token. Use --offline to create an account directly in the configured database with the server stopped. Offline administrator creation prints the new access token for bootstrap or recovery.\n\nExecution scope:\n  Hybrid. Uses or can use both local Hister state and the configured Hister HTTP server."
+        flag --admin help="create user with admin privileges"
+        flag --offline help="create user directly in the configured database (server must be stopped); prints the new token with --admin"
+    }
+    cmd delete help="Delete a user on the server" {
+        long_help "Delete a user account on the configured running Hister server. Requires user handling on that server and an administrator token. Use --purge to also remove all indexed documents belonging to the user.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --purge help="also delete all indexed documents belonging to the user"
+    }
+    cmd show help="Show user information from the server" {
+        long_help "Display information about a user account on the configured running Hister server. Requires user handling on that server and an administrator token. Use --show-token to also retrieve and display the user's access token.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --show-token help="retrieve and display the user's access token"
+    }
+    cmd update help="Update a user on the server" {
+        long_help "Update a user account on the configured running Hister server. Requires user handling on that server and an administrator token. Combine flags to change the username or password, regenerate the token, or toggle administrator status in one update. Concurrent account changes are rejected; review the account before retrying.\n\nExecution scope:\n  Remote. Uses the configured Hister HTTP server without opening the local Hister database or search index."
+        flag --password help="change password"
+        flag --regen-token help="regenerate access token"
+        flag --toggle-admin help="toggle admin status"
+        flag --username help="new username" {
+            arg <USERNAME>
+        }
+    }
+}

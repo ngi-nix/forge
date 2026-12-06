@@ -1,5 +1,6 @@
 {
   forge-lib,
+  lib,
   config,
   pkgs,
   ...
@@ -47,6 +48,9 @@ in
       components = {
         goupile = {
           process.command = pkgs.goupile;
+          # Run `usage generate json --file goupile.usage.kdl` after a change
+          # of `goupile.usage.kdl`.
+          process.usageSpec = lib.importJSON ./goupile.usage.json;
           process.argv = [
             "-C"
             "${pkgs.replaceVars ./goupile.ini { inherit (app.parameters) port; }}"

@@ -303,5 +303,8 @@
         in
         if declaredParameters ? ${name} then convert value else value
       ) parameterStrings;
+
+    # The parser of command lines for usage specs.
+    inherit (import ./usage.nix { inherit lib; }) parseCommandLine usageSubcommands;
   };
 }

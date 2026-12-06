@@ -99,8 +99,9 @@ in
         };
         process.user = "root";
         process.command = pkgs.mox;
+        process.usageSpec = lib.importJSON ./mox.usage.json;
         process.argv = [
-          "-config"
+          "--config"
           "$XDG_CONFIG_HOME/mox.conf"
           "serve"
         ];

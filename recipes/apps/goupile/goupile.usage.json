@@ -1,0 +1,277 @@
+{
+  "name": "Goupile",
+  "bin": "goupile",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[FLAGS] [SUBCOMMAND]",
+    "subcommands": {
+      "init": {
+        "full_cmd": [
+          "init"
+        ],
+        "usage": "init [directory]",
+        "subcommands": {},
+        "args": [
+          {
+            "name": "directory",
+            "usage": "[directory]",
+            "help": "Directory of the new domain",
+            "help_first_line": "Directory of the new domain",
+            "required": false,
+            "double_dash": "Optional",
+            "hide": false,
+            "default": [
+              "."
+            ]
+          }
+        ],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Create empty new domain",
+        "name": "init",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "keys": {
+        "full_cmd": [
+          "keys"
+        ],
+        "usage": "keys [-k --decrypt_key <key>]",
+        "subcommands": {},
+        "args": [],
+        "flags": [
+          {
+            "name": "decrypt_key",
+            "usage": "-k --decrypt_key <key>",
+            "help": "Use existing decryption key",
+            "help_first_line": "Use existing decryption key",
+            "short": [
+              "k"
+            ],
+            "long": [
+              "decrypt_key"
+            ],
+            "hide": false,
+            "global": false,
+            "arg": {
+              "name": "key",
+              "usage": "<key>",
+              "required": true,
+              "double_dash": "Optional",
+              "hide": false
+            }
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Generate archive key pairs",
+        "name": "keys",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "unseal": {
+        "full_cmd": [
+          "unseal"
+        ],
+        "usage": "unseal [FLAGS] <archive_file>",
+        "subcommands": {},
+        "args": [
+          {
+            "name": "archive_file",
+            "usage": "<archive_file>",
+            "help": "Domain archive to unseal",
+            "help_first_line": "Domain archive to unseal",
+            "required": true,
+            "double_dash": "Optional",
+            "hide": false
+          }
+        ],
+        "flags": [
+          {
+            "name": "output_file",
+            "usage": "-O --output_file <filename>",
+            "help": "Set output file",
+            "help_first_line": "Set output file",
+            "short": [
+              "O"
+            ],
+            "long": [
+              "output_file"
+            ],
+            "hide": false,
+            "global": false,
+            "arg": {
+              "name": "filename",
+              "usage": "<filename>",
+              "required": true,
+              "double_dash": "Optional",
+              "hide": false
+            }
+          },
+          {
+            "name": "key",
+            "usage": "-k --key <key>",
+            "help": "Set decryption key",
+            "help_first_line": "Set decryption key",
+            "short": [
+              "k"
+            ],
+            "long": [
+              "key"
+            ],
+            "hide": false,
+            "global": false,
+            "arg": {
+              "name": "key",
+              "usage": "<key>",
+              "required": true,
+              "double_dash": "Optional",
+              "hide": false
+            }
+          },
+          {
+            "name": "check",
+            "usage": "--check",
+            "help": "Only check that key is valid",
+            "help_first_line": "Only check that key is valid",
+            "short": [],
+            "long": [
+              "check"
+            ],
+            "hide": false,
+            "global": false
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Unseal domain archive",
+        "name": "unseal",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      }
+    },
+    "args": [],
+    "flags": [
+      {
+        "name": "config_file",
+        "usage": "-C --config_file <filename>",
+        "help": "Set configuration file. If the value is a directory, Goupile uses `goupile.ini` in that directory",
+        "help_first_line": "Set configuration file. If the value is a directory, Goupile uses `goupile.ini` in that directory",
+        "short": [
+          "C"
+        ],
+        "long": [
+          "config_file"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "filename",
+          "usage": "<filename>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "default": [
+          "goupile.ini"
+        ]
+      },
+      {
+        "name": "port",
+        "usage": "-p --port <port>",
+        "help": "Change web server port",
+        "help_first_line": "Change web server port",
+        "short": [
+          "p"
+        ],
+        "long": [
+          "port"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "port",
+          "usage": "<port>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "bind",
+        "usage": "--bind <IP>",
+        "help": "Bind to specific IP",
+        "help_first_line": "Bind to specific IP",
+        "short": [],
+        "long": [
+          "bind"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "IP",
+          "usage": "<IP>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "sandbox",
+        "usage": "--sandbox",
+        "help": "Run sandboxed (on supported platforms)",
+        "help_first_line": "Run sandboxed (on supported platforms)",
+        "short": [],
+        "long": [
+          "sandbox"
+        ],
+        "hide": false,
+        "global": false
+      },
+      {
+        "name": "version",
+        "usage": "--version",
+        "help": "Print version",
+        "help_first_line": "Print version",
+        "short": [],
+        "long": [
+          "version"
+        ],
+        "hide": false,
+        "global": false
+      }
+    ],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "goupile",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "version": "3.12.10",
+  "usage": "",
+  "complete": {},
+  "about": "Design tool for secure forms",
+  "unknown_flags": null
+}

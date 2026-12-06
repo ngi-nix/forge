@@ -1,0 +1,14 @@
+// The command line of the Stalwart service. `stalwart.usage.json` is made from
+// this file with `usage generate json --file stalwart.usage.kdl`. The source of
+// the command line is `crates/common/src/manager/boot.rs`. Stalwart ignores all
+// arguments when the `CONFIG_PATH` environment variable is set.
+// Written from the source of stalwart 1.2.0.
+version "1.2.0"
+name "Stalwart"
+bin "stalwart"
+about "Mail and collaboration server"
+flag "-c --config <PATH>" help="Start server with the specified configuration file"
+flag "-e --export <PATH>" help="Export all store data to a specific path. Requires `--config`" requires="--config"
+flag "-i --import <PATH>" help="Import store data from a specific path. Requires `--config`" requires="--config"
+flag "-o --console" help="Open the store console. Requires `--config`" requires="--config"
+flag "-V --version" help="Print version"

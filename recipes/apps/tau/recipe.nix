@@ -63,6 +63,7 @@ in
     services = {
       components.tau-tower = {
         process.command = pkgs.tau-tower;
+        process.usageSpec = lib.importJSON ./tau-tower.usage.json;
         process.configData."tau/tower.toml" = {
           source = pkgs.replaceVars ./config.toml {
             inherit (app.parameters) sourcePort broadcastPort;

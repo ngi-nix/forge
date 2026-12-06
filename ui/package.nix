@@ -11,6 +11,7 @@
 
   _forge,
   highlight-js,
+  nix-module-form,
 
   roboto-flex,
   fira-code,
@@ -71,6 +72,8 @@ symlinkJoin {
     install -D ${highlight-js}/theme.css css/highlightjs-theme.css
 
     install -D ${highlight-js}/highlight.min.js js/highlight.min.js
+    install -D ${nix-module-form}/forms-island.js js/forms-island.js
+    install -D ${nix-module-form}/forms-island.css css/forms-island.css
 
     # Rename minimized Elm output
     mv js/Elm.min.js js/Elm.js
@@ -118,5 +121,5 @@ symlinkJoin {
 
     popd
   '';
-  passthru = { inherit bootstrapCss fonts; };
+  passthru = { inherit bootstrapCss fonts nix-module-form; };
 }

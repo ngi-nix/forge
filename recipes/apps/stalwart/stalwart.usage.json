@@ -1,0 +1,131 @@
+{
+  "name": "Stalwart",
+  "bin": "stalwart",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[FLAGS]",
+    "subcommands": {},
+    "args": [],
+    "flags": [
+      {
+        "name": "config",
+        "usage": "-c --config <PATH>",
+        "help": "Start server with the specified configuration file",
+        "help_first_line": "Start server with the specified configuration file",
+        "short": [
+          "c"
+        ],
+        "long": [
+          "config"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "PATH",
+          "usage": "<PATH>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        }
+      },
+      {
+        "name": "export",
+        "usage": "-e --export <PATH>",
+        "help": "Export all store data to a specific path. Requires `--config`",
+        "help_first_line": "Export all store data to a specific path. Requires `--config`",
+        "short": [
+          "e"
+        ],
+        "long": [
+          "export"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "PATH",
+          "usage": "<PATH>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "requires": [
+          "--config"
+        ]
+      },
+      {
+        "name": "import",
+        "usage": "-i --import <PATH>",
+        "help": "Import store data from a specific path. Requires `--config`",
+        "help_first_line": "Import store data from a specific path. Requires `--config`",
+        "short": [
+          "i"
+        ],
+        "long": [
+          "import"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "PATH",
+          "usage": "<PATH>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "requires": [
+          "--config"
+        ]
+      },
+      {
+        "name": "console",
+        "usage": "-o --console",
+        "help": "Open the store console. Requires `--config`",
+        "help_first_line": "Open the store console. Requires `--config`",
+        "short": [
+          "o"
+        ],
+        "long": [
+          "console"
+        ],
+        "hide": false,
+        "global": false,
+        "requires": [
+          "--config"
+        ]
+      },
+      {
+        "name": "version",
+        "usage": "-V --version",
+        "help": "Print version",
+        "help_first_line": "Print version",
+        "short": [
+          "V"
+        ],
+        "long": [
+          "version"
+        ],
+        "hide": false,
+        "global": false
+      }
+    ],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "args_override_self": true,
+    "name": "stalwart",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "version": "1.2.0",
+  "usage": "",
+  "complete": {},
+  "about": "Mail and collaboration server",
+  "unknown_flags": null
+}

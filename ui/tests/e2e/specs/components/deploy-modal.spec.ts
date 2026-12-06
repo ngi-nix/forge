@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { TEST_APP_NAME } from "../constants";
+import { TEST_APP_NAME, TEST_PARAMETER_APP_NAME, TEST_PARAMETER_VALUE, TEST_PARAMETER_VARIABLE } from "../constants";
 
 test.describe("Deploy Modal and Hash State", () => {
   const targetPage = `./app/${TEST_APP_NAME}`;
@@ -23,6 +23,23 @@ test.describe("Deploy Modal and Hash State", () => {
     await expect(modal).toBeVisible();
     await expect(modal).toContainText("Create a NixOS system configuration in flake.nix file");
     await expect(modal.locator("pre").first()).toContainText("flake.nix");
+  });
+
+  test("a changed value of the configuration form is in the flake.nix snippet", async ({ page }) => {
+    await page.goto(`./app/${TEST_PARAMETER_APP_NAME}#deploy-bare-metal`);
+    const modal = page.getByTestId("deploy-modal-container");
+    const flake = modal.locator("pre").first();
+    const definition = `environment.${TEST_PARAMETER_VARIABLE}.default = lib.mkForce "${TEST_PARAMETER_VALUE}";`;
+    await expect(flake).toContainText("VARIABLE.default = lib.mkForce");
+    await expect(flake).not.toContainText(definition);
+
+    const configure = modal.getByTestId("deploy-configure");
+    await configure.getByText("Configure services").click();
+    await configure.locator("forge-config-form").first().getByLabel(TEST_PARAMETER_VARIABLE, { exact: true }).fill(
+      TEST_PARAMETER_VALUE,
+    );
+    await expect(flake).toContainText(definition);
+    await expect(flake).not.toContainText("VARIABLE.default = lib.mkForce");
   });
 
   test("deploy modal shows the check configuration instruction", async ({ page }) => {

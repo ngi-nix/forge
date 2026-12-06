@@ -13,7 +13,17 @@ in
   pkgs.dutctl = {
     build.builders.identity = {
       enable = true;
-      derivation = pkgs.pkgsOriginal.dutctl;
+      # The version of the JSON Schema of `dutagent/config.yaml`.
+      derivation = pkgs.pkgsOriginal.dutctl.overrideAttrs (previousAttrs: {
+        version = "1.0.0-beta.2-unstable-2026-11-24";
+        src = previousAttrs.src.override {
+          rev = "fc8942cbcfef528eab50d45358e6ecc3e498be51";
+          hash = "sha256-tfHqqalGXqkxQE4h3TimbX5TGw7WOlqjt4ZrZXVfpWc=";
+        };
+        vendorHash = "sha256-QiKd6Lxb+oj6Z5om9nPJHSg2QDumyS5RlXfsXScnmLM=";
+        # The test does not get the end of the input in the sandbox.
+        checkFlags = previousAttrs.checkFlags or [ ] ++ [ "-skip=^TestTUITerminalPrintInRawConsole$" ];
+      });
     };
   };
   apps.dutctl = {
@@ -36,7 +46,7 @@ in
 
       #### Test devices
 
-      The [example agent configuration](https://github.com/BlindspotSoftware/dutctl/blob/710bbcd16264e62af932698a229f9be2f83f6286/contrib/dutagent-cfg-example.yaml) includes three simulated devices (device1, device2, device3) using [dummy modules](https://github.com/BlindspotSoftware/dutctl/blob/710bbcd16264e62af932698a229f9be2f83f6286/pkg/module/dummy/README.md).
+      The configuration includes some devices of the [example agent configuration](https://github.com/BlindspotSoftware/dutctl/blob/fc8942cbcfef528eab50d45358e6ecc3e498be51/pkg/module/demo/demo-example-cfg.yml): the device `agent`, which uses the wrap modules, and the simulated device `demo-board`, which uses the [demo modules](https://github.com/BlindspotSoftware/dutctl/blob/fc8942cbcfef528eab50d45358e6ecc3e498be51/pkg/module/demo/README.md).
       Provide your own YAML config to manage real hardware.
 
       #### Basic Usage
@@ -47,19 +57,19 @@ in
       Once the agent is up, verify that the device can connect to it:
 
       ```
-      dutctl device1 status
+      dutctl agent hello world
       ```
 
-      If it's successful, you should receive: `Hello from dummy status module`.
+      If it's successful, you should receive: `Hello, world!`.
 
-      Next, start the console repeat mode:
+      Next, switch on the power of the simulated board, and attach to its serial console:
 
       ```
-      dutctl device2 repeat
+      dutctl demo-board power on
+      dutctl demo-board console
       ```
 
-      Each word you type should be echoes back into the terminal.
-      To exit, type 2 words.
+      To exit the console, type `exit` or Ctrl-A x.
     '';
 
     links = {
@@ -82,7 +92,7 @@ in
 
     parameters = {
       port = {
-        value = 1024;
+        value = 2024;
         description = "Port of the dutagent service.";
       };
     };
@@ -90,6 +100,7 @@ in
     services = {
       components.dutagent = {
         process.command = "${pkgs.dutctl}/bin/dutagent";
+        process.usageSpec = lib.importJSON ./dutagent.usage.json;
         process.argv = [
           "-a" # address
           "0.0.0.0:${toString app.parameters.port}"
@@ -102,10 +113,104 @@ in
             appProtocol = "connect-rpc";
           };
         };
-        process.configData."dutagent/config.yaml" = {
-          source = ./dutagent-cfg-example.yaml;
-          path = "dutagent/config.yaml";
+        process.configModule = {
+          inputs = import ./_upstream/config-files.nix;
+          # Some devices and commands of the example configuration of the
+          # source, `pkg/module/demo/demo-example-cfg.yml`.
+          modules = [
+            {
+              settings.devices = {
+                agent = {
+                  desc = "The agent itself as a device, with nothing attached to it.";
+                  cmds = {
+                    echo = {
+                      desc = "Print the words you pass, as the module received them";
+                      uses = [
+                        {
+                          module = "wrap-print";
+                          passthrough = true;
+                        }
+                      ];
+                    };
+                    hello = {
+                      desc = "Greet someone by name";
+                      args = [
+                        {
+                          name = "who";
+                          desc = "The name to greet";
+                        }
+                      ];
+                      uses = [
+                        {
+                          module = "wrap-print";
+                          args = [ "Hello, \${who}!" ];
+                        }
+                      ];
+                    };
+                    prompt = {
+                      desc = "Answer a question in a line console";
+                      uses = [ { module = "wrap-prompt"; } ];
+                    };
+                  };
+                };
+                demo-board = {
+                  desc = "A simulated board with a power line, a flash with a write-protect line, and a serial console.";
+                  cmds = {
+                    power = {
+                      desc = "Switch the board's power (on, off, toggle, cycle) or show it (status)";
+                      uses = [
+                        {
+                          module = "demo-switch";
+                          passthrough = true;
+                          "with".line = "power";
+                        }
+                      ];
+                    };
+                    console = {
+                      desc = "Attach to the board's serial console; exit or Ctrl-A x ends it";
+                      uses = [ { module = "demo-console"; } ];
+                    };
+                    update = {
+                      desc = "Write a firmware image to the flash and boot it";
+                      args = [
+                        {
+                          name = "image";
+                          desc = "The firmware image on your machine";
+                        }
+                      ];
+                      uses = [
+                        {
+                          module = "wrap-print";
+                          args = [ "Updating the board with \${image}." ];
+                        }
+                        {
+                          module = "demo-switch";
+                          args = [ "off" ];
+                          "with".line = "power";
+                        }
+                        {
+                          module = "demo-flash";
+                          args = [
+                            "write"
+                            "\${image}"
+                          ];
+                        }
+                        {
+                          module = "demo-switch";
+                          args = [ "on" ];
+                          "with".line = "power";
+                        }
+                      ];
+                    };
+                  };
+                };
+              };
+            }
+          ];
+          settings."dutagent/config.yaml" = [ "settings" ];
+          schemas."dutagent/config.yaml" = lib.importJSON ./config.yaml.schema.json;
         };
+        process.references.configFile = "https://github.com/BlindspotSoftware/dutctl/blob/main/docs/dutagent-config.md";
       };
 
       runtimes = {
@@ -131,16 +236,26 @@ in
 
       # wait for agent to become ready
       for i in $(seq 1 10); do
-        dutctl list 2>/dev/null | grep -q device1 && break
+        dutctl list 2>/dev/null | grep -q demo-board && break
         [ "$i" -eq 10 ] && { echo "FAIL: agent timed out"; exit 1; }
         sleep 1
       done
       echo "PASS: agent ready"
 
-      # verify device status
-      dutctl device1 status > status.out
-      grep -q "Hello from dummy status module" status.out
-      echo "PASS: device1 status"
+      # verify a command of a wrap module
+      dutctl agent hello world > hello.out
+      grep -q "Hello, world!" hello.out
+      echo "PASS: agent hello"
+
+      # verify a command of a demo module
+      dutctl demo-board power on
+      dutctl demo-board power status | grep -q "The power line is on."
+      echo "PASS: demo-board power"
+
+      # verify the commands of the configuration
+      dutctl demo-board | grep update
+      dutctl demo-board update help | grep image
+      echo "PASS: demo-board commands"
     '';
   };
 }

@@ -1,7 +1,7 @@
 module Main.View.Page.App.Deploy exposing (..)
 
 import Dict
-import Html exposing (Html, a, button, div, h4, h5, hr, li, p, span, text, ul)
+import Html exposing (Html, a, button, details, div, h4, h5, h6, hr, li, p, span, summary, text, ul)
 import Html.Attributes exposing (attribute, class, classList, href, id, style, tabindex, target, title)
 import Html.Events exposing (stopPropagationOn)
 import Json.Decode as Decode
@@ -15,7 +15,7 @@ import Main.Model.Page exposing (..)
 import Main.Model.Route exposing (..)
 import Main.Update exposing (..)
 import Main.Update.Types exposing (..)
-import Main.View.Page.App.Run exposing (showForgeInputFlakesLatest)
+import Main.View.Page.App.Run exposing (appImageReference, showForgeInputFlakesLatest, viewConfigForm)
 
 
 nixosInstallerUrl : String
@@ -147,8 +147,57 @@ viewPageAppDeployConfiguration : Model -> PageApp -> DeployTarget -> Html Update
 viewPageAppDeployConfiguration model pageApp deployTarget =
     div []
         [ viewPageAppDeployStep "Create a NixOS system configuration in flake.nix file" "configuration"
+        , viewPageAppDeployForms pageApp
         , viewPageAppDeployFlake model pageApp deployTarget
         ]
+
+
+{-| The service components that have a form: environment variables, flags or
+configuration files.
+-}
+deployFormComponents : PageApp -> List ( String, AppComponent )
+deployFormComponents pageApp =
+    appConfigurableComponents pageApp.pageApp_app
+        |> List.filter
+            (\( _, component ) ->
+                not (Dict.isEmpty component.appComponent_environment)
+                    || not (List.isEmpty component.appComponent_configFiles)
+                    || (component.appComponent_cli /= Nothing)
+            )
+
+
+{-| The key of the output of the form of a service component in `model_configForms`.
+-}
+deployFormKey : String -> String
+deployFormKey name =
+    "nixos:" ++ name
+
+
+viewPageAppDeployForms : PageApp -> Html Update
+viewPageAppDeployForms pageApp =
+    case deployFormComponents pageApp of
+        [] ->
+            text ""
+
+        components ->
+            details [ class "mb-3", attribute "data-testid" "deploy-configure" ]
+                (summary [] [ text "Configure services" ]
+                    :: p [ class "mt-3 mb-1" ]
+                        [ text "Change the values in the forms. The flake.nix file below sets the changed values." ]
+                    :: List.concatMap
+                        (\( name, component ) ->
+                            [ h6 [] [ text name ]
+                            , viewConfigForm
+                                { key = deployFormKey name
+                                , mode = "nixos"
+                                , image = appImageReference pageApp.pageApp_app name
+                                , name = name
+                                , component = component
+                                }
+                            ]
+                        )
+                        components
+                )
 
 
 viewPageAppDeployEnvironment : Html Update
@@ -397,16 +446,34 @@ viewPageAppDeployFlake model pageApp deployTarget =
             ]
 
         flakeAppConfig =
-            [ "            # Custom application recipe configuration"
-            , "            # services.components.<name>.process.environment.VARIABLE = \"value\";"
-            , "          };"
-            , ""
-            , "          # Shell environment"
-            , "          devShells.default = pkgs.mkShell {"
-            , "            packages = ["
-            , "              pkgs.nixos-anywhere"
-            , "              pkgs.nixos-rebuild"
-            ]
+            "            # Custom application recipe configuration"
+                :: flakeParameters
+                ++ [ "          };"
+                   , ""
+                   , "          # Shell environment"
+                   , "          devShells.default = pkgs.mkShell {"
+                   , "            packages = ["
+                   , "              pkgs.nixos-anywhere"
+                   , "              pkgs.nixos-rebuild"
+                   ]
+
+        flakeParameters =
+            case
+                deployFormComponents pageApp
+                    |> List.concatMap
+                        (\( name, _ ) ->
+                            Dict.get (deployFormKey name) model.model_configForms
+                                |> Maybe.map .nixos
+                                |> Maybe.withDefault ""
+                                |> String.lines
+                                |> List.filter (not << String.isEmpty)
+                        )
+            of
+                [] ->
+                    [ "            # services.components.<name>.process.environment.VARIABLE.default = lib.mkForce \"value\";" ]
+
+                lines ->
+                    List.map ((++) "            ") lines
 
         flakeEnd =
             [ "            ];"

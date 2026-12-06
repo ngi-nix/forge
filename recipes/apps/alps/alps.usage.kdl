@@ -1,0 +1,5 @@
+// Made by `usage-spec flag alps alps cmd/alps/main.go 'flag.Parse()' flag.CommandLine ''` from the source of alps 1.
+version "1"
+bin "alps"
+flag "--config <string>" help="path to TOML configuration file"
+flag "--version" help="print version information and exit"

@@ -7,6 +7,7 @@
 }:
 let
   app = config.apps.alps;
+  configFile = app.services.components.alps.process.configData."config.toml".source;
 in
 {
   pkgs.alps = {
@@ -49,25 +50,25 @@ in
     services = {
       components.alps = {
         process = {
-          configData."config.toml" = {
-            text = ''
-              [server]
-              addr = ":${toString app.parameters.port}"
-
-              [provider]
-              type = "imap"
-
-              [provider.imap]
-              server = "imaps://mail.example.com:993"
-
-              [smtp]
-              server = "smtps://mail.example.com:465"
-            '';
-            path = "config.toml";
+          configModule = {
+            inputs = import ./_upstream/config-files.nix;
+            modules = [
+              {
+                settings = {
+                  server.addr = ":${toString app.parameters.port}";
+                  provider.imap.server = "imaps://mail.example.com:993";
+                  smtp.server = "smtps://mail.example.com:465";
+                };
+              }
+            ];
+            settings."config.toml" = [ "settings" ];
+            schemas."config.toml" = lib.importJSON ./config.toml.schema.json;
           };
+          references.configFile = "https://git.sr.ht/~migadu/alps/tree/main/item/docs/CONFIGURATION.md";
           command = pkgs.alps;
+          usageSpec = lib.importJSON ./alps.usage.json;
           argv = [
-            "-config"
+            "--config"
             "$XDG_CONFIG_HOME/config.toml"
           ];
         };
@@ -85,6 +86,19 @@ in
     test.services.script = ''
       curl="curl --retry 10 --retry-max-time 120 --retry-all-errors"
       $curl -fs localhost:${toString app.parameters.port}/ | grep -i "alps"
+    '';
+
+    test.services.containerScript = ''
+      # A file at `/config/config.toml` replaces the file of the image. The
+      # default arguments expand `$XDG_CONFIG_HOME`.
+      config=$(mktemp --directory)
+      sed 's/":${toString app.parameters.port}"/":1324"/' ${configFile} > "$config/config.toml"
+      chmod a+r "$config/config.toml"
+      podman run --detach --name configured --publish 1324:1324 \
+        --volume "$config/config.toml:/config/config.toml:ro" localhost/alps:latest
+      curl --retry 10 --retry-max-time 120 --retry-all-errors -fs localhost:1324/ | grep -i "alps"
+      podman logs configured 2>&1 | grep --fixed-strings "Config: config.toml -> /config/config.toml"
+      podman rm --force configured
     '';
   };
 }

@@ -97,8 +97,11 @@ in
         process.configData."krill.conf" = {
           source = pkgs.replaceVars ./krill.conf { inherit (app.parameters) port; };
           path = "krill.conf";
+          format = "toml";
         };
+        process.references.configFile = "https://krill.docs.nlnetlabs.nl/en/stable/config.html";
         process.command = lib.getExe' pkgs.krill "krill";
+        process.usageSpec = lib.importJSON ./krill.usage.json;
         process.argv = [
           "--config"
           "$XDG_CONFIG_HOME/krill.conf"

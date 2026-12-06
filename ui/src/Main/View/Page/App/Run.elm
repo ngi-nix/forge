@@ -1,14 +1,16 @@
 module Main.View.Page.App.Run exposing (..)
 
 import Dict
-import Html exposing (Html, a, br, button, code, details, div, h5, hr, li, p, small, span, summary, text, ul)
+import Html exposing (Html, a, br, button, code, details, div, h5, h6, hr, li, node, p, small, span, summary, table, tbody, td, text, th, thead, tr, ul)
 import Html.Attributes exposing (attribute, class, href, id, style, tabindex, target, title)
-import Html.Events exposing (stopPropagationOn)
+import Html.Events exposing (on, stopPropagationOn)
 import Json.Decode as Decode
+import Json.Encode as Encode
 import Main.Config exposing (..)
 import Main.Config.App exposing (..)
 import Main.Helpers.Html exposing (..)
 import Main.Helpers.Nix exposing (..)
+import Main.Helpers.String exposing (shellQuote)
 import Main.Icons exposing (..)
 import Main.Model exposing (..)
 import Main.Model.Page exposing (..)
@@ -214,20 +216,25 @@ viewPageAppRunShell model pageApp =
         ]
 
 
+appRunContainerCommand : Model -> PageApp -> String
+appRunContainerCommand model pageApp =
+    String.concat
+        [ "nix run "
+        , showForgeInputFlakes model
+        , "#"
+        , pageApp.pageApp_app.app_outputName
+        , ".container"
+        ]
+
+
 viewPageAppRunContainer : Model -> PageApp -> Html Update
 viewPageAppRunContainer model pageApp =
     div []
         [ p [ style "margin-bottom" "0em" ] [ text "Run application services in OCI containers" ]
         , br [] []
-        , bashCodeBlock <|
-            String.concat
-                [ "nix run "
-                , showForgeInputFlakes model
-                , "#"
-                , pageApp.pageApp_app.app_outputName
-                , ".container"
-                ]
+        , bashCodeBlock (appRunContainerCommand model pageApp)
         , viewPageAppRunParameters model pageApp "run" "container"
+        , viewPageAppRunContainerConfigure model pageApp
         ]
 
 
@@ -287,15 +294,241 @@ viewPageAppRunParameters model pageApp command output =
             ]
 
 
-{-| Quote the argument for the shell, if needed.
--}
-shellQuote : String -> String
-shellQuote argument =
-    if String.all (\c -> Char.isAlphaNum c || String.contains (String.fromChar c) "-_=.,:/@%+") argument then
-        argument
+viewPageAppRunContainerConfigure : Model -> PageApp -> Html Update
+viewPageAppRunContainerConfigure model pageApp =
+    case appConfigurableComponents pageApp.pageApp_app of
+        [] ->
+            text ""
 
-    else
-        "'" ++ String.replace "'" "'\\''" argument ++ "'"
+        components ->
+            div [ attribute "data-testid" "run-container-configure" ]
+                [ hr [] []
+                , details []
+                    (summary [] [ text "Configure services" ]
+                        :: p [ class "mt-3 mb-1" ]
+                            [ text "Load the images into podman, without starting them. The commands below use these images." ]
+                        :: bashCodeBlock (appRunContainerCommand model pageApp ++ ".load")
+                        :: List.concatMap (viewPageAppRunContainerConfigureComponent model pageApp) components
+                    )
+                ]
+
+
+viewPageAppRunContainerConfigureComponent : Model -> PageApp -> ( String, AppComponent ) -> List (Html Update)
+viewPageAppRunContainerConfigureComponent model pageApp ( name, component ) =
+    let
+        variables =
+            Dict.toList component.appComponent_environment
+
+        configFiles =
+            component.appComponent_configFiles
+
+        run =
+            appRunContainerCommand model pageApp
+
+        image =
+            appImageReference pageApp.pageApp_app name
+
+        assignment ( key, variable ) =
+            key ++ "=" ++ shellQuote (Maybe.withDefault "value" variable.environmentVariable_default)
+
+        volumeOptions =
+            List.map
+                (\file ->
+                    "-v " ++ shellQuote ("./" ++ file.appConfigFile_path ++ ":/config/" ++ file.appConfigFile_path ++ ":ro,z")
+                )
+                configFiles
+
+        hasPublicConfig =
+            Decode.decodeValue (Decode.keyValuePairs Decode.value) component.appComponent_publicConfig
+                |> Result.map (not << List.isEmpty)
+                |> Result.withDefault False
+
+        hasOptions =
+            component.appComponent_cli /= Nothing
+
+        hasFlags =
+            List.any (\( _, variable ) -> variable.environmentVariable_flag /= Nothing) variables
+    in
+    [ h6 [] [ text name ]
+    , p [ class "mb-1" ]
+        [ text "Show the configuration of the image:" ]
+    , bashCodeBlock (String.join " " [ "podman image inspect --format '{{ index .Labels \"usage\" }}'", image ])
+    , if List.isEmpty variables then
+        text ""
+
+      else
+        div []
+            [ p [ class "mb-1" ]
+                (List.concat
+                    [ [ text "Set these environment variables with "
+                      , code [] [ text "-e" ]
+                      , text "."
+                      ]
+                    , if hasFlags then
+                        [ text " Without arguments after the image name, the service gets the flag of each set variable." ]
+
+                      else
+                        []
+                    ]
+                )
+            , table [ class "table table-sm" ]
+                [ thead []
+                    [ tr []
+                        (List.concat
+                            [ [ th [] [ text "Variable" ] ]
+                            , if hasFlags then
+                                [ th [] [ text "Flag" ] ]
+
+                              else
+                                []
+                            , [ th [] [ text "Default" ]
+                              , th [] [ text "Description" ]
+                              ]
+                            ]
+                        )
+                    ]
+                , tbody [] (List.map (viewPageAppRunContainerVariable hasFlags) variables)
+                ]
+            ]
+    , if List.isEmpty variables && not hasPublicConfig && not hasOptions then
+        text ""
+
+      else
+        div []
+            [ p [ class "mb-1" ]
+                (text "Change the values in the form to make a command."
+                    :: (if hasOptions then
+                            [ text " If a command line option changes, the command gives all arguments after the image name. They replace the default arguments of the image." ]
+
+                        else
+                            []
+                       )
+                    ++ (if hasPublicConfig then
+                            [ text " If a field of a configuration file changes, the command mounts the file." ]
+
+                        else
+                            []
+                       )
+                )
+            , viewConfigForm { key = image, mode = "podman", image = image, name = name, component = component }
+            , bashCodeBlock (Dict.get image model.model_configForms |> Maybe.map .command |> Maybe.withDefault ("podman run " ++ image))
+            , case Dict.get image model.model_configForms |> Maybe.map .nixos |> Maybe.withDefault "" of
+                "" ->
+                    text ""
+
+                nixos ->
+                    div []
+                        [ p [ class "mb-1" ]
+                            [ text "The same values in "
+                            , code [] [ text ("forge.apps." ++ pageApp.pageApp_app.app_name) ]
+                            , text " of a flake with Forge:"
+                            ]
+                        , nixCodeBlock nixos
+                        ]
+            ]
+    , if List.isEmpty configFiles then
+        text ""
+
+      else
+        div []
+            [ p [ class "mb-1" ] [ text "Replace a configuration file with a mount at /config:" ]
+            , ul [] (List.map viewPageAppRunContainerConfigFile configFiles)
+            , bashCodeBlock (String.join " " ([ "podman run" ] ++ volumeOptions ++ [ image ]))
+            ]
+    , case appComponentReferences component of
+        [] ->
+            text ""
+
+        references ->
+            div []
+                [ p [ class "mb-1" ] [ text "Upstream references:" ]
+                , ul []
+                    (List.map
+                        (\( title_, link ) -> li [] [ a [ href link, target "_blank" ] [ text title_ ] ])
+                        references
+                    )
+                ]
+    , if List.isEmpty variables && List.isEmpty configFiles then
+        text ""
+
+      else
+        details []
+            [ summary [] [ text "Configure with Nix" ]
+            , br [] []
+            , if List.isEmpty variables then
+                text ""
+
+              else
+                bashCodeBlock (String.join " " (List.map assignment variables ++ [ run ]))
+            , if List.isEmpty configFiles then
+                text ""
+
+              else
+                div []
+                    [ p [ class "mb-1" ]
+                        [ text "Replace configuration files with files in "
+                        , code [] [ text ("$FORGE_CONFIG_DIR/" ++ name) ]
+                        , text ":"
+                        ]
+                    , bashCodeBlock ("FORGE_CONFIG_DIR=./config " ++ run)
+                    ]
+            ]
+    ]
+
+
+{-| Reference of the image of a service component: `<app>-<service>`, or
+`<app>` if the service has the name of the app. `imageName` in
+`forge/modules/apps/services/runtimes/container/default.nix` uses the same rule.
+-}
+appImageReference : App -> String -> String
+appImageReference app name =
+    "localhost/"
+        ++ (if name == app.app_name then
+                app.app_name
+
+            else
+                app.app_name ++ "-" ++ name
+           )
+        ++ ":latest"
+
+
+viewPageAppRunContainerConfigFile : AppConfigFile -> Html Update
+viewPageAppRunContainerConfigFile file =
+    li []
+        [ code [] [ text file.appConfigFile_path ]
+        , case file.appConfigFile_format of
+            Just format ->
+                text (" (" ++ format ++ ")")
+
+            Nothing ->
+                text ""
+        ]
+
+
+viewPageAppRunContainerVariable : Bool -> ( String, EnvironmentVariable ) -> Html Update
+viewPageAppRunContainerVariable hasFlags ( key, variable ) =
+    tr []
+        ([ td [] [ code [] [ text key ] ] ]
+            ++ (if hasFlags then
+                    [ td [] [ code [] [ text (Maybe.withDefault "" variable.environmentVariable_flag) ] ] ]
+
+                else
+                    []
+               )
+            ++ [ td [] [ code [] [ text (Maybe.withDefault "" variable.environmentVariable_default) ] ]
+               , td []
+                    [ text
+                        (String.join " "
+                            (variable.environmentVariable_description
+                                :: (variable.environmentVariable_enum
+                                        |> Maybe.map (\values -> [ "One of: " ++ String.join ", " values ++ "." ])
+                                        |> Maybe.withDefault []
+                                   )
+                            )
+                        )
+                    ]
+               ]
+        )
 
 
 viewPageAppRunNixOS : Model -> PageApp -> Html Update
@@ -344,3 +577,27 @@ showForgeInputFlakesLatest model =
         [ model.model_config.config_repository
         , "/master"
         ]
+
+
+{-| The `forge-config-form` element of a service component. The key of the
+element is the key of its output in `model_configForms`.
+-}
+viewConfigForm : { key : String, mode : String, image : String, name : String, component : AppComponent } -> Html Update
+viewConfigForm { key, mode, image, name, component } =
+    node "forge-config-form"
+        [ attribute "image" image
+        , attribute "component" name
+        , attribute "mode" mode
+        , attribute "environment" (Encode.encode 0 component.appComponent_publicEnvironmentSchema)
+        , attribute "config" (Encode.encode 0 component.appComponent_publicConfig)
+        , attribute "cli" (component.appComponent_cli |> Maybe.map (Encode.encode 0) |> Maybe.withDefault "null")
+        , on "forge-command"
+            (Decode.field "detail"
+                (Decode.map2 ConfigFormOutput
+                    (Decode.field "command" Decode.string)
+                    (Decode.field "nixos" Decode.string)
+                )
+                |> Decode.map (Update_ConfigForm key)
+            )
+        ]
+        []
