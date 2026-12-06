@@ -314,18 +314,75 @@ services = {
 ```
 
 Additionally, environment variables can be used to configure the service using
-the `process.environment` option.
+the `process.environment` option. A string or an integer is the value of the
+variable.
+
+For a value that a user can change after build, give the variable a
+`description`. The user of the service then sees the variable, for example in
+the labels of the container image. A variable with a description has a type (`string`,
+`integer` or `boolean`), and optionally a default value and a list of permitted
+values.
+
+If the program does not read the environment variable, use `flag` to give the
+value to the program as a command line flag. The program gets the flag after
+`process.argv`.
 
 ```nix
 services = {
   components.my-service = {
     ...
     process.environment = {
-      LOG_LEVEL = "info";
+      DEBUG = "1";
+      LOG_LEVEL = {
+        description = "Verbosity of the service logs.";
+        enum = [ "info" "debug" ];
+        default = "info";
+      };
+      BASE_URL = {
+        description = "Public URL of the service.";
+        default = "http://localhost:8080";
+        flag = "--base-url";
+      };
     };
     ...
   };
 };
+```
+
+You can also write the variables that have a description in an
+[env-spec](https://varlock.dev/env-spec/overview/) file
+`<name>.env.schema` in the recipe directory. The comment lines above a
+variable are its description, and the value of the variable is its default.
+Use the decorator `@type` (`string`, `integer`, `boolean`, `port` or
+`enum(a, b)`) for the type and `@flag` for the flag:
+
+```bash
+# Verbosity of the service logs.
+# @type=enum(info, debug)
+LOG_LEVEL=info
+
+# Public URL of the service.
+# @flag=--base-url
+BASE_URL=
+```
+
+The command `env-spec` of the development shell writes `<name>.env.json`, the
+JSON of `process.environment`, next to each file that you give it. The flake
+check `env-specs` makes sure that each JSON file agrees with its env-spec file.
+Merge the values that Nix calculates into the variables of the JSON file:
+
+```bash
+env-spec <name>.env.schema
+```
+
+```nix
+process.environment = lib.mkMerge [
+  (lib.importJSON ./<name>.env.json)
+  {
+    DEBUG = "1";
+    BASE_URL.default = "http://localhost:${toString app.parameters.port}";
+  }
+];
 ```
 
 Service user and state directory (persistent data directory) are automatically
@@ -676,6 +733,77 @@ When services work as expected, run the entire application in containers:
 nix run .#apps.<app-name>.container
 ```
 
+A user can configure a built container without Nix. The image label `usage`
+shows this configuration for an image.
+`nix run .#apps.<app-name>.container.load` loads the images into podman as
+`localhost/<image>:latest`, and does not start them. `<image>` is
+`<app-name>-<service>`, or `<app-name>` if the service has the name of the
+application. Arguments of
+`nix run .#apps.<app-name>.container` go to `podman-compose up`, not to the
+services.
+
+- Environment variables: `podman run --env` sets a value of
+  `process.environment`. `nix run` gets the values of the variables that have a
+  `description` from the host environment.
+- Arguments: without arguments after the image name, the service gets
+  `process.argv` and then the flags of the `process.environment` items that
+  have a `flag`. Arguments after the image name replace all of these
+  arguments. Thus, a user who gives arguments must also give the arguments of
+  `process.argv` that the service needs. To let a user change a value of the
+  default command and keep the other default arguments, put the value in a
+  variable with a `flag` and not in `process.argv`.
+- Configuration files: a file at `/config/<path>` in the container replaces the
+  `process.configData` item with the same `path`. `process.argv` must read the
+  file from `$XDG_CONFIG_HOME`. The log shows the path of each file. `nix run`
+  mounts the `$FORGE_CONFIG_DIR/<service>` directory at `/config`. By default,
+  `FORGE_CONFIG_DIR` is a directory of the application in the Forge cache
+  directory. `podman-compose` with only `compose.yaml` does not mount `/config`.
+
+```bash
+podman run --env LOG_LEVEL=debug localhost/<image>:latest
+
+podman run localhost/<image>:latest --config /etc/service.toml --verbose
+
+podman run --volume ./service.toml:/config/service.toml:ro,z \
+  localhost/<image>:latest
+
+LOG_LEVEL=debug FORGE_CONFIG_DIR=./config nix run .#apps.<app-name>.container
+```
+
+Use `process.references` to link to the upstream reference of the command line,
+the environment variables and the configuration files. The image labels show
+these links.
+
+```nix
+process.references = {
+  commandLine = "https://example.com/docs/cli";
+  environment = "https://example.com/docs/environment";
+  configFile = "https://example.com/docs/configuration";
+};
+```
+
+The image label `ngi-forge.environment` contains a JSON Schema of the
+environment variables that have a description, with the flag of a variable in
+`x-flag`. The label `ngi-forge.config-files` contains the configuration files,
+and `ngi-forge.references` the references:
+
+```bash
+podman image inspect --format '{{ index .Labels "ngi-forge.environment" }}' \
+  localhost/<image>:latest
+```
+
+Usual tools for container images also show how to configure the image. The
+label `usage` contains a description of the environment variables, the
+configuration files and the arguments. The label `help` contains a command
+that runs the image with `--help`. The label
+`org.opencontainers.image.description` contains the `description` of the app.
+`skopeo inspect` shows the labels of an image in a registry before a pull:
+
+```bash
+podman image inspect --format '{{ index .Labels "usage" }}' localhost/<image>:latest
+podman container runlabel help localhost/<image>:latest
+```
+
 #### Debugging
 
 Build container artifacts (required for next steps):
@@ -805,6 +933,10 @@ test.services = {
   '';
 };
 ```
+
+Use `test.services.containerScript` to test the configuration of a container
+after `script`. `test.services.nixosConfig` can set the environment of the
+`nix run` command for the test.
 
 Run all tests:
 
