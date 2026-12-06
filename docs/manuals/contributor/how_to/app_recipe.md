@@ -301,7 +301,7 @@ variable.
 
 For a value that a user can change after build, give the variable a
 `description`. The user of the service then sees the variable, for example in
-the labels of the container image. A variable with a description has a type (`string`,
+the _Run_ dialog. A variable with a description has a type (`string`,
 `integer` or `boolean`), and optionally a default value and a list of permitted
 values.
 
@@ -617,8 +617,9 @@ When services work as expected, run the entire application in containers:
 nix run .#apps.<app-name>.container
 ```
 
-A user can configure a built container without Nix. The image label `usage`
-shows this configuration for an image.
+A user can configure a built container without Nix. The _Run_ dialog of the
+application shows this configuration for each service, and the image label
+`usage` shows it for an image.
 `nix run .#apps.<app-name>.container.load` loads the images into podman as
 `localhost/<image>:latest`, and does not start them. `<image>` is
 `<app-name>-<service>`, or `<app-name>` if the service has the name of the
@@ -669,19 +670,17 @@ contains the library modules of these modules.
   `config-files.nix` file for
   `forge/upstream/pkgs/pkgs-lib/config-files.nix`. Each
   `process.configModule.settings` item makes the fields of a file public: the
-  image label `ngi-forge.config` contains the JSON Schema of the option and
-  the value of the fields. A user interface can then show a form of the
-  fields, and make a file to mount at `/config/<path>`.
+  _Run_ dialog shows a form of the fields, with the JSON Schema of the option,
+  and makes a file to mount at `/config/<path>`.
 - `process.configModule.schemas.<path>` adds a JSON Schema of a file in
-  `process.configModule.settings`. The JSON Schema of the fields then also
-  contains the fields of this schema that the options do not declare. If the
-  options and the schema declare the same field, the keywords of the option
-  have priority. The fields of the values of an `attrsOf` or `listOf` option
-  merge with the fields in `additionalProperties` or `items` of the schema.
-  Each `$ref` to the `definitions` or `$defs` of the schema gets the keywords
-  of the definition. A schema can come from
-  [SchemaStore](https://www.schemastore.org), or from the source code of the
-  package.
+  `process.configModule.settings`. The form shows the fields of this schema
+  that the options do not declare. If the options and the schema declare the
+  same field, the keywords of the option have priority. The fields of the
+  values of an `attrsOf` or `listOf` option merge with the fields in
+  `additionalProperties` or `items` of the schema. Each `$ref` to the
+  `definitions` or `$defs` of the schema gets the keywords of the definition.
+  A schema can come from [SchemaStore](https://www.schemastore.org), or from
+  the source code of the package.
 
 ```nix
 process.commandModule = {
@@ -734,7 +733,7 @@ check `spec-versions` fails and shows the command to run again.
 
 `process.usageSpec` describes the command line of `process.command`, in the
 JSON format of [usage](https://usage.jdx.dev). The image label `usage` shows
-the command line. A user interface can make a JSON Schema form from the
+the command line. The _Run_ dialog makes a JSON Schema form from the
 specification, with the value of `process.argv`:
 
 - A flag without a value is a boolean field. A `count` flag is a number.
@@ -817,8 +816,8 @@ process.usageSpec = lib.importJSON ./<program>.usage.json;
 ```
 
 Use `process.references` to link to the upstream reference of the command line,
-the environment variables and the configuration files. The image labels show
-these links.
+the environment variables and the configuration files. The image labels and
+the _Run_ dialog show these links.
 
 ```nix
 process.references = {

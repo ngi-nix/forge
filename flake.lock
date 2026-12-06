@@ -109,6 +109,23 @@
         "url": "https://git.fediversity.eu/kiara/module-schema"
       }
     },
+    "nix-module-form": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1796585858,
+        "narHash": "sha256-756E9qBw/FsOtxsfPRh9Z0OP3T5S1eyMqYoM5s8AZ0c=",
+        "ref": "forge-integration",
+        "rev": "ec80910889cd6312bb4016e0b8cc987f9626ce5b",
+        "revCount": 153,
+        "type": "git",
+        "url": "https://git.fediversity.eu/kiara/nix-module-form"
+      },
+      "original": {
+        "ref": "forge-integration",
+        "type": "git",
+        "url": "https://git.fediversity.eu/kiara/nix-module-form"
+      }
+    },
     "nix-utils": {
       "flake": false,
       "locked": {
@@ -163,6 +180,7 @@
         "flake-parts": "flake-parts",
         "import-tree": "import-tree",
         "module-schema": "module-schema",
+        "nix-module-form": "nix-module-form",
         "nix-utils": "nix-utils",
         "nixpkgs": "nixpkgs",
         "treefmt-nix": "treefmt-nix"
