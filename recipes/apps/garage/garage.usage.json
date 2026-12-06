@@ -1,0 +1,3451 @@
+{
+  "name": "garage",
+  "bin": "garage",
+  "cmd": {
+    "full_cmd": [],
+    "usage": "[FLAGS] <SUBCOMMAND>",
+    "subcommands": {
+      "server": {
+        "full_cmd": [
+          "server"
+        ],
+        "usage": "server [FLAGS]",
+        "subcommands": {},
+        "args": [],
+        "flags": [
+          {
+            "name": "single-node",
+            "usage": "--single-node",
+            "help": "Automatically configure a single-node layout in the cluster. Garage will refuse to run if the cluster already has other nodes",
+            "help_first_line": "Automatically configure a single-node layout in the cluster. Garage will refuse to run if the cluster already has other nodes",
+            "short": [],
+            "long": [
+              "single-node"
+            ],
+            "hide": false,
+            "global": false
+          },
+          {
+            "name": "default-access-key",
+            "usage": "--default-access-key",
+            "help": "Configure a default S3 API key using environment variables `GARAGE_DEFAULT_ACCESS_KEY` and `GARAGE_DEFAULT_SECRET_KEY`. Requires `--single-node`",
+            "help_first_line": "Configure a default S3 API key using environment variables `GARAGE_DEFAULT_ACCESS_KEY` and `GARAGE_DEFAULT_SECRET_KEY`. Requires `--single-node`",
+            "short": [],
+            "long": [
+              "default-access-key"
+            ],
+            "hide": false,
+            "global": false
+          },
+          {
+            "name": "default-bucket",
+            "usage": "--default-bucket",
+            "help": "Configure a default bucket using environment variable `GARAGE_DEFAULT_BUCKET`. Implies `--default-access-key`. Requires `--single-node`",
+            "help_first_line": "Configure a default bucket using environment variable `GARAGE_DEFAULT_BUCKET`. Implies `--default-access-key`. Requires `--single-node`",
+            "short": [],
+            "long": [
+              "default-bucket"
+            ],
+            "hide": false,
+            "global": false
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Run Garage server",
+        "name": "server",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "health": {
+        "full_cmd": [
+          "health"
+        ],
+        "usage": "health [-q --quiet]",
+        "subcommands": {},
+        "args": [],
+        "flags": [
+          {
+            "name": "quiet",
+            "usage": "-q --quiet",
+            "help": "Do not print healthyness to stdout",
+            "help_first_line": "Do not print healthyness to stdout",
+            "short": [
+              "q"
+            ],
+            "long": [
+              "quiet"
+            ],
+            "hide": false,
+            "global": false
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Check the cluster health and set the exit code to 1 if it is unavailable",
+        "name": "health",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "status": {
+        "full_cmd": [
+          "status"
+        ],
+        "usage": "status",
+        "subcommands": {},
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Get network status",
+        "name": "status",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "node": {
+        "full_cmd": [
+          "node"
+        ],
+        "usage": "node <SUBCOMMAND>",
+        "subcommands": {
+          "id": {
+            "full_cmd": [
+              "node",
+              "id"
+            ],
+            "usage": "node id [-q --quiet]",
+            "subcommands": {},
+            "args": [],
+            "flags": [
+              {
+                "name": "quiet",
+                "usage": "-q --quiet",
+                "help": "Do not print usage instructions to stderr",
+                "help_first_line": "Do not print usage instructions to stderr",
+                "short": [
+                  "q"
+                ],
+                "long": [
+                  "quiet"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Print the full node ID (public key) of this Garage node, and its publicly reachable IP address and port if they are specified in config file under `rpc_public_addr`",
+            "name": "id",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "connect": {
+            "full_cmd": [
+              "node",
+              "connect"
+            ],
+            "usage": "node connect <node>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "node",
+                "usage": "<node>",
+                "help": "Full node ID (public key) and IP address and port, in the format: `<full node ID>@<ip or hostname>:<port>`. You can retrieve this information on the target node using `garage node id`",
+                "help_first_line": "Full node ID (public key) and IP address and port, in the format: `<full node ID>@<ip or hostname>:<port>`. You can retrieve this information on the target node using `garage node id`",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Connect to Garage node that is currently isolated from the system",
+            "name": "connect",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Operations on individual Garage nodes",
+        "name": "node",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "layout": {
+        "full_cmd": [
+          "layout"
+        ],
+        "usage": "layout <SUBCOMMAND>",
+        "subcommands": {
+          "assign": {
+            "full_cmd": [
+              "layout",
+              "assign"
+            ],
+            "usage": "layout assign [FLAGS] <node-ids>…",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "node-ids",
+                "usage": "<node-ids>…",
+                "help": "Node(s) to which to assign role (prefix of hexadecimal node id)",
+                "help_first_line": "Node(s) to which to assign role (prefix of hexadecimal node id)",
+                "required": true,
+                "double_dash": "Optional",
+                "var": true,
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "gateway",
+                "usage": "-g --gateway",
+                "help": "Gateway-only node",
+                "help_first_line": "Gateway-only node",
+                "short": [
+                  "g"
+                ],
+                "long": [
+                  "gateway"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "zone",
+                "usage": "-z --zone <zone>",
+                "help": "Location (zone or datacenter) of the node",
+                "help_first_line": "Location (zone or datacenter) of the node",
+                "short": [
+                  "z"
+                ],
+                "long": [
+                  "zone"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "zone",
+                  "usage": "<zone>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              },
+              {
+                "name": "capacity",
+                "usage": "-c --capacity <capacity>",
+                "help": "Storage capacity, in bytes (supported suffixes: B, KB, MB, GB, TB, PB)",
+                "help_first_line": "Storage capacity, in bytes (supported suffixes: B, KB, MB, GB, TB, PB)",
+                "short": [
+                  "c"
+                ],
+                "long": [
+                  "capacity"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "capacity",
+                  "usage": "<capacity>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              },
+              {
+                "name": "tag",
+                "usage": "-t --tag <tags>",
+                "help": "Optional tags to add to node",
+                "help_first_line": "Optional tags to add to node",
+                "short": [
+                  "t"
+                ],
+                "long": [
+                  "tag"
+                ],
+                "var": true,
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "tags",
+                  "usage": "<tags>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              },
+              {
+                "name": "replace",
+                "usage": "--replace <replace>",
+                "help": "Replaced node(s): list of node IDs that will be removed from the current cluster",
+                "help_first_line": "Replaced node(s): list of node IDs that will be removed from the current cluster",
+                "short": [],
+                "long": [
+                  "replace"
+                ],
+                "var": true,
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "replace",
+                  "usage": "<replace>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Assign role to Garage node",
+            "name": "assign",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "remove": {
+            "full_cmd": [
+              "layout",
+              "remove"
+            ],
+            "usage": "layout remove <node-id>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "node-id",
+                "usage": "<node-id>",
+                "help": "Node whose role to remove (prefix of hexadecimal node id)",
+                "help_first_line": "Node whose role to remove (prefix of hexadecimal node id)",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Remove role from Garage cluster node",
+            "name": "remove",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "config": {
+            "full_cmd": [
+              "layout",
+              "config"
+            ],
+            "usage": "layout config [-r --redundancy <redundancy>]",
+            "subcommands": {},
+            "args": [],
+            "flags": [
+              {
+                "name": "redundancy",
+                "usage": "-r --redundancy <redundancy>",
+                "help": "Zone redundancy parameter ('none'/'max' or integer)",
+                "help_first_line": "Zone redundancy parameter ('none'/'max' or integer)",
+                "short": [
+                  "r"
+                ],
+                "long": [
+                  "redundancy"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "redundancy",
+                  "usage": "<redundancy>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Configure parameters value for the layout computation",
+            "name": "config",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "show": {
+            "full_cmd": [
+              "layout",
+              "show"
+            ],
+            "usage": "layout show",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Show roles currently assigned to nodes and changes staged for commit",
+            "name": "show",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "apply": {
+            "full_cmd": [
+              "layout",
+              "apply"
+            ],
+            "usage": "layout apply [--version <version>]",
+            "subcommands": {},
+            "args": [],
+            "flags": [
+              {
+                "name": "version",
+                "usage": "--version <version>",
+                "help": "Version number of new configuration: this command will fail if it is not exactly 1 + the previous configuration's version",
+                "help_first_line": "Version number of new configuration: this command will fail if it is not exactly 1 + the previous configuration's version",
+                "short": [],
+                "long": [
+                  "version"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "version",
+                  "usage": "<version>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Apply staged changes to cluster layout",
+            "name": "apply",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "revert": {
+            "full_cmd": [
+              "layout",
+              "revert"
+            ],
+            "usage": "layout revert [--yes]",
+            "subcommands": {},
+            "args": [],
+            "flags": [
+              {
+                "name": "yes",
+                "usage": "--yes",
+                "help": "The revert operation will not be ran unless this flag is added",
+                "help_first_line": "The revert operation will not be ran unless this flag is added",
+                "short": [],
+                "long": [
+                  "yes"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Revert staged changes to cluster layout",
+            "name": "revert",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "history": {
+            "full_cmd": [
+              "layout",
+              "history"
+            ],
+            "usage": "layout history",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "View the history of layouts in the cluster",
+            "name": "history",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "skip-dead-nodes": {
+            "full_cmd": [
+              "layout",
+              "skip-dead-nodes"
+            ],
+            "usage": "layout skip-dead-nodes [--allow-missing-data] <--version <version>>",
+            "subcommands": {},
+            "args": [],
+            "flags": [
+              {
+                "name": "allow-missing-data",
+                "usage": "--allow-missing-data",
+                "help": "Allow the skip even if a quorum of nodes could not be found for the data among the remaining nodes",
+                "help_first_line": "Allow the skip even if a quorum of nodes could not be found for the data among the remaining nodes",
+                "short": [],
+                "long": [
+                  "allow-missing-data"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "version",
+                "usage": "--version <version>",
+                "help": "Version number of the layout to assume is currently up-to-date. This will generally be the current layout version",
+                "help_first_line": "Version number of the layout to assume is currently up-to-date. This will generally be the current layout version",
+                "short": [],
+                "long": [
+                  "version"
+                ],
+                "required": true,
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "version",
+                  "usage": "<version>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Skip dead nodes when awaiting for a new layout version to be synchronized",
+            "name": "skip-dead-nodes",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Operations on the assignment of node roles in the cluster layout",
+        "name": "layout",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "bucket": {
+        "full_cmd": [
+          "bucket"
+        ],
+        "usage": "bucket <SUBCOMMAND>",
+        "subcommands": {
+          "list": {
+            "full_cmd": [
+              "bucket",
+              "list"
+            ],
+            "usage": "bucket list",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "List buckets",
+            "name": "list",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "info": {
+            "full_cmd": [
+              "bucket",
+              "info"
+            ],
+            "usage": "bucket info <name>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "name",
+                "usage": "<name>",
+                "help": "Bucket name",
+                "help_first_line": "Bucket name",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Get bucket info",
+            "name": "info",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "create": {
+            "full_cmd": [
+              "bucket",
+              "create"
+            ],
+            "usage": "bucket create <name>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "name",
+                "usage": "<name>",
+                "help": "Bucket name",
+                "help_first_line": "Bucket name",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Create bucket",
+            "name": "create",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "delete": {
+            "full_cmd": [
+              "bucket",
+              "delete"
+            ],
+            "usage": "bucket delete [--yes] <name>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "name",
+                "usage": "<name>",
+                "help": "Bucket name",
+                "help_first_line": "Bucket name",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "yes",
+                "usage": "--yes",
+                "help": "If this flag is not given, the bucket won't be deleted",
+                "help_first_line": "If this flag is not given, the bucket won't be deleted",
+                "short": [],
+                "long": [
+                  "yes"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Delete bucket",
+            "name": "delete",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "alias": {
+            "full_cmd": [
+              "bucket",
+              "alias"
+            ],
+            "usage": "bucket alias [--local <local>] <existing-bucket> <new-name>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "existing-bucket",
+                "usage": "<existing-bucket>",
+                "help": "Existing bucket name (its alias in global namespace or its full hex uuid)",
+                "help_first_line": "Existing bucket name (its alias in global namespace or its full hex uuid)",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              },
+              {
+                "name": "new-name",
+                "usage": "<new-name>",
+                "help": "New bucket name",
+                "help_first_line": "New bucket name",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "local",
+                "usage": "--local <local>",
+                "help": "Make this alias local to the specified access key",
+                "help_first_line": "Make this alias local to the specified access key",
+                "short": [],
+                "long": [
+                  "local"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "local",
+                  "usage": "<local>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Alias bucket under new name",
+            "name": "alias",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "unalias": {
+            "full_cmd": [
+              "bucket",
+              "unalias"
+            ],
+            "usage": "bucket unalias [--local <local>] <name>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "name",
+                "usage": "<name>",
+                "help": "Bucket name",
+                "help_first_line": "Bucket name",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "local",
+                "usage": "--local <local>",
+                "help": "Unalias in bucket namespace local to this access key",
+                "help_first_line": "Unalias in bucket namespace local to this access key",
+                "short": [],
+                "long": [
+                  "local"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "local",
+                  "usage": "<local>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Remove bucket alias",
+            "name": "unalias",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "allow": {
+            "full_cmd": [
+              "bucket",
+              "allow"
+            ],
+            "usage": "bucket allow <FLAGS> <bucket>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "bucket",
+                "usage": "<bucket>",
+                "help": "Bucket name",
+                "help_first_line": "Bucket name",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "read",
+                "usage": "--read",
+                "help": "Allow/deny read operations",
+                "help_first_line": "Allow/deny read operations",
+                "short": [],
+                "long": [
+                  "read"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "write",
+                "usage": "--write",
+                "help": "Allow/deny write operations",
+                "help_first_line": "Allow/deny write operations",
+                "short": [],
+                "long": [
+                  "write"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "owner",
+                "usage": "--owner",
+                "help": "Allow/deny administrative operations (such as deleting bucket or changing bucket website configuration)",
+                "help_first_line": "Allow/deny administrative operations (such as deleting bucket or changing bucket website configuration)",
+                "short": [],
+                "long": [
+                  "owner"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "key",
+                "usage": "--key <key-pattern>",
+                "help": "Access key name or ID",
+                "help_first_line": "Access key name or ID",
+                "short": [],
+                "long": [
+                  "key"
+                ],
+                "required": true,
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "key-pattern",
+                  "usage": "<key-pattern>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Allow key to read or write to bucket",
+            "name": "allow",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "deny": {
+            "full_cmd": [
+              "bucket",
+              "deny"
+            ],
+            "usage": "bucket deny <FLAGS> <bucket>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "bucket",
+                "usage": "<bucket>",
+                "help": "Bucket name",
+                "help_first_line": "Bucket name",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "read",
+                "usage": "--read",
+                "help": "Allow/deny read operations",
+                "help_first_line": "Allow/deny read operations",
+                "short": [],
+                "long": [
+                  "read"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "write",
+                "usage": "--write",
+                "help": "Allow/deny write operations",
+                "help_first_line": "Allow/deny write operations",
+                "short": [],
+                "long": [
+                  "write"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "owner",
+                "usage": "--owner",
+                "help": "Allow/deny administrative operations (such as deleting bucket or changing bucket website configuration)",
+                "help_first_line": "Allow/deny administrative operations (such as deleting bucket or changing bucket website configuration)",
+                "short": [],
+                "long": [
+                  "owner"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "key",
+                "usage": "--key <key-pattern>",
+                "help": "Access key name or ID",
+                "help_first_line": "Access key name or ID",
+                "short": [],
+                "long": [
+                  "key"
+                ],
+                "required": true,
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "key-pattern",
+                  "usage": "<key-pattern>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Deny key from reading or writing to bucket",
+            "name": "deny",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "website": {
+            "full_cmd": [
+              "bucket",
+              "website"
+            ],
+            "usage": "bucket website [FLAGS] <bucket>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "bucket",
+                "usage": "<bucket>",
+                "help": "Bucket name",
+                "help_first_line": "Bucket name",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "allow",
+                "usage": "--allow",
+                "help": "Create",
+                "help_first_line": "Create",
+                "short": [],
+                "long": [
+                  "allow"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "deny",
+                "usage": "--deny",
+                "help": "Delete",
+                "help_first_line": "Delete",
+                "short": [],
+                "long": [
+                  "deny"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "index-document",
+                "usage": "-i --index-document <index-document>",
+                "help": "Index document: the suffix appended to request paths ending by /",
+                "help_first_line": "Index document: the suffix appended to request paths ending by /",
+                "short": [
+                  "i"
+                ],
+                "long": [
+                  "index-document"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "index-document",
+                  "usage": "<index-document>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                },
+                "default": [
+                  "index.html"
+                ]
+              },
+              {
+                "name": "error-document",
+                "usage": "-e --error-document <error-document>",
+                "help": "Error document: the optional document returned when an error occurs",
+                "help_first_line": "Error document: the optional document returned when an error occurs",
+                "short": [
+                  "e"
+                ],
+                "long": [
+                  "error-document"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "error-document",
+                  "usage": "<error-document>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Expose as website or not",
+            "name": "website",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "set-quotas": {
+            "full_cmd": [
+              "bucket",
+              "set-quotas"
+            ],
+            "usage": "bucket set-quotas [--max-size <max-size>] [--max-objects <max-objects>] <bucket>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "bucket",
+                "usage": "<bucket>",
+                "help": "Bucket name",
+                "help_first_line": "Bucket name",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "max-size",
+                "usage": "--max-size <max-size>",
+                "help": "Set a maximum size for the bucket (specify a size e.g. in MiB or GiB, or `none` for no size restriction)",
+                "help_first_line": "Set a maximum size for the bucket (specify a size e.g. in MiB or GiB, or `none` for no size restriction)",
+                "short": [],
+                "long": [
+                  "max-size"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "max-size",
+                  "usage": "<max-size>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              },
+              {
+                "name": "max-objects",
+                "usage": "--max-objects <max-objects>",
+                "help": "Set a maximum number of objects for the bucket (or `none` for no restriction)",
+                "help_first_line": "Set a maximum number of objects for the bucket (or `none` for no restriction)",
+                "short": [],
+                "long": [
+                  "max-objects"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "max-objects",
+                  "usage": "<max-objects>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Set the quotas for this bucket",
+            "name": "set-quotas",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "cleanup-incomplete-uploads": {
+            "full_cmd": [
+              "bucket",
+              "cleanup-incomplete-uploads"
+            ],
+            "usage": "bucket cleanup-incomplete-uploads [--older-than <older-than>] <buckets>…",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "buckets",
+                "usage": "<buckets>…",
+                "help": "Name of bucket(s) to clean up",
+                "help_first_line": "Name of bucket(s) to clean up",
+                "required": true,
+                "double_dash": "Optional",
+                "var": true,
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "older-than",
+                "usage": "--older-than <older-than>",
+                "help": "Abort multipart uploads older than this value",
+                "help_first_line": "Abort multipart uploads older than this value",
+                "short": [],
+                "long": [
+                  "older-than"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "older-than",
+                  "usage": "<older-than>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                },
+                "default": [
+                  "1d"
+                ]
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Clean up (abort) old incomplete multipart uploads",
+            "name": "cleanup-incomplete-uploads",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "inspect-object": {
+            "full_cmd": [
+              "bucket",
+              "inspect-object"
+            ],
+            "usage": "bucket inspect-object <bucket> <key>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "bucket",
+                "usage": "<bucket>",
+                "help": "Name or ID of bucket",
+                "help_first_line": "Name or ID of bucket",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              },
+              {
+                "name": "key",
+                "usage": "<key>",
+                "help": "Key of object to inspect",
+                "help_first_line": "Key of object to inspect",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Inspect an object in a bucket",
+            "name": "inspect-object",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Operations on buckets",
+        "name": "bucket",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "key": {
+        "full_cmd": [
+          "key"
+        ],
+        "usage": "key <SUBCOMMAND>",
+        "subcommands": {
+          "list": {
+            "full_cmd": [
+              "key",
+              "list"
+            ],
+            "usage": "key list",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "List keys",
+            "name": "list",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "info": {
+            "full_cmd": [
+              "key",
+              "info"
+            ],
+            "usage": "key info [FLAGS] <key-pattern>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "key-pattern",
+                "usage": "<key-pattern>",
+                "help": "ID or name of the key",
+                "help_first_line": "ID or name of the key",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "show-secret",
+                "usage": "--show-secret",
+                "help": "Whether to display the secret key",
+                "help_first_line": "Whether to display the secret key",
+                "short": [],
+                "long": [
+                  "show-secret"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "key-id",
+                "usage": "--key-id",
+                "help": "Whether to display the key ID and only the key ID (without the secret key)",
+                "help_first_line": "Whether to display the key ID and only the key ID (without the secret key)",
+                "short": [],
+                "long": [
+                  "key-id"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "secret-key",
+                "usage": "--secret-key",
+                "help": "Whether to display the secret key and only the secret key (without the key ID)",
+                "help_first_line": "Whether to display the secret key and only the secret key (without the key ID)",
+                "short": [],
+                "long": [
+                  "secret-key"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Get key info",
+            "name": "info",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "create": {
+            "full_cmd": [
+              "key",
+              "create"
+            ],
+            "usage": "key create [--expires-in <expires-in>] [name]",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "name",
+                "usage": "[name]",
+                "help": "Name of the key",
+                "help_first_line": "Name of the key",
+                "required": false,
+                "double_dash": "Optional",
+                "hide": false,
+                "default": [
+                  "Unnamed key"
+                ]
+              }
+            ],
+            "flags": [
+              {
+                "name": "expires-in",
+                "usage": "--expires-in <expires-in>",
+                "help": "Set an expiration time for the access key (see `docs.rs/fundu-systemd` for date format)",
+                "help_first_line": "Set an expiration time for the access key (see `docs.rs/fundu-systemd` for date format)",
+                "short": [],
+                "long": [
+                  "expires-in"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "expires-in",
+                  "usage": "<expires-in>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Create new key",
+            "name": "create",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "rename": {
+            "full_cmd": [
+              "key",
+              "rename"
+            ],
+            "usage": "key rename <key-pattern> <new-name>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "key-pattern",
+                "usage": "<key-pattern>",
+                "help": "ID or name of the key",
+                "help_first_line": "ID or name of the key",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              },
+              {
+                "name": "new-name",
+                "usage": "<new-name>",
+                "help": "New name of the key",
+                "help_first_line": "New name of the key",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Rename key",
+            "name": "rename",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "delete": {
+            "full_cmd": [
+              "key",
+              "delete"
+            ],
+            "usage": "key delete [--yes] <key-pattern>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "key-pattern",
+                "usage": "<key-pattern>",
+                "help": "ID or name of the key",
+                "help_first_line": "ID or name of the key",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "yes",
+                "usage": "--yes",
+                "help": "Confirm deletion",
+                "help_first_line": "Confirm deletion",
+                "short": [],
+                "long": [
+                  "yes"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Delete key",
+            "name": "delete",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "allow": {
+            "full_cmd": [
+              "key",
+              "allow"
+            ],
+            "usage": "key allow [--create-bucket] <key-pattern>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "key-pattern",
+                "usage": "<key-pattern>",
+                "help": "ID or name of the key",
+                "help_first_line": "ID or name of the key",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "create-bucket",
+                "usage": "--create-bucket",
+                "help": "Flag that allows key to create buckets using S3's `CreateBucket` call",
+                "help_first_line": "Flag that allows key to create buckets using S3's `CreateBucket` call",
+                "short": [],
+                "long": [
+                  "create-bucket"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Set permission flags for key",
+            "name": "allow",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "deny": {
+            "full_cmd": [
+              "key",
+              "deny"
+            ],
+            "usage": "key deny [--create-bucket] <key-pattern>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "key-pattern",
+                "usage": "<key-pattern>",
+                "help": "ID or name of the key",
+                "help_first_line": "ID or name of the key",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "create-bucket",
+                "usage": "--create-bucket",
+                "help": "Flag that allows key to create buckets using S3's `CreateBucket` call",
+                "help_first_line": "Flag that allows key to create buckets using S3's `CreateBucket` call",
+                "short": [],
+                "long": [
+                  "create-bucket"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Unset permission flags for key",
+            "name": "deny",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "import": {
+            "full_cmd": [
+              "key",
+              "import"
+            ],
+            "usage": "key import [--yes] [-n <name>] <key-id> <secret-key>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "key-id",
+                "usage": "<key-id>",
+                "help": "Access key ID",
+                "help_first_line": "Access key ID",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              },
+              {
+                "name": "secret-key",
+                "usage": "<secret-key>",
+                "help": "Secret access key",
+                "help_first_line": "Secret access key",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "yes",
+                "usage": "--yes",
+                "help": "Confirm key import",
+                "help_first_line": "Confirm key import",
+                "short": [],
+                "long": [
+                  "yes"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "n",
+                "usage": "-n <name>",
+                "help": "Key name",
+                "help_first_line": "Key name",
+                "short": [
+                  "n"
+                ],
+                "long": [],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "name",
+                  "usage": "<name>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                },
+                "default": [
+                  "Imported key"
+                ]
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Import key",
+            "name": "import",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "set": {
+            "full_cmd": [
+              "key",
+              "set"
+            ],
+            "usage": "key set [--never-expires] [--expires-in <expires-in>] <key-pattern>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "key-pattern",
+                "usage": "<key-pattern>",
+                "help": "ID or name of the key",
+                "help_first_line": "ID or name of the key",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "never-expires",
+                "usage": "--never-expires",
+                "help": "Set the access key to never expire",
+                "help_first_line": "Set the access key to never expire",
+                "short": [],
+                "long": [
+                  "never-expires"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "expires-in",
+                "usage": "--expires-in <expires-in>",
+                "help": "Set an expiration time for the access key (see `docs.rs/fundu-systemd` for date format)",
+                "help_first_line": "Set an expiration time for the access key (see `docs.rs/fundu-systemd` for date format)",
+                "short": [],
+                "long": [
+                  "expires-in"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "expires-in",
+                  "usage": "<expires-in>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Set parameters for an access key",
+            "name": "set",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "delete-expired": {
+            "full_cmd": [
+              "key",
+              "delete-expired"
+            ],
+            "usage": "key delete-expired [--yes]",
+            "subcommands": {},
+            "args": [],
+            "flags": [
+              {
+                "name": "yes",
+                "usage": "--yes",
+                "help": "Confirm deletion",
+                "help_first_line": "Confirm deletion",
+                "short": [],
+                "long": [
+                  "yes"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Delete all expired access keys",
+            "name": "delete-expired",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "export-env": {
+            "full_cmd": [
+              "key",
+              "export-env"
+            ],
+            "usage": "key export-env [--prefix <prefix>] <key>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "key",
+                "usage": "<key>",
+                "help": "ID or name of the key",
+                "help_first_line": "ID or name of the key",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "prefix",
+                "usage": "--prefix <prefix>",
+                "help": "Use a prefix for the environment variables. Default: \"AWS_\" (e.g. `GARAGE_` for `GARAGE_ACCESS_KEY_ID` and `GARAGE_SECRET_ACCESS_KEY`)",
+                "help_first_line": "Use a prefix for the environment variables. Default: \"AWS_\" (e.g. `GARAGE_` for `GARAGE_ACCESS_KEY_ID` and `GARAGE_SECRET_ACCESS_KEY`)",
+                "short": [],
+                "long": [
+                  "prefix"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "prefix",
+                  "usage": "<prefix>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                },
+                "default": [
+                  "AWS_"
+                ]
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Generate a file with all information to use garage as a client (e.g ~/.awsrc)",
+            "name": "export-env",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Operations on S3 access keys",
+        "name": "key",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "admin-token": {
+        "full_cmd": [
+          "admin-token"
+        ],
+        "usage": "admin-token <SUBCOMMAND>",
+        "subcommands": {
+          "list": {
+            "full_cmd": [
+              "admin-token",
+              "list"
+            ],
+            "usage": "admin-token list",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "List all admin API tokens",
+            "name": "list",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "info": {
+            "full_cmd": [
+              "admin-token",
+              "info"
+            ],
+            "usage": "admin-token info <api-token>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "api-token",
+                "usage": "<api-token>",
+                "help": "Name or prefix of the ID of the token to look up",
+                "help_first_line": "Name or prefix of the ID of the token to look up",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Fetch info about a specific admin API token",
+            "name": "info",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "create": {
+            "full_cmd": [
+              "admin-token",
+              "create"
+            ],
+            "usage": "admin-token create [FLAGS] [name]",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "name",
+                "usage": "[name]",
+                "help": "Set a name for the token",
+                "help_first_line": "Set a name for the token",
+                "required": false,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "quiet",
+                "usage": "-q --quiet",
+                "help": "Print only the newly generated API token to stdout",
+                "help_first_line": "Print only the newly generated API token to stdout",
+                "short": [
+                  "q"
+                ],
+                "long": [
+                  "quiet"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "expires-in",
+                "usage": "--expires-in <expires-in>",
+                "help": "Set an expiration time for the token (see `docs.rs/fundu-systemd` for date format)",
+                "help_first_line": "Set an expiration time for the token (see `docs.rs/fundu-systemd` for date format)",
+                "short": [],
+                "long": [
+                  "expires-in"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "expires-in",
+                  "usage": "<expires-in>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              },
+              {
+                "name": "scope",
+                "usage": "--scope <scope>",
+                "help": "Set a limited scope for the token, as a comma-separated list of admin API functions (e.g. `GetClusterStatus`, etc.). The default scope is `*`, which allows access to all admin API functions. Note that granting a scope that allows `CreateAdminToken` or `UpdateAdminToken` allows for privilege escalation, and is therefore equivalent to `*`",
+                "help_first_line": "Set a limited scope for the token, as a comma-separated list of admin API functions (e.g. `GetClusterStatus`, etc.). The default scope is `*`, which allows access to all admin API functions. Note that granting a scope that allows `CreateAdminToken` or `UpdateAdminToken` allows for privilege escalation, and is therefore equivalent to `*`",
+                "short": [],
+                "long": [
+                  "scope"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "scope",
+                  "usage": "<scope>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Create new admin API token",
+            "name": "create",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "rename": {
+            "full_cmd": [
+              "admin-token",
+              "rename"
+            ],
+            "usage": "admin-token rename <api-token> <new-name>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "api-token",
+                "usage": "<api-token>",
+                "help": "Name or prefix of the ID of the token to rename",
+                "help_first_line": "Name or prefix of the ID of the token to rename",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              },
+              {
+                "name": "new-name",
+                "usage": "<new-name>",
+                "help": "New name of the admintoken",
+                "help_first_line": "New name of the admintoken",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Rename an admin API token",
+            "name": "rename",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "set": {
+            "full_cmd": [
+              "admin-token",
+              "set"
+            ],
+            "usage": "admin-token set [FLAGS] <api-token>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "api-token",
+                "usage": "<api-token>",
+                "help": "Name or prefix of the ID of the token to modify",
+                "help_first_line": "Name or prefix of the ID of the token to modify",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "never-expires",
+                "usage": "--never-expires",
+                "help": "Set the token to never expire",
+                "help_first_line": "Set the token to never expire",
+                "short": [],
+                "long": [
+                  "never-expires"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "expires-in",
+                "usage": "--expires-in <expires-in>",
+                "help": "Set an expiration time for the token (see `docs.rs/fundu-systemd` for date format)",
+                "help_first_line": "Set an expiration time for the token (see `docs.rs/fundu-systemd` for date format)",
+                "short": [],
+                "long": [
+                  "expires-in"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "expires-in",
+                  "usage": "<expires-in>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              },
+              {
+                "name": "scope",
+                "usage": "--scope <scope>",
+                "help": "Set a limited scope for the token, as a comma-separated list of admin API functions (e.g. `GetClusterStatus`, etc.), or `*` to allow all admin API functions. Use `--scope=+Scope1,Scope2` to add scopes to the existing list, and `--scope=-Scope1,Scope2` to remove scopes from the existing list. Note that granting a scope that allows `CreateAdminToken` or `UpdateAdminToken` allows for privilege escalation, and is therefore equivalent to `*`",
+                "help_first_line": "Set a limited scope for the token, as a comma-separated list of admin API functions (e.g. `GetClusterStatus`, etc.), or `*` to allow all admin API functions. Use `--scope=+Scope1,Scope2` to add scopes to the existing list, and `--scope=-Scope1,Scope2` to remove scopes from the existing list. Note that granting a scope that allows `CreateAdminToken` or `UpdateAdminToken` allows for privilege escalation, and is therefore equivalent to `*`",
+                "short": [],
+                "long": [
+                  "scope"
+                ],
+                "hide": false,
+                "global": false,
+                "arg": {
+                  "name": "scope",
+                  "usage": "<scope>",
+                  "required": true,
+                  "double_dash": "Optional",
+                  "hide": false
+                }
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Set parameters for an admin API token",
+            "name": "set",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "delete": {
+            "full_cmd": [
+              "admin-token",
+              "delete"
+            ],
+            "usage": "admin-token delete [--yes] <api-token>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "api-token",
+                "usage": "<api-token>",
+                "help": "Name or prefix of the ID of the token to delete",
+                "help_first_line": "Name or prefix of the ID of the token to delete",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "yes",
+                "usage": "--yes",
+                "help": "Confirm deletion",
+                "help_first_line": "Confirm deletion",
+                "short": [],
+                "long": [
+                  "yes"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Delete an admin API token",
+            "name": "delete",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "delete-expired": {
+            "full_cmd": [
+              "admin-token",
+              "delete-expired"
+            ],
+            "usage": "admin-token delete-expired [--yes]",
+            "subcommands": {},
+            "args": [],
+            "flags": [
+              {
+                "name": "yes",
+                "usage": "--yes",
+                "help": "Confirm deletion",
+                "help_first_line": "Confirm deletion",
+                "short": [],
+                "long": [
+                  "yes"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Delete all expired admin API tokens",
+            "name": "delete-expired",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Operations on admin API tokens",
+        "name": "admin-token",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "repair": {
+        "full_cmd": [
+          "repair"
+        ],
+        "usage": "repair [-a --all-nodes] [--yes] <SUBCOMMAND>",
+        "subcommands": {
+          "tables": {
+            "full_cmd": [
+              "repair",
+              "tables"
+            ],
+            "usage": "repair tables",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Do a full sync of metadata tables",
+            "name": "tables",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "blocks": {
+            "full_cmd": [
+              "repair",
+              "blocks"
+            ],
+            "usage": "repair blocks",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Repair (resync/rebalance) the set of stored blocks in the cluster",
+            "name": "blocks",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "clear-resync-queue": {
+            "full_cmd": [
+              "repair",
+              "clear-resync-queue"
+            ],
+            "usage": "repair clear-resync-queue",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Clear the block resync queue. The list of blocks in errored state is cleared as well. You MUST run `garage repair blocks` after invoking this",
+            "name": "clear-resync-queue",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "versions": {
+            "full_cmd": [
+              "repair",
+              "versions"
+            ],
+            "usage": "repair versions",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Repropagate object deletions to the version table",
+            "name": "versions",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "mpu": {
+            "full_cmd": [
+              "repair",
+              "mpu"
+            ],
+            "usage": "repair mpu",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Repropagate object deletions to the multipart upload table",
+            "name": "mpu",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "block-refs": {
+            "full_cmd": [
+              "repair",
+              "block-refs"
+            ],
+            "usage": "repair block-refs",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Repropagate version deletions to the block ref table",
+            "name": "block-refs",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "block-rc": {
+            "full_cmd": [
+              "repair",
+              "block-rc"
+            ],
+            "usage": "repair block-rc",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Recalculate block reference counters",
+            "name": "block-rc",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "aliases": {
+            "full_cmd": [
+              "repair",
+              "aliases"
+            ],
+            "usage": "repair aliases",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Fix inconsistency in bucket aliases (WARNING: EXPERIMENTAL)",
+            "name": "aliases",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "scrub": {
+            "full_cmd": [
+              "repair",
+              "scrub"
+            ],
+            "usage": "repair scrub <SUBCOMMAND>",
+            "subcommands": {
+              "start": {
+                "full_cmd": [
+                  "repair",
+                  "scrub",
+                  "start"
+                ],
+                "usage": "repair scrub start",
+                "subcommands": {},
+                "args": [],
+                "flags": [],
+                "mounts": [],
+                "unknown_flags": null,
+                "hide": false,
+                "args_override_self": true,
+                "help": "Start scrub",
+                "name": "start",
+                "aliases": [],
+                "hidden_aliases": [],
+                "examples": [],
+                "headings": []
+              },
+              "pause": {
+                "full_cmd": [
+                  "repair",
+                  "scrub",
+                  "pause"
+                ],
+                "usage": "repair scrub pause",
+                "subcommands": {},
+                "args": [],
+                "flags": [],
+                "mounts": [],
+                "unknown_flags": null,
+                "hide": false,
+                "args_override_self": true,
+                "help": "Pause scrub (it will resume automatically after 24 hours)",
+                "name": "pause",
+                "aliases": [],
+                "hidden_aliases": [],
+                "examples": [],
+                "headings": []
+              },
+              "resume": {
+                "full_cmd": [
+                  "repair",
+                  "scrub",
+                  "resume"
+                ],
+                "usage": "repair scrub resume",
+                "subcommands": {},
+                "args": [],
+                "flags": [],
+                "mounts": [],
+                "unknown_flags": null,
+                "hide": false,
+                "args_override_self": true,
+                "help": "Resume paused scrub",
+                "name": "resume",
+                "aliases": [],
+                "hidden_aliases": [],
+                "examples": [],
+                "headings": []
+              },
+              "cancel": {
+                "full_cmd": [
+                  "repair",
+                  "scrub",
+                  "cancel"
+                ],
+                "usage": "repair scrub cancel",
+                "subcommands": {},
+                "args": [],
+                "flags": [],
+                "mounts": [],
+                "unknown_flags": null,
+                "hide": false,
+                "args_override_self": true,
+                "help": "Cancel scrub in progress",
+                "name": "cancel",
+                "aliases": [],
+                "hidden_aliases": [],
+                "examples": [],
+                "headings": []
+              }
+            },
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "subcommand_required": true,
+            "args_override_self": true,
+            "help": "Verify integrity of all blocks on disc",
+            "name": "scrub",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "rebalance": {
+            "full_cmd": [
+              "repair",
+              "rebalance"
+            ],
+            "usage": "repair rebalance",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Rebalance data blocks among HDDs on individual nodes",
+            "name": "rebalance",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [
+          {
+            "name": "all-nodes",
+            "usage": "-a --all-nodes",
+            "help": "Launch repair operation on all nodes",
+            "help_first_line": "Launch repair operation on all nodes",
+            "short": [
+              "a"
+            ],
+            "long": [
+              "all-nodes"
+            ],
+            "hide": false,
+            "global": false
+          },
+          {
+            "name": "yes",
+            "usage": "--yes",
+            "help": "Confirm the launch of the repair operation",
+            "help_first_line": "Confirm the launch of the repair operation",
+            "short": [],
+            "long": [
+              "yes"
+            ],
+            "hide": false,
+            "global": false
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Start repair of node data on remote node",
+        "name": "repair",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "offline-repair": {
+        "full_cmd": [
+          "offline-repair"
+        ],
+        "usage": "offline-repair [--yes] <SUBCOMMAND>",
+        "subcommands": {
+          "k2v_item_counters": {
+            "full_cmd": [
+              "offline-repair",
+              "k2v_item_counters"
+            ],
+            "usage": "offline-repair k2v_item_counters",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Repair K2V item counters",
+            "name": "k2v_item_counters",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "object_counters": {
+            "full_cmd": [
+              "offline-repair",
+              "object_counters"
+            ],
+            "usage": "offline-repair object_counters",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Repair object counters",
+            "name": "object_counters",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [
+          {
+            "name": "yes",
+            "usage": "--yes",
+            "help": "Confirm the launch of the repair operation",
+            "help_first_line": "Confirm the launch of the repair operation",
+            "short": [],
+            "long": [
+              "yes"
+            ],
+            "hide": false,
+            "global": false
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Offline reparation of node data (these repairs must be run offline directly on the server node)",
+        "name": "offline-repair",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "stats": {
+        "full_cmd": [
+          "stats"
+        ],
+        "usage": "stats [-a --all-nodes]",
+        "subcommands": {},
+        "args": [],
+        "flags": [
+          {
+            "name": "all-nodes",
+            "usage": "-a --all-nodes",
+            "help": "Gather statistics from all nodes",
+            "help_first_line": "Gather statistics from all nodes",
+            "short": [
+              "a"
+            ],
+            "long": [
+              "all-nodes"
+            ],
+            "hide": false,
+            "global": false
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Gather node statistics",
+        "name": "stats",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "worker": {
+        "full_cmd": [
+          "worker"
+        ],
+        "usage": "worker <SUBCOMMAND>",
+        "subcommands": {
+          "list": {
+            "full_cmd": [
+              "worker",
+              "list"
+            ],
+            "usage": "worker list [-b --busy] [-e --errors]",
+            "subcommands": {},
+            "args": [],
+            "flags": [
+              {
+                "name": "busy",
+                "usage": "-b --busy",
+                "help": "Show only busy workers",
+                "help_first_line": "Show only busy workers",
+                "short": [
+                  "b"
+                ],
+                "long": [
+                  "busy"
+                ],
+                "hide": false,
+                "global": false
+              },
+              {
+                "name": "errors",
+                "usage": "-e --errors",
+                "help": "Show only workers with errors",
+                "help_first_line": "Show only workers with errors",
+                "short": [
+                  "e"
+                ],
+                "long": [
+                  "errors"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "List all workers on Garage node",
+            "name": "list",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "info": {
+            "full_cmd": [
+              "worker",
+              "info"
+            ],
+            "usage": "worker info <tid>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "tid",
+                "usage": "<tid>",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Get detailed information about a worker",
+            "name": "info",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "get": {
+            "full_cmd": [
+              "worker",
+              "get"
+            ],
+            "usage": "worker get [-a --all-nodes] [variable]",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "variable",
+                "usage": "[variable]",
+                "help": "Variable name to get, or none to get all variables",
+                "help_first_line": "Variable name to get, or none to get all variables",
+                "required": false,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "all-nodes",
+                "usage": "-a --all-nodes",
+                "help": "Gather variable values from all nodes",
+                "help_first_line": "Gather variable values from all nodes",
+                "short": [
+                  "a"
+                ],
+                "long": [
+                  "all-nodes"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Get worker parameter",
+            "name": "get",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "set": {
+            "full_cmd": [
+              "worker",
+              "set"
+            ],
+            "usage": "worker set [-a --all-nodes] <variable> <value>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "variable",
+                "usage": "<variable>",
+                "help": "Variable node to set",
+                "help_first_line": "Variable node to set",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              },
+              {
+                "name": "value",
+                "usage": "<value>",
+                "help": "Value to set the variable to",
+                "help_first_line": "Value to set the variable to",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "all-nodes",
+                "usage": "-a --all-nodes",
+                "help": "Set variable values on all nodes",
+                "help_first_line": "Set variable values on all nodes",
+                "short": [
+                  "a"
+                ],
+                "long": [
+                  "all-nodes"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Set worker parameter",
+            "name": "set",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Manage background workers",
+        "name": "worker",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "block": {
+        "full_cmd": [
+          "block"
+        ],
+        "usage": "block <SUBCOMMAND>",
+        "subcommands": {
+          "list-errors": {
+            "full_cmd": [
+              "block",
+              "list-errors"
+            ],
+            "usage": "block list-errors",
+            "subcommands": {},
+            "args": [],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "List all blocks that currently have a resync error",
+            "name": "list-errors",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "info": {
+            "full_cmd": [
+              "block",
+              "info"
+            ],
+            "usage": "block info <hash>",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "hash",
+                "usage": "<hash>",
+                "help": "Hash of the block for which to retrieve information",
+                "help_first_line": "Hash of the block for which to retrieve information",
+                "required": true,
+                "double_dash": "Optional",
+                "hide": false
+              }
+            ],
+            "flags": [],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Get detailed information about a single block",
+            "name": "info",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "retry-now": {
+            "full_cmd": [
+              "block",
+              "retry-now"
+            ],
+            "usage": "block retry-now [--all] [blocks]…",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "blocks",
+                "usage": "[blocks]…",
+                "help": "Hashes of the block to retry to resync now",
+                "help_first_line": "Hashes of the block to retry to resync now",
+                "required": false,
+                "double_dash": "Optional",
+                "var": true,
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "all",
+                "usage": "--all",
+                "help": "Retry all blocks that have a resync error",
+                "help_first_line": "Retry all blocks that have a resync error",
+                "short": [],
+                "long": [
+                  "all"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Retry now the resync of one or many blocks",
+            "name": "retry-now",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          },
+          "purge": {
+            "full_cmd": [
+              "block",
+              "purge"
+            ],
+            "usage": "block purge [--yes] <blocks>…",
+            "subcommands": {},
+            "args": [
+              {
+                "name": "blocks",
+                "usage": "<blocks>…",
+                "help": "Hashes of the block to purge",
+                "help_first_line": "Hashes of the block to purge",
+                "required": true,
+                "double_dash": "Optional",
+                "var": true,
+                "hide": false
+              }
+            ],
+            "flags": [
+              {
+                "name": "yes",
+                "usage": "--yes",
+                "help": "Mandatory to confirm this operation",
+                "help_first_line": "Mandatory to confirm this operation",
+                "short": [],
+                "long": [
+                  "yes"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Delete all objects referencing a missing block",
+            "name": "purge",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Low-level node-local debug operations on data blocks",
+        "name": "block",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "meta": {
+        "full_cmd": [
+          "meta"
+        ],
+        "usage": "meta <SUBCOMMAND>",
+        "subcommands": {
+          "snapshot": {
+            "full_cmd": [
+              "meta",
+              "snapshot"
+            ],
+            "usage": "meta snapshot [--all]",
+            "subcommands": {},
+            "args": [],
+            "flags": [
+              {
+                "name": "all",
+                "usage": "--all",
+                "help": "Run on all nodes instead of only local node",
+                "help_first_line": "Run on all nodes instead of only local node",
+                "short": [],
+                "long": [
+                  "all"
+                ],
+                "hide": false,
+                "global": false
+              }
+            ],
+            "mounts": [],
+            "unknown_flags": null,
+            "hide": false,
+            "args_override_self": true,
+            "help": "Save a snapshot of the metadata db file",
+            "name": "snapshot",
+            "aliases": [],
+            "hidden_aliases": [],
+            "examples": [],
+            "headings": []
+          }
+        },
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "subcommand_required": true,
+        "args_override_self": true,
+        "help": "Operations on the metadata db",
+        "name": "meta",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "convert-db": {
+        "full_cmd": [
+          "convert-db"
+        ],
+        "usage": "convert-db <FLAGS>",
+        "subcommands": {},
+        "args": [],
+        "flags": [
+          {
+            "name": "i",
+            "usage": "-i <input-path>",
+            "help": "Input database path (not the same as `metadata_dir`, see <https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/#db_engine>",
+            "help_first_line": "Input database path (not the same as `metadata_dir`, see <https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/#db_engine>",
+            "short": [
+              "i"
+            ],
+            "long": [],
+            "required": true,
+            "hide": false,
+            "global": false,
+            "arg": {
+              "name": "input-path",
+              "usage": "<input-path>",
+              "required": true,
+              "double_dash": "Optional",
+              "hide": false
+            }
+          },
+          {
+            "name": "a",
+            "usage": "-a <input-engine>",
+            "help": "Input database engine (lmdb or sqlite; limited by db engines enabled in this build)",
+            "help_first_line": "Input database engine (lmdb or sqlite; limited by db engines enabled in this build)",
+            "short": [
+              "a"
+            ],
+            "long": [],
+            "required": true,
+            "hide": false,
+            "global": false,
+            "arg": {
+              "name": "input-engine",
+              "usage": "<input-engine>",
+              "required": true,
+              "double_dash": "Optional",
+              "hide": false
+            }
+          },
+          {
+            "name": "o",
+            "usage": "-o <output-path>",
+            "help": "Output database path",
+            "help_first_line": "Output database path",
+            "short": [
+              "o"
+            ],
+            "long": [],
+            "required": true,
+            "hide": false,
+            "global": false,
+            "arg": {
+              "name": "output-path",
+              "usage": "<output-path>",
+              "required": true,
+              "double_dash": "Optional",
+              "hide": false
+            }
+          },
+          {
+            "name": "b",
+            "usage": "-b <output-engine>",
+            "help": "Output database engine",
+            "help_first_line": "Output database engine",
+            "short": [
+              "b"
+            ],
+            "long": [],
+            "required": true,
+            "hide": false,
+            "global": false,
+            "arg": {
+              "name": "output-engine",
+              "usage": "<output-engine>",
+              "required": true,
+              "double_dash": "Optional",
+              "hide": false
+            }
+          },
+          {
+            "name": "lmdb-map-size",
+            "usage": "--lmdb-map-size <bytes>",
+            "help": "LMDB map size override (supported suffixes: B, KiB, MiB, GiB, TiB, PiB)",
+            "help_first_line": "LMDB map size override (supported suffixes: B, KiB, MiB, GiB, TiB, PiB)",
+            "short": [],
+            "long": [
+              "lmdb-map-size"
+            ],
+            "hide": false,
+            "global": false,
+            "arg": {
+              "name": "bytes",
+              "usage": "<bytes>",
+              "required": true,
+              "double_dash": "Optional",
+              "hide": false
+            }
+          }
+        ],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Convert metadata db between database engine formats",
+        "name": "convert-db",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "admin-api-schema": {
+        "full_cmd": [
+          "admin-api-schema"
+        ],
+        "usage": "admin-api-schema",
+        "subcommands": {},
+        "args": [],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": true,
+        "args_override_self": true,
+        "help": "Output openapi JSON schema for admin api",
+        "name": "admin-api-schema",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "json-api": {
+        "full_cmd": [
+          "json-api"
+        ],
+        "usage": "json-api <endpoint> [payload]",
+        "subcommands": {},
+        "args": [
+          {
+            "name": "endpoint",
+            "usage": "<endpoint>",
+            "help": "The admin API endpoint to invoke, e.g. `GetClusterStatus`",
+            "help_first_line": "The admin API endpoint to invoke, e.g. `GetClusterStatus`",
+            "required": true,
+            "double_dash": "Optional",
+            "hide": false
+          },
+          {
+            "name": "payload",
+            "usage": "[payload]",
+            "help": "The JSON payload, or `-` to read from `stdin`",
+            "help_first_line": "The JSON payload, or `-` to read from `stdin`",
+            "required": false,
+            "double_dash": "Optional",
+            "hide": false
+          }
+        ],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Directly invoke the admin API using a JSON payload. The result is printed to `stdout` in JSON format",
+        "name": "json-api",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      },
+      "completions": {
+        "full_cmd": [
+          "completions"
+        ],
+        "usage": "completions <shell>",
+        "subcommands": {},
+        "args": [
+          {
+            "name": "shell",
+            "usage": "<shell>",
+            "required": true,
+            "double_dash": "Optional",
+            "hide": false
+          }
+        ],
+        "flags": [],
+        "mounts": [],
+        "unknown_flags": null,
+        "hide": false,
+        "args_override_self": true,
+        "help": "Generate completions for a shell",
+        "name": "completions",
+        "aliases": [],
+        "hidden_aliases": [],
+        "examples": [],
+        "headings": []
+      }
+    },
+    "args": [],
+    "flags": [
+      {
+        "name": "rpc-host",
+        "usage": "-h --rpc-host <rpc-host>",
+        "help": "Host to connect to for admin operations, in the format: `<full-node-id>@<ip>:<port>`",
+        "help_first_line": "Host to connect to for admin operations, in the format: `<full-node-id>@<ip>:<port>`",
+        "short": [
+          "h"
+        ],
+        "long": [
+          "rpc-host"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "rpc-host",
+          "usage": "<rpc-host>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "env": "GARAGE_RPC_HOST"
+      },
+      {
+        "name": "allow-world-readable-secrets",
+        "usage": "--allow-world-readable-secrets <allow-world-readable-secrets>",
+        "help": "Skip permission check on files containing secrets",
+        "help_first_line": "Skip permission check on files containing secrets",
+        "short": [],
+        "long": [
+          "allow-world-readable-secrets"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "allow-world-readable-secrets",
+          "usage": "<allow-world-readable-secrets>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "env": "GARAGE_ALLOW_WORLD_READABLE_SECRETS"
+      },
+      {
+        "name": "rpc-secret",
+        "usage": "-s --rpc-secret <rpc-secret>",
+        "help": "RPC secret network key, used to replace `rpc_secret` in config.toml when running the daemon or doing admin operations",
+        "help_first_line": "RPC secret network key, used to replace `rpc_secret` in config.toml when running the daemon or doing admin operations",
+        "short": [
+          "s"
+        ],
+        "long": [
+          "rpc-secret"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "rpc-secret",
+          "usage": "<rpc-secret>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "env": "GARAGE_RPC_SECRET"
+      },
+      {
+        "name": "rpc-secret-file",
+        "usage": "--rpc-secret-file <rpc-secret-file>",
+        "help": "RPC secret network key, used to replace `rpc_secret` in config.toml and rpc-secret when running the daemon or doing admin operations",
+        "help_first_line": "RPC secret network key, used to replace `rpc_secret` in config.toml and rpc-secret when running the daemon or doing admin operations",
+        "short": [],
+        "long": [
+          "rpc-secret-file"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "rpc-secret-file",
+          "usage": "<rpc-secret-file>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "env": "GARAGE_RPC_SECRET_FILE"
+      },
+      {
+        "name": "admin-token",
+        "usage": "--admin-token <admin-token>",
+        "help": "Admin API authentication token, replaces `admin.admin_token` in config.toml when running the Garage daemon",
+        "help_first_line": "Admin API authentication token, replaces `admin.admin_token` in config.toml when running the Garage daemon",
+        "short": [],
+        "long": [
+          "admin-token"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "admin-token",
+          "usage": "<admin-token>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "env": "GARAGE_ADMIN_TOKEN"
+      },
+      {
+        "name": "admin-token-file",
+        "usage": "--admin-token-file <admin-token-file>",
+        "help": "Admin API authentication token file path, replaces `admin.admin_token` in config.toml and admin-token when running the Garage daemon",
+        "help_first_line": "Admin API authentication token file path, replaces `admin.admin_token` in config.toml and admin-token when running the Garage daemon",
+        "short": [],
+        "long": [
+          "admin-token-file"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "admin-token-file",
+          "usage": "<admin-token-file>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "env": "GARAGE_ADMIN_TOKEN_FILE"
+      },
+      {
+        "name": "metrics-token",
+        "usage": "--metrics-token <metrics-token>",
+        "help": "Metrics API authentication token, replaces `admin.metrics_token` in config.toml when running the Garage daemon",
+        "help_first_line": "Metrics API authentication token, replaces `admin.metrics_token` in config.toml when running the Garage daemon",
+        "short": [],
+        "long": [
+          "metrics-token"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "metrics-token",
+          "usage": "<metrics-token>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "env": "GARAGE_METRICS_TOKEN"
+      },
+      {
+        "name": "metrics-token-file",
+        "usage": "--metrics-token-file <metrics-token-file>",
+        "help": "Metrics API authentication token file path, replaces `admin.metrics_token` in config.toml and metrics-token when running the Garage daemon",
+        "help_first_line": "Metrics API authentication token file path, replaces `admin.metrics_token` in config.toml and metrics-token when running the Garage daemon",
+        "short": [],
+        "long": [
+          "metrics-token-file"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "metrics-token-file",
+          "usage": "<metrics-token-file>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "env": "GARAGE_METRICS_TOKEN_FILE"
+      },
+      {
+        "name": "config",
+        "usage": "-c --config <config-file>",
+        "help": "Path to configuration file",
+        "help_first_line": "Path to configuration file",
+        "short": [
+          "c"
+        ],
+        "long": [
+          "config"
+        ],
+        "hide": false,
+        "global": false,
+        "arg": {
+          "name": "config-file",
+          "usage": "<config-file>",
+          "required": true,
+          "double_dash": "Optional",
+          "hide": false
+        },
+        "default": [
+          "/etc/garage.toml"
+        ],
+        "env": "GARAGE_CONFIG_FILE"
+      }
+    ],
+    "mounts": [],
+    "unknown_flags": null,
+    "hide": false,
+    "subcommand_required": true,
+    "args_override_self": true,
+    "name": "garage",
+    "aliases": [],
+    "hidden_aliases": [],
+    "examples": [],
+    "headings": []
+  },
+  "config": {
+    "props": {},
+    "sources": {},
+    "files": []
+  },
+  "version": "2.6.0",
+  "usage": "",
+  "complete": {},
+  "about": "Structure for secret values or paths that are passed as CLI arguments or environment variables, instead of in the config file",
+  "unknown_flags": null
+}
