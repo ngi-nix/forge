@@ -74,7 +74,8 @@ let
             arguments and thus also this flag.
 
             To let a user change a value of the default command, put the value
-            here and not in `process.argv`.
+            here and not in `process.argv`. This is not possible together with
+            `process.usageSpec`.
           '';
           example = "--base-url";
         };

@@ -124,6 +124,31 @@ let
 
       # A link to an upstream reference, as the last line of a section.
       describeReference = title: link: lib.optional (link != null) "  ${title}: ${link}\n";
+
+      # The command line of `process.usageSpec`: the usage line of each
+      # command, then its flags and arguments.
+      describeCommand =
+        command:
+        let
+          item =
+            entry:
+            "    ${entry.usage}\n${lib.optionalString (entry.help or null != null) "        ${entry.help}\n"}";
+          visible = lib.filter (entry: !(entry.hide or false));
+        in
+        # The `usage` of a subcommand starts with its name.
+        [
+          "  ${
+              lib.concatStringsSep " " (
+                [ process.usageSpec.bin ]
+                ++ lib.optionals (command.full_cmd or [ ] != [ ]) (lib.init command.full_cmd)
+                ++ [ command.usage ]
+              )
+            }\n"
+        ]
+        ++ map item (visible (command.args or [ ]) ++ visible (command.flags or [ ]))
+        ++ lib.concatMap describeCommand (
+          lib.filter (command: !(command.hide or false)) (lib.attrValues (command.subcommands or { }))
+        );
     in
     lib.concatStrings [
       "The arguments are given to the service. They replace the default arguments. $XDG_CONFIG_HOME in an argument is the directory of the configuration files:\n  ${lib.concatStringsSep " " process.argv}\n"
@@ -145,7 +170,8 @@ let
         )
       )
       (section "Command line:" (
-        describeReference "Other arguments of the service" process.references.commandLine
+        lib.optionals (process.usageSpec != null) (describeCommand process.usageSpec.cmd)
+        ++ describeReference "Other arguments of the service" process.references.commandLine
       ))
     ]
   );
@@ -220,14 +246,17 @@ let
     done
   '';
 in
-pkgs.writeShellApplication {
-  inherit name;
-  runtimeInputs = [ pkgs.coreutils ];
-  passthru.help = helpText;
-  text = ''
-    XDG_CONFIG_HOME=''${XDG_CONFIG_HOME:-$(mktemp --directory)}
-    export XDG_CONFIG_HOME
-    ${lib.concatMapStrings linkConfigFile enabledConfigFiles}
-    ${if supervise then runSupervisor else "exec ${startScript} \"$@\""}
-  '';
-}
+lib.throwIf (process.usageSpec != null && flagVariables != { })
+  "${name}: with `process.usageSpec`, these environment variables must not have a flag, because the arguments of a user replace these flags: ${lib.concatStringsSep ", " (lib.attrNames flagVariables)}."
+  pkgs.writeShellApplication
+  {
+    inherit name;
+    runtimeInputs = [ pkgs.coreutils ];
+    passthru.help = helpText;
+    text = ''
+      XDG_CONFIG_HOME=''${XDG_CONFIG_HOME:-$(mktemp --directory)}
+      export XDG_CONFIG_HOME
+      ${lib.concatMapStrings linkConfigFile enabledConfigFiles}
+      ${if supervise then runSupervisor else "exec ${startScript} \"$@\""}
+    '';
+  }
