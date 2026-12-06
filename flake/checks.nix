@@ -82,9 +82,42 @@
             "shells.${shellName}" = lib.removeAttrs shell subDrvs;
           }
         ) config.devShells
-        # Each `<name>.env.json` file of a recipe is the JSON of the
-        # `<name>.env.schema` file next to it.
+        # Each `<program>.usage.json` file of a recipe is the JSON of the
+        # `<program>.usage.kdl` file next to it.
         // {
+          usage-specs =
+            let
+              specs = lib.filter (file: lib.hasSuffix ".usage.kdl" (toString file)) (
+                lib.filesystem.listFilesRecursive ../recipes
+              );
+            in
+            pkgs.runCommand "usage-specs"
+              {
+                nativeBuildInputs = [
+                  pkgs.usage
+                  pkgs.jq
+                ];
+              }
+              ''
+                ${lib.concatMapStrings (
+                  kdl:
+                  let
+                    json = dirOf kdl + "/${lib.removeSuffix ".kdl" (baseNameOf kdl)}.json";
+                  in
+                  ''
+                    usage generate json --file ${kdl} | jq --sort-keys . > generated.json
+                    jq --sort-keys . ${json} > expected.json
+                    if ! diff -u expected.json generated.json; then
+                      echo "${json} is not the JSON of ${kdl}. Run \`usage generate json --file\` to make it again." >&2
+                      exit 1
+                    fi
+                  ''
+                ) specs}
+                touch $out
+              '';
+
+          # Each `<name>.env.json` file of a recipe is the JSON of the
+          # `<name>.env.schema` file next to it.
           env-specs =
             let
               schemas = lib.filter (file: lib.hasSuffix ".env.schema" (toString file)) (
@@ -118,17 +151,28 @@
                 touch $out
               '';
 
-          # Each JSON Schema of a recipe records the version of the package
-          # that it comes from in its `$comment`. The check fails when the
-          # package has a different version, because the configuration file
-          # can be different.
+          # Each usage spec and JSON Schema of a recipe records the version of
+          # the package that it comes from: a `// ... from the source of
+          # <package> <version>.` comment in the KDL file, or the `$comment` of
+          # the JSON Schema. The check fails when the package has a different
+          # version, because the command line or the configuration file can
+          # be different.
           spec-versions =
             let
-              files = lib.filter (file: lib.hasSuffix ".schema.json" (toString file)) (
-                lib.filesystem.listFilesRecursive ../recipes
-              );
+              files = lib.filter (
+                file: lib.hasSuffix ".usage.kdl" (toString file) || lib.hasSuffix ".schema.json" (toString file)
+              ) (lib.filesystem.listFilesRecursive ../recipes);
 
-              record = file: (lib.importJSON file)."$comment" or "";
+              record =
+                file:
+                if lib.hasSuffix ".schema.json" (toString file) then
+                  (lib.importJSON file)."$comment" or ""
+                else
+                  lib.findFirst (lib.hasPrefix "//") "" (
+                    lib.filter (line: builtins.match ".*from the source of .*" line != null) (
+                      lib.splitString "\n" (builtins.readFile file)
+                    )
+                  );
 
               problem =
                 file:
