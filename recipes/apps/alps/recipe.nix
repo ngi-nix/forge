@@ -57,24 +57,31 @@ in
     services = {
       components.alps = {
         process = {
-          configData."config.toml" = {
-            text = ''
-              [server]
-              addr = ":${toString app.parameters.port}"
-              # Trust `X-Forwarded-For` and `X-Forwarded-Proto` of the reverse proxy
-              # (rate limiting by client address, HTTPS origin and secure cookies)
-              trusted_proxies = [ "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7" ]
-
-              [provider]
-              type = "imap"
-
-              [provider.imap]
-              server = "imaps://mail.example.com:993"
-
-              [smtp]
-              server = "smtps://mail.example.com:465"
-            '';
-            path = "config.toml";
+          configModule = {
+            inputs = import ./_upstream/config-files.nix;
+            modules = [
+              {
+                settings = {
+                  server = {
+                    addr = ":${toString app.parameters.port}";
+                    # Trust `X-Forwarded-For` and `X-Forwarded-Proto` of the reverse proxy
+                    # (rate limiting by client address, HTTPS origin and secure cookies)
+                    trusted_proxies = [
+                      "127.0.0.0/8"
+                      "10.0.0.0/8"
+                      "172.16.0.0/12"
+                      "192.168.0.0/16"
+                      "::1/128"
+                      "fc00::/7"
+                    ];
+                  };
+                  provider.imap.server = "imaps://mail.example.com:993";
+                  smtp.server = "smtps://mail.example.com:465";
+                };
+              }
+            ];
+            settings."config.toml" = [ "settings" ];
+            schemas."config.toml" = lib.importJSON ./config.toml.schema.json;
           };
           references.configFile = "https://git.sr.ht/~migadu/alps/tree/main/item/docs/CONFIGURATION.md";
           command = pkgs.alps;
