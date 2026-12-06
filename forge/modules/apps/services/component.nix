@@ -24,6 +24,9 @@
           (lib.modules.importApply (forge-inputs.nixpkgs + "/lib/services/config-data.nix") {
             inherit pkgs;
           })
+          ./environment.nix
+          ./config-files.nix
+          ./references.nix
           {
             options = {
               command = lib.mkOption {
@@ -39,29 +42,17 @@
               argv = lib.mkOption {
                 type = lib.types.listOf lib.types.singleLineStr;
                 default = [ ];
-                description = "List of arguments that will be passed to the main program.";
+                description = ''
+                  Default arguments of the main program. If the runner of the
+                  service gets arguments, these arguments replace `argv`. In
+                  these arguments, the runner replaces `$XDG_CONFIG_HOME` and
+                  `''${XDG_CONFIG_HOME}` with the directory of the configuration
+                  files.
+                '';
                 example = [
                   "--config"
                   "service.toml"
                 ];
-              };
-
-              environment = lib.mkOption {
-                type = lib.types.attrsOf (lib.types.coercedTo lib.types.int toString lib.types.str);
-                default = { };
-                description = ''
-                  Environment variables passed to the service.
-
-                  Integers are converted to strings, for example
-                  `PORT = app.parameters.port`.
-                '';
-                example = lib.literalExpression ''
-                  {
-                    DEBUG = "1";
-                    LOG_LEVEL = "info";
-                    PORT = 8080;
-                  }
-                '';
               };
 
               preStart = lib.mkOption {
