@@ -11,6 +11,8 @@ let
 
   # The default operator password (in containers, in the NixOS VM and in tests).
   operatorPassword = app.services.components.offen.secrets.operator-password.value;
+
+  offenUrl = "http://localhost:${toString app.services.components.offen.endpoints.web.forwardedPort}";
 in
 {
   apps.offen = {
@@ -26,13 +28,39 @@ in
       First, launch the app [in a container](app/${app.name}#run-container) or
       [in a NixOS VM](app/${app.name}#run-nixos).
 
-      #### Web Interface
+      The web interface works only on `localhost` or over HTTPS, because it needs
+      to encrypt data in the browser.
 
-      Open the [web interface](http://localhost:${toString app.services.components.offen.endpoints.web.forwardedPort}) and log in as
-      the default operator, created on the first start:
+      #### Operator
+
+      Open the [login page](${offenUrl}/login/) and log in as the default
+      operator, created on the first start:
 
       - Email: `${app.parameters.operatorEmail}`
       - Password: `${operatorPassword}`
+
+      After login, the auditorium view provides operator account statistics,
+      such as page views, visitors, referrers and top pages.
+
+      Use **Console** (`/console/`) to change operator password and email,
+      create more accounts, and share accounts with other operators (invitations
+      are sent by email, which needs SMTP configuration).
+
+      To collect statistics of a website, copy the **Embed code** of the account
+      from its auditorium, and add it to the HTML of each page of the website:
+
+      ```html
+      <script async src="${offenUrl}/script.js" data-account-id="<account-id>"></script>
+      ```
+
+      Offen shows a consent banner to each visitor of the website, and collects
+      data only after the visitor opts in.
+
+      #### Website visitors
+
+      Visitors can open the [user auditorium](${offenUrl}/auditorium/) in the
+      same browser, to review the data which Offen collected about them, change
+      their consent, or delete their data.
     '';
 
     links = {
