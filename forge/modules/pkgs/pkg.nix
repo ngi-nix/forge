@@ -184,7 +184,7 @@
     test = lib.mkOption {
       type = lib.types.submoduleWith {
         inherit specialArgs;
-        modules = [ ./test.nix ];
+        modules = [ ./pkg/test.nix ];
       };
       default = { };
       description = "Test configuration";

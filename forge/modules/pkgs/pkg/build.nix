@@ -20,7 +20,7 @@
         {
           options = {
             # Builder-specific options are defined in separate modular
-            # files in forge/modules/builders/ directory.
+            # files in forge/modules/pkgs/pkg/build/builders/ directory.
             # Each builder module defines its own options and configuration logic.
 
             # Common builder options (available to all builders)
