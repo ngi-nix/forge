@@ -5,7 +5,6 @@
       config,
       pkgs,
       lib,
-      system,
       ...
     }:
 
@@ -44,7 +43,7 @@
           pkgs.git-cliff
           pkgs.podman-compose
           pkgs.systemd-manager-tui
-          forge-inputs.self.legacyPackages.${system}.elm2nix
+          (pkgs.callPackage ../../forge/packages/elm2nix.nix { inherit forge-inputs; })
         ];
 
         docs = config.packages._forge.docs.nativeBuildInputs ++ [

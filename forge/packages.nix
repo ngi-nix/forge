@@ -10,6 +10,8 @@
 }:
 
 let
+  highlight-js = pkgs.callPackage ./packages/highlight-js.nix { };
+
   evalForgeModules =
     modules:
     flake-parts-lib.evalFlakeModule {
@@ -90,7 +92,7 @@ let
       inherit appIcons appScreenshots;
       buildElmApplication =
         let
-          elm2nix = pkgs.callPackage ../flake/packages/elm2nix.nix { inherit forge-inputs; };
+          elm2nix = pkgs.callPackage ./packages/elm2nix.nix { inherit forge-inputs; };
           elm2nixLib = forge-inputs.elm2nix.lib.elm2nix pkgs;
           generateRegistryDat = pkgs.callPackage "${forge-inputs.elm2nix}/nix/generate-registry-dat.nix" {
             inherit elm2nix;
@@ -99,15 +101,15 @@ let
         elm2nixLib.buildElmApplication.override {
           inherit generateRegistryDat;
         };
-      highlight-js = pkgs.callPackage ../flake/packages/highlight-js.nix { };
+      inherit highlight-js;
     };
 
-    ui-dev = pkgs.callPackage ../flake/packages/forge-ui-dev.nix {
+    ui-dev = pkgs.callPackage ./packages/ui-dev.nix {
       inherit (config.packages) _forge;
-      highlight-js = pkgs.callPackage ../flake/packages/highlight-js.nix { };
+      inherit highlight-js;
     };
 
-    docs = pkgs.callPackage ../flake/packages/forge-docs.nix { };
+    docs = pkgs.callPackage ./packages/docs.nix { };
 
     report =
       let
@@ -160,7 +162,7 @@ let
 
   # Run, build, evaluate or enter a shell of an app of this flake with its parameters set
   # (`nix run .#forge -- run <app>.<output> --set <name>=<value>`).
-  forgeCli = pkgs.callPackage ../flake/packages/forge-cli {
+  forgeCli = pkgs.callPackage ./packages/forge-cli {
     flake = self-inputs.self;
     forge = forge-inputs.self;
   };
