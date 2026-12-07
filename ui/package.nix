@@ -5,6 +5,7 @@
   jq,
   symlinkJoin,
   esbuild,
+  nodejs,
 
   appIcons,
   appScreenshots,
@@ -29,6 +30,15 @@ let
     doMinification = true;
     useTerser = true;
     enableOptimizations = true;
+  };
+
+  validateConfig = buildElmApplication {
+    pname = "forge-ui-validate-config";
+    version = "0.1.0";
+    src = ./.;
+    elmLock = ./elm.lock;
+    entry = [ "src/ValidateConfig.elm" ];
+    output = "validate-config.js";
   };
 
   fonts = runCommand "forge-fonts" { } ''
@@ -81,6 +91,9 @@ symlinkJoin {
     # Symlink config files
     ln -s ${_forge.config} forge-config.json
     ln -s ${_forge.options} forge-options.json
+
+    # validate generated json against the Elm ui decoder to prevent production breaking runtime errors
+    ${lib.getExe nodejs} ${./tests/validate-config.js} ${validateConfig}/validate-config.js forge-config.json forge-options.json
 
     # Create resources directory and copy default icon
     mkdir -p resources/apps
