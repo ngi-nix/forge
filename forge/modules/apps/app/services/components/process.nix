@@ -12,7 +12,7 @@
       inherit pkgs;
     })
     (lib.modules.importApply ./process/config-data.nix { inherit app component pkgs; })
-    ./process/environment.nix
+    (lib.modules.importApply ./process/environment.nix app)
     ./process/config-files.nix
     ./process/references.nix
   ];

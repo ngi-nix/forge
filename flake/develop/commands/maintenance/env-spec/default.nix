@@ -17,7 +17,7 @@ in
   text = ''
     if [ "$#" -eq 0 ]; then
       echo "Usage: env-spec <name>.env.schema..." >&2
-      echo "Write <name>.env.json, the JSON of \`process.environment\`, next to each <name>.env.schema." >&2
+      echo "Write <name>.env.json, the JSON of the app \`parameters\`, next to each <name>.env.schema." >&2
       exit 1
     fi
     for schema in "$@"; do
@@ -29,5 +29,5 @@ in
   '';
 }).overrideAttrs
   (_: {
-    meta.description = "make the JSON of `process.environment` from an env-spec file";
+    meta.description = "make the JSON of the app `parameters` from an env-spec file";
   })
