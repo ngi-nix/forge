@@ -38,7 +38,8 @@
           isRunnable app.test.services
           && (app.services.runtimes.container.enable || app.services.runtimes.nixos.enable)
         )
-        || isRunnable app.test.programs;
+        || isRunnable app.test.programs
+        || app.test.extra != { };
     in
     {
       checks =
