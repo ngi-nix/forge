@@ -7,6 +7,9 @@
   system,
   ...
 }:
+let
+  forge-lib = (import ../lib.nix { inherit lib; }).flake.lib;
+in
 {
   options.forge = lib.mkOption {
     description = "Module-system framework for building packages and apps (eg. NixOS VMs, or Podman containers) using those packages.";
@@ -22,7 +25,7 @@
         # Avoid an infinite recursion when generating `options`
         # (eg. with `forge-lib.mkAliasOptionModule`)
         # from a `forge-lib` that would otherwise be taken from `config._module.args.forge-lib`.
-        forge-lib = (import ./lib.nix { inherit lib; }).flake.lib;
+        inherit forge-lib;
         pkgs =
           # This is the `_module.args.pkgs` in `perSystem`.
           # it not necessarily the builder's native `pkgs`
@@ -61,13 +64,13 @@
         getTestOptions =
           config: type:
           lib.types.submodule (
-            lib.modules.importApply ./test-options.nix {
+            lib.modules.importApply ./common/test-options.nix {
               inherit config type;
             }
           );
       };
       modules = [
-        forge/crossSystem.nix
+        ./crossSystem.nix
         {
           options = {
             enable = lib.mkOption {
@@ -100,23 +103,8 @@
             };
 
             categories = lib.mkOption {
-              type = lib.types.attrsOf (
-                lib.types.submodule {
-                  options = {
-                    name = lib.mkOption {
-                      type = lib.types.str;
-                      visible = false;
-                      internal = true;
-                    };
-                    description = lib.mkOption {
-                      type = lib.types.str;
-                      visible = false;
-                      internal = true;
-                    };
-                  };
-                }
-              );
-              default = (import ./lib.nix { inherit lib; }).flake.lib.categories;
+              type = lib.types.attrsOf (lib.types.submodule ./apps/app/categories.nix);
+              default = forge-lib.categories;
               description = "List of application categories.";
               internal = true;
             };

@@ -8,8 +8,8 @@
 }:
 {
   imports = [
-    ../assertions-warnings.nix
-    ../recipe-metadata.nix
+    ../common/assertions-warnings.nix
+    ../common/recipe-metadata.nix
     pkg/build.nix
   ];
   config._recipeType = "pkgs";

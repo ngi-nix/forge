@@ -9,7 +9,7 @@ let
   flakeModules = {
     base = flakeArgs: {
       imports = [
-        ./modules/lib.nix
+        ./lib.nix
         {
           # Expose the `inputs` from `ngi-forge`
           # Note that this `inputs` is always `ngi-forge`'s,
