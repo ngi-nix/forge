@@ -94,4 +94,18 @@ test.describe("Run Modal and Hash State", () => {
       expect(clipboardText).toMatch("nix shell");
     }).toPass();
   });
+
+  for (const runtime of ["program", "shell", "container", "nixos"]) {
+    test(`docs link of ${runtime} runtime points to its section`, async ({ page }) => {
+      await page.goto(`${targetPage}#run-${runtime}`);
+      const modal = page.getByTestId("run-modal-container");
+      await expect(modal).toBeVisible();
+
+      await expect(modal.locator(`#run-${runtime}`)).toHaveClass(/active/);
+      await expect(modal.getByRole("link", { name: "Docs" })).toHaveAttribute(
+        "href",
+        `docs/manuals/contributor/how_to/app_recipe.html#${runtime}-runtime`,
+      );
+    });
+  }
 });
