@@ -157,37 +157,35 @@ in
       };
     };
 
-    parameters = {
-      port = {
-        value = 9090;
-        description = "Port of the cdxgen server API.";
-      };
-    };
+    parameters = lib.mkMerge [
+      (lib.importJSON ./cdxgen.env.json)
+      {
+        port = {
+          value = 9090;
+          description = "Port of the cdxgen server API.";
+        };
+        CDXGEN_SERVER_HOST = {
+          value = "0.0.0.0";
+          description = "Address that the server listens on.";
+          environment = "CDXGEN_SERVER_HOST";
+        };
+      }
+    ];
 
     services = {
       components.cdxgen = {
         process.command = pkgs.cdxgen;
-        process.argv = [ "--server" ];
+        process.argv = [
+          "--server"
+          "--server-host"
+          "$CDXGEN_SERVER_HOST"
+          "--server-port"
+          (toString app.parameters.port)
+        ];
         process.references = {
           commandLine = "https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/CLI.md";
           environment = "https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/ENV.md";
         };
-        process.environment = lib.mkMerge [
-          (lib.importJSON ./cdxgen.env.json)
-          {
-            CDXGEN_SERVER_HOST = {
-              description = "Address that the server listens on.";
-              default = "0.0.0.0";
-              flag = "--server-host";
-            };
-            CDXGEN_SERVER_PORT = {
-              description = "Port that the server listens on.";
-              type = "integer";
-              default = app.parameters.port;
-              flag = "--server-port";
-            };
-          }
-        ];
         endpoints = {
           api = {
             port = app.parameters.port;
@@ -240,21 +238,21 @@ in
       '';
       services.containerScript = ''
         podman image inspect --format '{{ index .Labels "usage" }}' localhost/cdxgen:latest |
-          grep --fixed-strings -- "CDXGEN_SERVER_PORT, --server-port"
+          grep --fixed-strings -- "Default: 0.0.0.0."
 
-        # Without arguments, the environment variables give the flags.
+        # The default arguments get the environment variables.
         podman run --detach --name configured --network none \
-          --env CDXGEN_SERVER_HOST=127.0.0.1 --env CDXGEN_SERVER_PORT=9191 localhost/cdxgen:latest
+          --env CDXGEN_SERVER_HOST=127.0.0.1 localhost/cdxgen:latest
         for i in $(seq 1 10); do
           if podman logs configured 2>&1 | grep --quiet "Running:"; then break; fi
           sleep 1
         done
         logs=$(podman logs configured 2>&1)
-        grep -- "Running: .*/cdxgen --server --server-host 127.0.0.1 --server-port 9191$" <<<"$logs"
+        grep -- "Running: .*/cdxgen --server --server-host 127.0.0.1 --server-port ${toString app.parameters.port}$" <<<"$logs"
         podman rm --force configured
 
-        # The arguments replace the default arguments and the flags.
-        logs=$(podman run --rm --network none --env CDXGEN_SERVER_PORT=9191 localhost/cdxgen:latest --version 2>&1)
+        # The arguments replace the default arguments.
+        logs=$(podman run --rm --network none --env CDXGEN_SERVER_HOST=127.0.0.1 localhost/cdxgen:latest --version 2>&1)
         grep "Running: .*/cdxgen --version$" <<<"$logs"
       '';
     };

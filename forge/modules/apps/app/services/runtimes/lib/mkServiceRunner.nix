@@ -10,8 +10,8 @@
 # If the executable gets arguments, the service gets only these arguments, with
 # `$XDG_CONFIG_HOME` and `${XDG_CONFIG_HOME}` replaced by the value of the
 # variable. Thus, a user can give items of `process.argv` that refer to
-# configuration files. Else, the service gets `process.argv` and then the flags
-# of `process.environment`. The items of `process.argv` are double-quoted shell
+# configuration files. Else, the service gets `process.argv`. The items of
+# `process.argv` are double-quoted shell
 # words. Thus, `$VAR` and `${VAR}` expand at service start and each item stays
 # one argument. `$$` is a literal `$`. Other shell syntax has no special
 # meaning.
@@ -97,23 +97,6 @@ let
     '') file.secrets}
   '';
 
-  addFlag =
-    name: variable:
-    let
-      value = "\"\${${name}:-}\"";
-      flag = esc variable.flag;
-    in
-    if variable.type == "boolean" then
-      ''
-        if [ ${value} = true ]; then args+=(${flag}); fi
-      ''
-    else
-      ''
-        if [ -n ${value} ]; then args+=(${flag} ${value}); fi
-      '';
-
-  flagVariables = lib.filterAttrs (_: variable: variable.flag != null) process.environment;
-
   # The text of the image label `usage`.
   helpText = (
     let
@@ -123,44 +106,23 @@ let
         name: variable:
         let
           details = lib.filter (detail: detail != null) [
-            (
-              if variable.description == null then
-                null
-              else
-                lib.concatStringsSep " " (
-                  lib.filter (line: line != "") (map lib.trim (lib.splitString "\n" variable.description))
-                )
-            )
+            (lib.concatStringsSep " " (
+              lib.filter (line: line != "") (map lib.trim (lib.splitString "\n" variable.description))
+            ))
             (if variable.enum != null then "One of: ${lib.concatStringsSep ", " variable.enum}." else null)
             (
-              let
-                minimum = variable.minimum or null;
-                maximum = variable.maximum or null;
-              in
-              if minimum != null && maximum != null then
-                "From ${toString minimum} to ${toString maximum}."
-              else if minimum != null then
-                "At least ${toString minimum}."
-              else if maximum != null then
-                "At most ${toString maximum}."
-              else
+              if variable.value == null then
                 null
-            )
-            (
-              if variable.default == null then
-                null
-              else if variable.default == "" then
+              else if variable.value == "" then
                 "Default: empty."
-              else if lib.isBool variable.default then
-                "Default: ${lib.boolToString variable.default}."
+              else if lib.isBool variable.value then
+                "Default: ${lib.boolToString variable.value}."
               else
-                "Default: ${toString variable.default}."
+                "Default: ${toString variable.value}."
             )
           ];
         in
-        "  ${name}${
-            lib.optionalString (variable.flag != null) ", ${variable.flag}"
-          }\n      ${lib.concatStringsSep " " details}\n";
+        "  ${name}\n      ${lib.concatStringsSep " " details}\n";
 
       describeFile =
         file: "  ${file.path}${lib.optionalString (file.format != null) " (${file.format})"}\n";
@@ -204,7 +166,6 @@ let
       done
     else
       args=(${lib.concatMapStringsSep " " quoteArg process.argv})
-      ${lib.concatStrings (lib.mapAttrsToList addFlag flagVariables)}
     fi
 
     ${lib.optionalString (process.preStart != null) "${process.preStart} || exit"}

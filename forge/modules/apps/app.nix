@@ -8,6 +8,10 @@
   pkgs,
   ...
 }:
+let
+  # The `parameters` before `apply`, which keeps only their values.
+  parameterSpecs = options.parameters.type.merge options.parameters.loc options.parameters.definitionsWithLocations;
+in
 {
   imports = [
     ../common/assertions-warnings.nix
@@ -190,12 +194,61 @@
     };
     parameterDescriptions = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
-      # The `parameters` before `apply`, which keeps only their values.
-      default = lib.mapAttrs (_: parameter: parameter.description) (
-        options.parameters.type.merge options.parameters.loc options.parameters.definitionsWithLocations
-      );
+      default = lib.mapAttrs (_: parameter: parameter.description) parameterSpecs;
       defaultText = lib.literalMD "the `description` of each parameter";
       description = "Descriptions of the parameters, for the UI.";
+      readOnly = true;
+      internal = true;
+    };
+    environmentParameters = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default =
+        let
+          exported = lib.filterAttrs (_: parameter: parameter.environment != null) parameterSpecs;
+          byVariable = lib.groupBy (name: exported.${name}.environment) (lib.attrNames exported);
+          check =
+            name: parameter:
+            let
+              where = "parameter `${name}` of the app `${config.name}`";
+              valueType =
+                if lib.isBool parameter.value then
+                  "boolean"
+                else if lib.isInt parameter.value then
+                  "integer"
+                else
+                  "string";
+            in
+            assert lib.assertMsg (lib.length byVariable.${parameter.environment} == 1)
+              "${where}: the environment variable `${parameter.environment}` is also used by the parameters ${
+                lib.concatStringsSep ", " byVariable.${parameter.environment}
+              }.";
+            assert lib.assertMsg (
+              parameter.value != null -> valueType == parameter.type
+            ) "${where}: the value is of type `${valueType}`, not `${parameter.type}`.";
+            assert lib.assertMsg (
+              parameter.enum != null -> parameter.type == "string"
+            ) "${where}: `enum` needs `type = \"string\"`, not `${parameter.type}`.";
+            assert lib.assertMsg
+              (parameter.enum != null && parameter.value != null -> lib.elem parameter.value parameter.enum)
+              "${where}: the value `${toString parameter.value}` is not one of ${lib.concatStringsSep ", " parameter.enum}.";
+            {
+              inherit (parameter)
+                description
+                type
+                value
+                enum
+                ;
+              parameter = name;
+            };
+        in
+        lib.mapAttrs' (
+          name: parameter: lib.nameValuePair parameter.environment (check name parameter)
+        ) exported;
+      defaultText = lib.literalMD "the parameters with an `environment`, by the name of the variable";
+      description = ''
+        Parameters which set environment variables of the services, by the
+        name of the variable.
+      '';
       readOnly = true;
       internal = true;
     };

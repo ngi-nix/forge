@@ -115,6 +115,7 @@ decodeAppParameterValue =
                     else
                         same "false"
                 )
+        , Decode.null ( "", "null" )
         ]
 
 

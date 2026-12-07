@@ -317,44 +317,53 @@ Additionally, environment variables can be used to configure the service using
 the `process.environment` option. A string or an integer is the value of the
 variable.
 
-For a value that a user can change after build, give the variable a
-`description`. The user of the service then sees the variable, for example in
-the labels of the container image. A variable with a description has a type (`string`,
-`integer` or `boolean`), and optionally a default value and a list of permitted
-values.
+For a value that a user can change after build, use an application
+[parameter](#parameters) with `environment`, the name of the environment
+variable. All services of the application get the variable. The user of a
+service sees the variable, for example in the labels of the container image,
+and can change its value at run time. Thus, the service must read the variable,
+and not the value of the parameter. If the program does not read the variable,
+use `$NAME` in `process.argv`. Do not use the parameter in the `parameters` of a
+`process.configData` item or in `endpoints`, because a change at run time does
+not change these. Evaluation fails if a `process.configData` item uses such a
+parameter.
 
-If the program does not read the environment variable, use `flag` to give the
-value to the program as a command line flag. The program gets the flag after
-`process.argv`.
+A parameter with `environment` has a `type` (`string`, `integer` or `boolean`,
+by default the type of `value`) and optionally a list of permitted values in
+`enum`. Its `value` is the default value of the variable. If `value` is `null`,
+the service does not get the variable unless the user sets it.
 
 ```nix
+parameters = {
+  LOG_LEVEL = {
+    value = "info";
+    description = "Verbosity of the service logs.";
+    environment = "LOG_LEVEL";
+    enum = [ "info" "debug" ];
+  };
+  BASE_URL = {
+    value = "http://localhost:8080";
+    description = "Public URL of the service.";
+    environment = "BASE_URL";
+  };
+};
+
 services = {
   components.my-service = {
     ...
-    process.environment = {
-      DEBUG = "1";
-      LOG_LEVEL = {
-        description = "Verbosity of the service logs.";
-        enum = [ "info" "debug" ];
-        default = "info";
-      };
-      BASE_URL = {
-        description = "Public URL of the service.";
-        default = "http://localhost:8080";
-        flag = "--base-url";
-      };
-    };
+    process.environment.DEBUG = "1";
+    process.argv = [ "--base-url" "$BASE_URL" ];
     ...
   };
 };
 ```
 
-You can also write the variables that have a description in an
+You can also write these parameters in an
 [env-spec](https://varlock.dev/env-spec/overview/) file
 `<name>.env.schema` in the recipe directory. The comment lines above a
 variable are its description, and the value of the variable is its default.
 Use the decorator `@type` (`string`, `integer`, `boolean`, `port` or
-`enum(a, b)`) for the type and `@flag` for the flag:
+`enum(a, b)`) for the type:
 
 ```bash
 # Verbosity of the service logs.
@@ -362,25 +371,28 @@ Use the decorator `@type` (`string`, `integer`, `boolean`, `port` or
 LOG_LEVEL=info
 
 # Public URL of the service.
-# @flag=--base-url
 BASE_URL=
 ```
 
 The command `env-spec` of the development shell writes `<name>.env.json`, the
-JSON of `process.environment`, next to each file that you give it. The flake
-check `env-specs` makes sure that each JSON file agrees with its env-spec file.
-Merge the values that Nix calculates into the variables of the JSON file:
+JSON of the application `parameters`, next to each file that you give it. The
+flake check `env-specs` makes sure that each JSON file agrees with its env-spec
+file. Merge the parameters that Nix calculates with the parameters of the JSON
+file:
 
 ```bash
 env-spec <name>.env.schema
 ```
 
 ```nix
-process.environment = lib.mkMerge [
+parameters = lib.mkMerge [
   (lib.importJSON ./<name>.env.json)
   {
-    DEBUG = "1";
-    BASE_URL.default = "http://localhost:${toString app.parameters.port}";
+    port = {
+      value = 8080;
+      description = "Port of the web interface.";
+    };
+    BASE_URL.value = lib.mkForce "http://localhost:${toString app.parameters.port}";
   }
 ];
 ```
@@ -743,15 +755,14 @@ application. Arguments of
 services.
 
 - Environment variables: `podman run --env` sets a value of
-  `process.environment`. `nix run` gets the values of the variables that have a
-  `description` from the host environment.
+  `process.environment` or of a parameter with `environment`. `nix run` gets
+  the values of the parameters with `environment` from the host environment.
 - Arguments: without arguments after the image name, the service gets
-  `process.argv` and then the flags of the `process.environment` items that
-  have a `flag`. Arguments after the image name replace all of these
-  arguments. Thus, a user who gives arguments must also give the arguments of
-  `process.argv` that the service needs. To let a user change a value of the
-  default command and keep the other default arguments, put the value in a
-  variable with a `flag` and not in `process.argv`.
+  `process.argv`. Arguments after the image name replace `process.argv`. Thus,
+  a user who gives arguments must also give the arguments of `process.argv`
+  that the service needs. To let a user change a value of the default command
+  and keep the other default arguments, put the value in a parameter with
+  `environment` and use the variable in `process.argv`.
 - Configuration files: a file at `/config/<path>` in the container replaces the
   `process.configData` item with the same `path`. `process.argv` must read the
   file from `$XDG_CONFIG_HOME`. The log shows the path of each file. `nix run`
@@ -783,9 +794,8 @@ process.references = {
 ```
 
 The image label `ngi-forge.environment` contains a JSON Schema of the
-environment variables that have a description, with the flag of a variable in
-`x-flag`. The label `ngi-forge.config-files` contains the configuration files,
-and `ngi-forge.references` the references:
+parameters with `environment`. The label `ngi-forge.config-files` contains the
+configuration files, and `ngi-forge.references` the references:
 
 ```bash
 podman image inspect --format '{{ index .Labels "ngi-forge.environment" }}' \

@@ -1,17 +1,16 @@
-// Write the JSON of `process.environment` from an env-spec file
-// (https://varlock.dev/env-spec/overview/) to standard output.
+// Write the JSON of app `parameters` from an env-spec file
+// (https://varlock.dev/env-spec/overview/) to standard output. Each variable
+// is a parameter with the name of the variable, which sets the variable.
 //
 // Usage: node env-spec.mjs <parser> <file>.env.schema
 //
 // `<parser>` is the path of the `index.mjs` file of the npm package
 // `@env-spec/parser`.
 //
-// The comment lines above a variable are its description. The value of the
-// variable is its default. These decorators are supported:
-//
-// - `@type=string`, `@type=boolean`, `@type=integer`, `@type=port` and
-//   `@type=enum(a, b)`.
-// - `@flag=--name`: the `flag` of the variable.
+// The comment lines above a variable are its description, which is necessary.
+// The value of the variable is the value of the parameter. These decorators are
+// supported: `@type=string`, `@type=boolean`, `@type=integer`, `@type=port` and
+// `@type=enum(a, b)`.
 //
 // Other decorators and values that are not static cause an error.
 import { readFileSync } from "node:fs";
@@ -33,19 +32,17 @@ if (Object.keys(parsed.decoratorsObject).length > 0) {
   fail("root decorators are not supported.");
 }
 
-const environment = {};
+const parameters = {};
 for (const item of parsed.configItems) {
-  const variable = {};
   const where = `variable \`${item.key}\``;
 
   const description = item.description.split("\n").join(" ").trim();
-  if (description !== "") variable.description = description;
+  if (description === "") fail(`${where}: a description is necessary.`);
+  const variable = { description, environment: item.key, value: null };
 
   for (const decorator of item.decoratorsArray) {
     const value = decorator.simplifiedValue;
-    if (decorator.name === "flag" && typeof value === "string") {
-      variable.flag = value;
-    } else if (decorator.name === "type") {
+    if (decorator.name === "type") {
       const call = decorator.data.value;
       if (call instanceof ParsedEnvSpecFunctionCall && call.name === "enum") {
         variable.enum = call.simplifiedArgs.map(String);
@@ -69,17 +66,17 @@ for (const item of parsed.configItems) {
     if (value !== "") {
       if (variable.type === "integer") {
         if (!/^-?[0-9]+$/.test(value)) fail(`${where}: \`${value}\` is not an integer.`);
-        variable.default = Number(value);
+        variable.value = Number(value);
       } else if (variable.type === "boolean") {
         if (!["true", "false"].includes(value)) fail(`${where}: \`${value}\` is not a boolean.`);
-        variable.default = value === "true";
+        variable.value = value === "true";
       } else {
-        variable.default = value;
+        variable.value = value;
       }
     }
   }
 
-  environment[item.key] = variable;
+  parameters[item.key] = variable;
 }
 
-console.log(JSON.stringify(environment, null, 2));
+console.log(JSON.stringify(parameters, null, 2));

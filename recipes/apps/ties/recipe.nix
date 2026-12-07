@@ -101,6 +101,11 @@ in
         value = 8080;
         description = "Port of the Ties web interface.";
       };
+      TIES_BASE_URL = {
+        value = "http://localhost:${toString app.parameters.port}";
+        description = "Public URL of this instance.";
+        environment = "TIES_BASE_URL";
+      };
     };
 
     services = {
@@ -108,17 +113,15 @@ in
         process = {
           command = pkgs.ties;
 
-          environment = lib.mkMerge [
-            (lib.importJSON ./ties.env.json)
-            { ADMIN_USERNAME = "admin"; }
-            { TIES_BASE_URL.default = "http://localhost:${toString app.parameters.port}"; }
-          ];
+          environment.ADMIN_USERNAME = "admin";
           argv = [
             "start"
             "--database-url"
             "postgresql://postgres@database/postgres"
             "--listen"
             "0.0.0.0:${toString app.parameters.port}" # accept connections from outside the container
+            "--base-url"
+            "$TIES_BASE_URL"
           ];
         };
         secrets.admin-password = {
