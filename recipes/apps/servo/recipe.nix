@@ -67,7 +67,9 @@
     };
 
     test.programs.script = ''
-      servoshell --version 2>&1 | grep -qE "[0-9]+\.[0-9]+"
+      # Capture output first so grep -q closing the pipe early does not trigger a broken pipe panic
+      version=$(servoshell --version 2>&1)
+      grep -qE "[0-9]+\.[0-9]+" <<< "$version"
     '';
   };
 }
