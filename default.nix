@@ -46,4 +46,4 @@ let
     shells = flake.outputs.devShells.${system};
   });
 in
-default // flake.outputs.legacyPackages.${system}
+default

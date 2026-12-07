@@ -59,7 +59,6 @@
             imports = [
               ./forge/modules.nix
               ./flake/develop
-              ./flake/packages.nix
               ./flake/checks.nix
               ./flake/templates.nix
             ];
