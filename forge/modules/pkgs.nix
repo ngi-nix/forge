@@ -38,7 +38,7 @@
     };
   };
 
-  # Config section is now provided by builder modules
+  # Flake `packages` outputs of enabled packages.
   config =
     let
       enabledPkgs = lib.filterAttrs (_: pkg: !pkg.broken && pkg.enable) config.forge.pkgs;

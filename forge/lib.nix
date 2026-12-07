@@ -96,7 +96,7 @@
     # Show active warnings, then throw on failed assertions,
     # otherwise return `value`.
     # `assertions` and `warnings` are lists of `{ condition, message }`
-    # (see `forge/modules/assertions-warnings.nix`).
+    # (see `forge/modules/common/assertions-warnings.nix`).
     checkAssertionsWarnings =
       { assertions, warnings }:
       value:
@@ -268,11 +268,11 @@
 
     # Application categories (eg. `forge-lib.categories.Development`).
     categories = lib.listToAttrs (
-      map (c: lib.nameValuePair c.name c) (import ../../maintainers/categories-list.nix)
+      map (c: lib.nameValuePair c.name c) (import ../maintainers/categories-list.nix)
     );
 
     # Re-usable snippets in Markdown format (eg. `forge-lib.snippets.usage app`).
-    snippets = import ../../maintainers/snippets-list.nix { inherit lib; };
+    snippets = import ../maintainers/snippets-list.nix { inherit lib; };
 
     # Check that the app `appName` declares the `parameters` in `declaredParameters`,
     # with the same types.
