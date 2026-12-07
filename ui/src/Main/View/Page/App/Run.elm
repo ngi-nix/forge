@@ -91,7 +91,7 @@ viewPageAppRunRuntime _ pageApp appRuntime =
             , style "cursor" "pointer"
             , style "border" "none"
             , attribute "role" "tab"
-            , id <| "run-" ++ (showAppRuntime appRuntime |> String.toLower)
+            , id <| "run-" ++ showAppRuntimeId appRuntime
             , let
                 route =
                     pageApp.pageApp_route
@@ -115,7 +115,7 @@ viewPageAppRunInstructions model pageApp =
                 , hr [] []
                 , div [ class "d-flex justify-content-end align-items-center mb-2" ]
                     [ a
-                        [ href ("docs/manuals/contributor/how_to/app_recipe.html#" ++ (showAppRuntime appRuntime |> String.toLower) ++ "-runtime")
+                        [ href ("docs/manuals/contributor/how_to/app_recipe.html#" ++ showAppRuntimeId appRuntime ++ "-runtime")
                         , class "d-flex align-items-center gap-1 text-decoration-none"
                         , target "_blank"
                         , title "Runtime Documentation"

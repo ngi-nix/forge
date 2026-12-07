@@ -459,18 +459,7 @@ routeToAppUrl route =
                                         ""
 
                                     Just output ->
-                                        case output of
-                                            AppRuntime_Program ->
-                                                "-program"
-
-                                            AppRuntime_Shell ->
-                                                "-shell"
-
-                                            AppRuntime_Container ->
-                                                "-container"
-
-                                            AppRuntime_NixOS ->
-                                                "-nixos"
+                                        "-" ++ showAppRuntimeId output
                                )
                         )
 

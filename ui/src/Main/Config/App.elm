@@ -464,6 +464,24 @@ showAppRuntime r =
             "NixOS VM"
 
 
+{-| Identifier of the runtime, used in URLs, element ids and docs anchors.
+-}
+showAppRuntimeId : AppRuntime -> String
+showAppRuntimeId r =
+    case r of
+        AppRuntime_Program ->
+            "program"
+
+        AppRuntime_Shell ->
+            "shell"
+
+        AppRuntime_Container ->
+            "container"
+
+        AppRuntime_NixOS ->
+            "nixos"
+
+
 showAppRuntimeDescription : AppRuntime -> String
 showAppRuntimeDescription r =
     case r of
