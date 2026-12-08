@@ -9,6 +9,9 @@
 let
   app = config.apps.krill;
 
+  # Krill is served by the reverse proxy.
+  krillUrl = "https://localhost:${toString app.services.reverseProxy.endpoint.forwardedPort}";
+
   unixSocket = "/var/lib/krill/krill.sock";
 
   usageSnippets = forge-lib.snippets.usage app;
@@ -39,8 +42,9 @@ in
 
       #### Web Interface
 
-      Open the [web interface](https://localhost:${toString app.services.components.krill.endpoints.web.forwardedPort}) and log in with the
+      Open the [web interface](${krillUrl}) and log in with the
       admin token, which by default is set to `${adminToken}`.
+      ${usageSnippets.self-signed-certificate}
 
       #### Create Certificate Authority
 
@@ -83,7 +87,7 @@ in
     parameters = {
       port = {
         value = 3000;
-        description = "Port of the Krill web interface and API.";
+        description = "Internal port of the Krill web interface and API, served by the reverse proxy.";
       };
     };
 
@@ -112,6 +116,7 @@ in
           web = {
             port = app.parameters.port;
             appProtocol = "https";
+            proxy.path = "/";
           };
         };
       };
@@ -138,11 +143,12 @@ in
     test.services = {
       packages = [ pkgs.krill ];
       script = ''
+        # Through the reverse proxy, with a self-signed certificate
         curl --insecure -f --retry 10 --retry-max-time 120 --retry-all-errors \
-          https://localhost:${toString app.parameters.port}/health
+          https://localhost/health
 
         # The Unix socket is not reachable from the host in the container runtime
-        export KRILL_CLI_SERVER="https://localhost:${toString app.parameters.port}/"
+        export KRILL_CLI_SERVER="https://localhost/"
         export KRILL_CLI_TOKEN="${adminToken}"
         krillc add --ca test-ca
         krillc list | grep test-ca

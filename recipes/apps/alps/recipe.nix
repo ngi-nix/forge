@@ -7,12 +7,21 @@
 }:
 let
   app = config.apps.alps;
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # Alps is served by the reverse proxy.
+  alpsUrl = "https://localhost:${toString app.services.reverseProxy.endpoint.forwardedPort}";
 in
 {
   pkgs.alps = {
     build.builders.identity = {
       enable = true;
-      derivation = pkgs.pkgsOriginal.alps;
+      derivation = pkgs.pkgsOriginal.alps.overrideAttrs (old: {
+        patches = (old.patches or [ ]) ++ [
+          # Accept the `https://` origin of requests from the reverse proxy
+          ./trust-forwarded-proto.patch
+        ];
+      });
     };
   };
   apps.alps = {
@@ -26,7 +35,9 @@ in
       Update `provider.imap.server` and `smtp.server` in the recipe to point to
       a real IMAP/SMTP server before using it.
 
-      Webmail interface: [http://localhost:${toString app.services.components.alps.endpoints.web.forwardedPort}](http://localhost:${toString app.services.components.alps.endpoints.web.forwardedPort})
+      Webmail interface: [${alpsUrl}](${alpsUrl})
+
+      ${usageSnippets.self-signed-certificate}
     '';
 
     ngi.grants = {
@@ -42,7 +53,7 @@ in
     parameters = {
       port = {
         value = 1323;
-        description = "Port of the Alps webmail interface.";
+        description = "Internal port of the Alps webmail interface, served by the reverse proxy.";
       };
     };
 
@@ -53,6 +64,9 @@ in
             text = ''
               [server]
               addr = ":${toString app.parameters.port}"
+              # Trust `X-Forwarded-For` and `X-Forwarded-Proto` of the reverse proxy
+              # (rate limiting by client address, HTTPS origin and secure cookies)
+              trusted_proxies = [ "127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7" ]
 
               [provider]
               type = "imap"
@@ -74,6 +88,7 @@ in
         endpoints = {
           web = {
             port = app.parameters.port;
+            proxy.path = "/";
           };
         };
       };
@@ -83,8 +98,18 @@ in
     };
 
     test.services.script = ''
-      curl="curl --retry 10 --retry-max-time 120 --retry-all-errors"
-      $curl -fs localhost:${toString app.parameters.port}/ | grep -i "alps"
+      # Through the reverse proxy, with a self-signed certificate
+      curl="curl --insecure --retry 10 --retry-max-time 120 --retry-all-errors"
+      $curl -fs https://localhost/ | grep -i "alps"
+
+      # A login from the browser passes the origin check (403 if not), and fails on
+      # the IMAP server. A login from another origin doesn't pass.
+      login() {
+        $curl --max-time 60 -s -o /dev/null -w "%{http_code}" --header "Origin: $1" \
+          --data "username=user&password=wrong" https://localhost/session
+      }
+      [ "$(login https://localhost)" != 403 ]
+      [ "$(login https://example.org)" = 403 ]
     '';
   };
 }

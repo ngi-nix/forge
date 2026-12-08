@@ -7,7 +7,11 @@
 
 let
   app = config.apps.hister;
+  usageSnippets = forge-lib.snippets.usage app;
   port = toString app.parameters.port;
+
+  # Hister is served by the reverse proxy.
+  histerUrl = "https://localhost:${toString app.services.reverseProxy.endpoint.forwardedPort}";
 in
 {
   pkgs.hister = {
@@ -36,7 +40,8 @@ in
 
       ##### Web Interface
 
-      Open the [web interface](http://localhost:${toString app.services.components.hister.endpoints.web.forwardedPort}) to search and browse indexed history.
+      Open the [web interface](${histerUrl}) to search and browse indexed history.
+      ${usageSnippets.self-signed-certificate}
 
       ##### Importing history
 
@@ -88,7 +93,7 @@ in
     parameters = {
       port = {
         value = 4433;
-        description = "Port of the Hister web interface.";
+        description = "Internal port of the Hister web interface, served by the reverse proxy.";
       };
     };
 
@@ -101,7 +106,7 @@ in
             "-a"
             "0.0.0.0:${port}"
             "-u"
-            "http://localhost:${port}"
+            "$REVERSE_PROXY_URL"
           ];
           environment = {
             HISTER_DATA_DIR = "/var/lib/hister";
@@ -125,6 +130,7 @@ in
         endpoints = {
           web = {
             port = app.parameters.port;
+            proxy.path = "/";
           };
         };
       };
@@ -161,11 +167,12 @@ in
         pkgs.hister
       ];
       script = ''
-        curl="curl --retry 10 --retry-max-time 120 --retry-all-errors -fs"
+        # Through the reverse proxy, with a self-signed certificate
+        curl="curl --insecure --retry 10 --retry-max-time 120 --retry-all-errors -fs"
 
-        $curl localhost:${port}/healthz
-        $curl localhost:${port}/ | grep "<title>Hister</title>"
-        $curl localhost:${port}/api/config | grep '"title":"Hister"'
+        $curl https://localhost/healthz
+        $curl https://localhost/ | grep "<title>Hister</title>"
+        $curl https://localhost/api/config | grep '"title":"Hister"'
       '';
     };
   };
