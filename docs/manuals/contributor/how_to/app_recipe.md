@@ -560,12 +560,10 @@ services = {
 
 ### Additional resources
 
-Additional resources required by services - such as a database or reverse proxy
+Additional resources required by services - such as a database or a cache
 can be configured using the `resources` option.
 
-Resources are shared by all service components. By default, a resource has
-the `backend` role and starts before the components. A resource with the
-`frontend` role, such as a reverse proxy, starts after the components.
+Resources are shared by all service components and start before the components.
 
 ```nix
 services = {
@@ -578,14 +576,6 @@ services = {
   resources.database.nixosConfig = {
     services.postgresql.enable = true;
   };
-
-  resources.reverse-proxy = {
-    role = "frontend";
-    endpoints.web.port = 8080;
-    nixosConfig = {
-      services.nginx.enable = true;
-    };
-  };
 };
 ```
 
@@ -594,6 +584,73 @@ the application should use an external database instead:
 
 ```nix
 services.resources.database.enable = false;
+```
+
+### Reverse proxy
+
+Endpoints of the service components (or resources) can be served over HTTPS by
+the Nginx reverse proxy. Set `proxy.path` of an endpoint to the URL path where
+the proxy serves it. The proxy is enabled when any endpoint sets `proxy.path`.
+
+```nix
+services = {
+  components.web = {
+    ...
+    endpoints.web = {
+      port = 5000;
+      proxy.path = "/";
+    };
+  };
+
+  components.api = {
+    ...
+    endpoints.api = {
+      port = 5001;
+      # Proxy `/api/items` to `/items` of the api component
+      proxy.path = "/api/";
+      proxy.stripPrefix = true;
+    };
+  };
+};
+```
+
+The proxy runs as the `reverse-proxy` resource (the name is reserved), in both
+_container_ and _nixos_ runtimes, and starts after the components. It exposes
+the `https` (443) endpoint. Proxied endpoints are internal: they are not
+forwarded to the host and not opened in the NixOS firewall.
+
+In containers, NixOS VM and tests, the proxy uses a self-signed certificate
+for `localhost`. Deployments set their domain with the
+`forge.apps.<app-name>.reverseProxy.domain` NixOS option, and get a Let's
+Encrypt certificate for it (see the
+[deployment manual](../../user/deployment.md#reverse-proxy)).
+
+The proxy passes the `Host` header with the port of the request, and the
+`X-Forwarded-*` headers. Components which need their public URL (e.g. for base
+URL, allowed hosts or `Origin` checks) read it from the `REVERSE_PROXY_URL`
+environment variable. It is `https://localhost:<forwarded port>` in containers,
+NixOS VM and tests, and `https://<domain>` in NixOS deployments.
+`process.argv` expands it at service start:
+
+```nix
+process.argv = [
+  "--base-url"
+  "$REVERSE_PROXY_URL"
+];
+```
+
+Use the HTTPS endpoint of the proxy (`services.reverseProxy.endpoint`) in the
+`usage` text, with the `self-signed-certificate` usage snippet:
+
+```nix
+let
+  usageSnippets = forge-lib.snippets.usage app;
+in
+''
+  Web interface: https://localhost:''${toString app.services.reverseProxy.endpoint.forwardedPort}
+
+  ''${usageSnippets.self-signed-certificate}
+''
 ```
 
 ### Runtimes

@@ -376,7 +376,9 @@
 
         components = config.services.components;
         componentNames = lib.attrNames components;
-        resourceNames = lib.attrNames config.services.resources;
+        # Including the reverse proxy, which is not in `services.resources`.
+        resourceNames =
+          lib.attrNames config.services.resources ++ lib.optional reverseProxy.enable "reverse-proxy";
         # Components and resources share the same namespace (container names,
         # volumes, images and hostnames), their names must not clash.
         clashingNames = lib.intersectLists resourceNames componentNames;
@@ -391,6 +393,75 @@
 
         programRuntime = config.programs.runtimes.program;
         mainPackage = config.programs.mainPackage;
+
+        services = components // config.services.result.enabledResources;
+        reverseProxy = config.services.reverseProxy;
+
+        # Endpoints of the services, by `<service>.<endpoint>` name.
+        allEndpoints = lib.concatMapAttrs (
+          serviceName: service:
+          lib.mapAttrs' (
+            endpointName: endpoint: lib.nameValuePair "${serviceName}.${endpointName}" endpoint
+          ) service.endpoints
+        ) services;
+        exposedEndpoints = lib.filterAttrs (_: endpoint: endpoint.proxy.path == null) allEndpoints;
+        proxiedEndpoints = lib.filterAttrs (_: endpoint: endpoint.proxy.path != null) allEndpoints;
+
+        # Names of the endpoints sharing the same `key`, eg. port and protocol.
+        duplicates =
+          key: endpoints:
+          lib.concatLists (
+            lib.filter (names: lib.length names > 1) (
+              lib.attrValues (
+                lib.groupBy' (names: name: names ++ [ name ]) [ ] (name: key endpoints.${name}) (
+                  lib.attrNames endpoints
+                )
+              )
+            )
+          );
+
+        # All services run on the same host in the NixOS runtime. HTTP port of
+        # the reverse proxy is not an endpoint, but it is used too.
+        clashingPorts = duplicates (endpoint: "${toString endpoint.port}/${endpoint.protocol}") (
+          allEndpoints
+          // lib.optionalAttrs reverseProxy.enable {
+            "reverse-proxy.(http)" = {
+              port = 80;
+              protocol = "tcp";
+            };
+          }
+        );
+
+        # Exposed endpoints are forwarded to the same host by the container
+        # and NixOS VM runtimes.
+        clashingForwardedPorts = duplicates (
+          endpoint: "${toString endpoint.forwardedPort}/${endpoint.protocol}"
+        ) exposedEndpoints;
+
+        # Proxied endpoints must use a protocol which can be proxied.
+        invalidProxiedEndpoints = lib.attrNames (
+          lib.filterAttrs (
+            _: endpoint:
+            !(
+              endpoint.protocol == "tcp"
+              && lib.elem endpoint.appProtocol [
+                "http"
+                "https"
+                "websocket"
+              ]
+            )
+          ) proxiedEndpoints
+        );
+
+        clashingProxyPaths = duplicates (endpoint: endpoint.proxy.path) proxiedEndpoints;
+
+        # Nginx replaces `proxy.path` with `/`, hence `/api` would make `//items`
+        # from `/api/items`.
+        invalidStripPrefixEndpoints = lib.attrNames (
+          lib.filterAttrs (
+            _: endpoint: endpoint.proxy.stripPrefix && !lib.hasSuffix "/" endpoint.proxy.path
+          ) proxiedEndpoints
+        );
       in
       lib.mapAttrsToList (
         componentName: component:
@@ -425,6 +496,46 @@
           message = ''
             App '${config.name}': services.runtimes.container.resources references unknown resources: ${prettyPrint unknownContainerResources}.
             Available resources: ${prettyPrint resourceNames}.
+          '';
+        }
+        {
+          condition = clashingPorts == [ ];
+          message = ''
+            App '${config.name}': services endpoints use the same port: ${prettyPrint clashingPorts}.
+            Endpoints must have unique ports, because services run on the same host in the NixOS runtime.
+          '';
+        }
+        {
+          condition = clashingForwardedPorts == [ ];
+          message = ''
+            App '${config.name}': services endpoints use the same forwarded port: ${prettyPrint clashingForwardedPorts}.
+            Set unique `forwardedPort` of these endpoints.
+          '';
+        }
+        {
+          condition = invalidProxiedEndpoints == [ ];
+          message = ''
+            App '${config.name}': services endpoints with `proxy.path` can't be proxied: ${prettyPrint invalidProxiedEndpoints}.
+            Proxied endpoints must be TCP endpoints with `http`, `https` or `websocket` application protocol.
+          '';
+        }
+        {
+          condition = clashingProxyPaths == [ ];
+          message = ''
+            App '${config.name}': services endpoints use the same `proxy.path`: ${prettyPrint clashingProxyPaths}.
+          '';
+        }
+        {
+          condition = invalidStripPrefixEndpoints == [ ];
+          message = ''
+            App '${config.name}': services endpoints with `proxy.stripPrefix` must have `proxy.path` ending with `/`: ${prettyPrint invalidStripPrefixEndpoints}.
+          '';
+        }
+        {
+          condition = !(config.services.resources ? reverse-proxy);
+          message = ''
+            App '${config.name}': services.resources.reverse-proxy is reserved for the HTTPS reverse proxy.
+            Set `proxy.path` of the endpoints to serve them by the reverse proxy, or rename the resource.
           '';
         }
         {

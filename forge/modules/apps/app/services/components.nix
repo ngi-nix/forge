@@ -93,4 +93,10 @@
       '';
     };
   };
+
+  # URL of the app served by the reverse proxy, for components which need their
+  # public URL. The NixOS runtime sets the deployment domain.
+  config.process.environment = lib.mkIf app.services.reverseProxy.enable {
+    REVERSE_PROXY_URL = "https://localhost:${toString app.services.reverseProxy.endpoint.forwardedPort}";
+  };
 }

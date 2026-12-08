@@ -53,6 +53,13 @@
             };
             boot.loader.grub.devices = [ "/dev/sda" ];
           }
+          # Reverse proxy (HTTPS with Let's Encrypt certificate)
+          # See: https://ngi.nixos.org/docs/manuals/user/deployment.html#reverse-proxy
+          {
+            forge.apps.offen.reverseProxy.domain = "offen.example.org";
+            security.acme.acceptTerms = true;
+            # security.acme.defaults.email = "admin@example.org";
+          }
           # Application module. See: recipes/apps/offen/recipe.nix
           self.packages.x86_64-linux.apps.offen.nixosModules.default
           # The application secrets are generated on the first start of the machine.
