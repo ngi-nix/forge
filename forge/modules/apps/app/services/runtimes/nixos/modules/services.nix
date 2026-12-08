@@ -5,6 +5,16 @@
   lib,
   ...
 }:
+{ config, ... }:
+let
+  replaceRuntimeValues = import ../../lib/replaceRuntimeValues.nix {
+    inherit lib pkgs;
+    values = app.services.runtimeValues {
+      # Defined only if the reverse proxy is enabled.
+      domain = config.forge.apps.${app.name}.reverseProxy.domain;
+    };
+  };
+in
 {
   users.groups = lib.mkMerge (
     lib.mapAttrsToList (serviceName: _: { ${serviceName} = { }; }) (
@@ -22,8 +32,10 @@
   );
 
   systemd.services = lib.mapAttrs (
-    serviceName: service:
+    serviceName: component:
     let
+      service = replaceRuntimeValues component;
+
       requiredServiceUnits = map (a: a + ".service") (
         lib.filter (a: app.services.components ? ${a}) service.dependsOn
       );

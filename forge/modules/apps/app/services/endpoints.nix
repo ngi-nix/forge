@@ -97,6 +97,31 @@ in
                 '';
                 example = lib.literalExpression ''"postgresql"'';
               };
+
+              proxy = {
+                path = lib.mkOption {
+                  type = lib.types.nullOr (lib.types.strMatching "/.*");
+                  default = null;
+                  description = ''
+                    URL path where the HTTPS reverse proxy serves the endpoint, or
+                    `null` if the endpoint is not proxied.
+
+                    Proxied endpoints are internal: they are not forwarded by the
+                    container and NixOS VM runtimes, nor opened in the NixOS firewall.
+                  '';
+                  example = "/api/";
+                };
+
+                stripPrefix = lib.mkOption {
+                  type = lib.types.bool;
+                  default = false;
+                  description = ''
+                    Whether to strip `proxy.path` from the proxied requests
+                    (eg. `/api/items` is proxied as `/items`).
+                  '';
+                  example = true;
+                };
+              };
             };
           }
         )
@@ -107,7 +132,11 @@ in
       '';
       example = lib.literalExpression ''
         {
-          web.port = 8000;
+          web = {
+            port = 8000;
+            # Serve over HTTPS by the reverse proxy
+            proxy.path = "/";
+          };
         }
       '';
     };

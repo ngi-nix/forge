@@ -45,7 +45,13 @@
           virtualisation.qemu.options = [ "-device virtio-rng-pci" ];
           system.stateVersion = "25.11";
           environment.systemPackages = app.programs.packages ++ config.packages;
-          forge.apps.${app.name}.useDefaultSecrets = true;
+          forge.apps.${app.name} = {
+            useDefaultSecrets = true;
+          }
+          // lib.optionalAttrs app.services.reverseProxy.enable {
+            # Use a self-signed certificate.
+            reverseProxy.orderCertificate = false;
+          };
         };
         inherit (config) testScript;
       }).overrideTestDerivation

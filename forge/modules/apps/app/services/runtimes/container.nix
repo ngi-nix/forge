@@ -13,6 +13,10 @@
 let
   enabledResources = app.services.result.enabledResources;
 
+  # The reverse proxy is a resource which depends on the components. It is in
+  # `enabledResources` only if it is enabled.
+  isReverseProxy = name: name == "reverse-proxy";
+
   componentsWithSecrets = lib.filterAttrs (
     _: component: component.secrets != { }
   ) app.services.components;
@@ -37,6 +41,16 @@ let
       fi
     '';
 
+  # Components with the runtime values, e.g. the public URL of the reverse proxy,
+  # reached on its forwarded port.
+  componentsWithRuntimeValues = lib.mapAttrs (
+    _:
+    import ./lib/replaceRuntimeValues.nix {
+      inherit lib pkgs;
+      values = app.services.runtimeValues { domain = "localhost"; };
+    }
+  ) app.services.components;
+
   runners = lib.mapAttrs (
     serviceName: service:
     import ./lib/mkServiceRunner.nix {
@@ -46,7 +60,7 @@ let
       generateSecrets = generateSecrets serviceName service;
       supervise = true;
     }
-  ) app.services.components;
+  ) componentsWithRuntimeValues;
 in
 {
   options = {
@@ -202,7 +216,7 @@ in
         tag = stream.imageTag;
         copyToArchive = tar: "${stream} 2>/dev/null > ${tar}";
       }
-    ) app.services.components;
+    ) componentsWithRuntimeValues;
 
     result.shellRunner = lib.mapAttrs (
       serviceName: service:
@@ -283,7 +297,7 @@ in
         '';
         meta.badPlatforms = lib.platforms.darwin; # bubblewrap is not available on macOS
       }
-    ) app.services.components;
+    ) componentsWithRuntimeValues;
 
     result.nixosImages = lib.mapAttrs (
       name: resource:
@@ -293,6 +307,10 @@ in
           modules = [
             (resource.nixosConfig)
             (config.resources.${name}.nixosConfig or { })
+            (lib.optionalAttrs (isReverseProxy name) {
+              # Use a self-signed certificate.
+              forge.apps.${app.name}.reverseProxy.orderCertificate = false;
+            })
             (pkgs.path + "/nixos/modules/profiles/minimal.nix")
             {
               boot.isContainer = true;
@@ -359,8 +377,7 @@ in
 
         resourceNames = lib.attrNames enabledResources;
 
-        resourceNamesByRole =
-          role: lib.attrNames (lib.filterAttrs (_: resource: resource.role == role) enabledResources);
+        backendResourceNames = lib.filter (name: !isReverseProxy name) resourceNames;
 
         # Forward endpoints to the host, in compose `HOST:CONTAINER[/udp]` format.
         forwardedPorts =
@@ -385,8 +402,9 @@ in
           {
             image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
             ports = forwardedPorts name;
-            # Backend resources start before components, components depend on them.
-            depends_on = lib.genAttrs (service.dependsOn ++ resourceNamesByRole "backend") (depName: {
+            # Resources, except the reverse proxy, start before components,
+            # components depend on them.
+            depends_on = lib.genAttrs (service.dependsOn ++ backendResourceNames) (depName: {
               condition = dependsOnCondition depName;
             });
             tmpfs = [
@@ -442,13 +460,13 @@ in
           retries = 10;
         };
 
-        resourcesComponents = lib.mapAttrs (name: resource: {
+        resourcesComponents = lib.mapAttrs (name: _: {
           image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
           ports = forwardedPorts name;
-          # Frontend resources start after all components so that upstream
-          # hostnames are registered in the container network DNS before the
-          # resource process (e.g. nginx) performs its startup checks.
-          depends_on = lib.optionalAttrs (resource.role == "frontend") (
+          # The reverse proxy starts after all components so that upstream
+          # hostnames are registered in the container network DNS before nginx
+          # performs its startup checks.
+          depends_on = lib.optionalAttrs (isReverseProxy name) (
             lib.genAttrs componentNames (depName: {
               condition = dependsOnCondition depName;
             })
