@@ -8,6 +8,10 @@
 }:
 let
   app = config.apps.mox;
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # Mox is served by the reverse proxy.
+  moxUrl = app.services.reverseProxy.localUrl;
 in
 {
   pkgs.mox = {
@@ -37,10 +41,17 @@ in
 
       ##### URLs
 
-      * Account web interface: [http://localhost:${toString app.services.components.mox.endpoints.account.forwardedPort}](http://localhost:${toString app.services.components.mox.endpoints.account.forwardedPort})
-      * Admin web interface: [http://localhost:${toString app.services.components.mox.endpoints.admin.forwardedPort}/admin](http://localhost:${toString app.services.components.mox.endpoints.admin.forwardedPort}/admin)
-      * Webmail interface: [http://localhost:${toString app.services.components.mox.endpoints.webmail.forwardedPort}/webmail](http://localhost:${toString app.services.components.mox.endpoints.webmail.forwardedPort}/webmail)
+      * Account web interface: [${moxUrl}](${moxUrl})
+      * Admin web interface: [${moxUrl}/admin/](${moxUrl}/admin/)
+      * Webmail interface: [${moxUrl}/webmail/](${moxUrl}/webmail/)
 
+      ${usageSnippets.self-signed-certificate}
+
+      ##### Deployment
+
+      The domain of the reverse proxy (`forge.apps.mox.reverseProxy.domain`)
+      is the `Hostname` of Mox, the only host name (besides `localhost` and IP
+      addresses) for which Mox serves the web interfaces.
     '';
     maintainers = with lib.maintainers; [
       ngi-team
@@ -69,15 +80,15 @@ in
     parameters = {
       accountPort = {
         value = 8080;
-        description = "Port of the Mox account web interface.";
+        description = "Internal port of the Mox account web interface, served by the reverse proxy.";
       };
       adminPort = {
         value = 8081;
-        description = "Port of the Mox admin web interface.";
+        description = "Internal port of the Mox admin web interface, served by the reverse proxy.";
       };
       webmailPort = {
         value = 8082;
-        description = "Port of the Mox webmail interface.";
+        description = "Internal port of the Mox webmail interface, served by the reverse proxy.";
       };
     };
 
@@ -107,25 +118,28 @@ in
           mox -config "$XDG_CONFIG_HOME/mox.conf" setadminpassword < "$CREDENTIALS_DIRECTORY/admin-password"
           chown mox "$XDG_CONFIG_HOME/adminpasswd"
         '';
-        secrets.admin-password = {
-          value = "adminpassword";
-          description = "Password of the admin web interface.";
-        };
         process.command = pkgs.mox;
         process.argv = [
           "-config"
           "$XDG_CONFIG_HOME/mox.conf"
           "serve"
         ];
+        secrets.admin-password = {
+          value = "adminpassword";
+          description = "Password of the admin web interface.";
+        };
         endpoints = {
           account = {
             port = app.parameters.accountPort;
+            proxy.path = "/";
           };
           admin = {
             port = app.parameters.adminPort;
+            proxy.path = "/admin/";
           };
           webmail = {
             port = app.parameters.webmailPort;
+            proxy.path = "/webmail/";
           };
         };
       };
@@ -171,11 +185,12 @@ in
     };
 
     test.services.script = ''
-      curl="curl --retry 20 --retry-max-time 120 --retry-all-errors"
+      # Through the reverse proxy, with a self-signed certificate
+      curl="curl --insecure --retry 20 --retry-max-time 120 --retry-all-errors"
 
-      $curl --location localhost:${toString app.parameters.accountPort} | grep "Mox Account"
-      $curl --location localhost:${toString app.parameters.adminPort}/admin | grep "Mox Admin"
-      $curl --location localhost:${toString app.parameters.webmailPort}/webmail | grep "Mox Webmail"
+      $curl --location https://localhost/ | grep "Mox Account"
+      $curl --location https://localhost/admin/ | grep "Mox Admin"
+      $curl --location https://localhost/webmail/ | grep "Mox Webmail"
     '';
   };
 }
