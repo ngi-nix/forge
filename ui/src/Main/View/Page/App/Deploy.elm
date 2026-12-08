@@ -355,6 +355,19 @@ viewPageAppDeployFlake model pageApp deployTarget =
                        )
                     ++ [ "" ]
 
+        reverseProxyConfig =
+            if pageApp.pageApp_app.app_services.appServices_reverseProxy.appReverseProxy_enable then
+                [ ""
+                , "            # Reverse proxy (HTTPS with Let's Encrypt certificate)"
+                , "            # TODO: Set domain name of the application, pointing to IP address of the machine"
+                , "            # forge.apps." ++ pageApp.pageApp_app.app_name ++ ".reverseProxy.domain = \"" ++ pageApp.pageApp_app.app_name ++ ".example.org\";"
+                , "            # security.acme.acceptTerms = true;"
+                , "            # security.acme.defaults.email = \"admin@example.org\";"
+                ]
+
+            else
+                []
+
         flakeAppModule =
             [ "          }"
             , ""
@@ -398,7 +411,7 @@ viewPageAppDeployFlake model pageApp deployTarget =
         , style "resize" "vertical"
         ]
         [ nixCodeBlock <|
-            String.join "\n" (flakeHead ++ flakeTargetModules ++ flakeTail ++ flakeAppModule ++ parametersConfig ++ flakeAppConfig ++ devShellTargetPackages ++ flakeEnd)
+            String.join "\n" (flakeHead ++ flakeTargetModules ++ flakeTail ++ reverseProxyConfig ++ flakeAppModule ++ parametersConfig ++ flakeAppConfig ++ devShellTargetPackages ++ flakeEnd)
         ]
 
 

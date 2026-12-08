@@ -467,7 +467,7 @@ viewPageAppConfiguration model pageApp =
             pageApp.pageApp_app.app_services.appServices_components
 
         resources =
-            pageApp.pageApp_app.app_services.appServices_resources
+            getAppServicesResourceNames pageApp.pageApp_app.app_services
 
         endpoints =
             getAppServicesEndpoints pageApp.pageApp_app.app_services
@@ -514,7 +514,7 @@ viewPageAppConfiguration model pageApp =
                 , viewBulletList
                     (components |> Dict.keys |> List.map viewName)
                 ]
-        , if Dict.isEmpty resources then
+        , if List.isEmpty resources then
             text ""
 
           else
@@ -522,7 +522,7 @@ viewPageAppConfiguration model pageApp =
                 [ div [ class "ms-2 mb-1" ]
                     [ small [ class "text-body-secondary" ] [ text "Resources" ] ]
                 , viewBulletList
-                    (resources |> Dict.keys |> List.map viewName)
+                    (resources |> List.map viewName)
                 ]
         , if List.isEmpty endpoints then
             text ""
