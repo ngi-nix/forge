@@ -437,17 +437,11 @@ export function mount(host: HTMLElement, inputs: Inputs): () => void {
   // A Vuetify container gets a maximum width from the width of the viewport.
   // The forms are in a modal, thus they use the full width of the host.
   //
-  // Vuetify sets `--v-theme-overlay-multiplier` and `--v-scrollbar-offset` on
-  // `:root`, which does not match in a shadow root. Without the multiplier, the
-  // overlay of an active or hovered list item gets the opacity 1 and hides the
-  // text of the item.
-  //
   // The forms are on the background of the modal. In the dark theme, the
   // surface of a menu has the background color of Bootstrap (`#212529`), not
   // the darker color of Vuetify.
   const layoutStyle = document.createElement("style");
   layoutStyle.textContent = [
-    ":host { --v-theme-overlay-multiplier: 1; --v-scrollbar-offset: 0px; }",
     ".v-container { max-width: 100%; }",
     ".v-application { background: transparent; }",
     ".v-theme--dark { --v-theme-surface: 33, 37, 41; }",
