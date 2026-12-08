@@ -14,41 +14,17 @@ on:
         options:
           - provider
           - consumer
+          - developer
 
 permissions: {}
 
 jobs:
-  test-provider-hello-nix:
-    name: Test provider template (hello-nix app)
+  test-provider:
+    name: Test provider template
     uses: ./.github/workflows/build-template.yml
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.template == 'provider'
     with:
       template: provider
-      pkg: hello-nix
-      app: hello-nix
-      test_app: true
-      test_forge_ui: true
-
-  test-provider-hello-web:
-    name: Test provider template (hello-web app)
-    uses: ./.github/workflows/build-template.yml
-    if: github.event_name != 'workflow_dispatch' || github.event.inputs.template == 'provider'
-    with:
-      template: provider
-      pkg: hello-web
-      app: hello-web
-      test_app: true
-      test_forge_ui: true
-
-  test-provider-multi-component:
-    name: Test provider template (multi-component app)
-    uses: ./.github/workflows/build-template.yml
-    if: github.event_name != 'workflow_dispatch' || github.event.inputs.template == 'provider'
-    with:
-      template: provider
-      pkg: hello-web
-      app: multi-component
-      test_app: true
       test_forge_ui: true
 
   test-consumer:
@@ -57,9 +33,6 @@ jobs:
     if: github.event_name != 'workflow_dispatch' || github.event.inputs.template == 'consumer'
     with:
       template: consumer
-      pkg: himalaya
-      app: himalaya
-      test_app: true
 
   test-developer:
     name: Test developer template

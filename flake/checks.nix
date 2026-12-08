@@ -1,4 +1,5 @@
 {
+  self,
   lib,
   ...
 }:
@@ -8,6 +9,7 @@
     {
       config,
       pkgs,
+      system,
       ...
     }:
     let
@@ -39,6 +41,28 @@
           && (app.services.runtimes.container.enable || app.services.runtimes.nixos.enable)
         )
         || isRunnable app.test.programs;
+
+      # Checks the templates provided by forge
+      evalTemplate =
+        name:
+        let
+          flake = import (../templates + "/${name}/flake.nix");
+          outputs = flake.outputs {
+            self = outputs;
+            ngi-forge = self;
+          };
+        in
+        outputs;
+
+      providerTemplate = evalTemplate "provider";
+      consumerTemplate = evalTemplate "consumer";
+      developerTemplate = evalTemplate "developer";
+
+      mkTemplateChecks =
+        prefix: attrs:
+        lib.mapAttrs' (
+          name: drv: lib.nameValuePair "templates.${prefix}.${name}" (lib.removeAttrs drv subDrvs)
+        ) attrs;
     in
     {
       checks =
@@ -78,6 +102,27 @@
           lib.optionalAttrs (lib.isDerivation shell && shell ? drvPath) {
             "shells.${shellName}" = lib.removeAttrs shell subDrvs;
           }
-        ) config.devShells;
+        ) config.devShells
+        // lib.optionalAttrs (providerTemplate.packages ? ${system}) (
+          mkTemplateChecks "provider" {
+            "_forge.ui" = providerTemplate.packages.${system}."_forge.ui";
+            "pkgs.hello-nix" = providerTemplate.packages.${system}."pkgs.hello-nix";
+            "pkgs.hello-web" = providerTemplate.packages.${system}."pkgs.hello-web";
+            "apps.hello-nix.test" = providerTemplate.packages.${system}."apps.hello-nix".test;
+            "apps.hello-web.test" = providerTemplate.packages.${system}."apps.hello-web".test;
+            "apps.multi-component.test" = providerTemplate.packages.${system}."apps.multi-component".test;
+          }
+        )
+        // lib.optionalAttrs (consumerTemplate.packages ? ${system}) (
+          mkTemplateChecks "consumer" {
+            "pkgs.himalaya" = consumerTemplate.packages.${system}."pkgs.himalaya";
+            "apps.himalaya.test" = consumerTemplate.packages.${system}."apps.himalaya".test;
+          }
+        )
+        // lib.optionalAttrs (developerTemplate.devShells ? ${system}) (
+          mkTemplateChecks "developer" {
+            "shells.default" = developerTemplate.devShells.${system}.default;
+          }
+        );
     };
 }
