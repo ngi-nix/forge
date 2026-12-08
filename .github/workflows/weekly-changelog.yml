@@ -43,6 +43,10 @@ jobs:
           commit-message: "chore: Update CHANGELOG.md"
           committer: GitHub <noreply@github.com>
           author: ${{ github.actor }} <${{ github.actor }}@users.noreply.github.com>
+          # Token owner: https://github.com/ngi-nix-bot
+          # Permissions:
+          #   * Read access to metadata
+          #   * Read and Write access to code and pull requests
           token: ${{ secrets.FLAKE_UPDATE }}
           labels: automated
           body: |

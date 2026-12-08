@@ -55,7 +55,7 @@ jobs:
       - name: Create one PR per updated package
         run: .github/scripts/create-prs.sh
         env:
-          # Token owner: https://github.com/imincik
+          # Token owner: https://github.com/ngi-nix-bot
           # Permissions:
           #   * Read access to metadata
           #   * Read and Write access to code and pull requests
