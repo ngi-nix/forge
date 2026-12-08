@@ -19,7 +19,10 @@
     firewall.enable = lib.mkForce false;
   };
 
-  forge.apps.${app.name}.useDefaultSecrets = true;
+  # The proxy is reached on its forwarded port on the host.
+  forge.apps.${app.name} = lib.optionalAttrs app.services.reverseProxy.enable {
+    reverseProxy.publicPort = app.services.reverseProxy.endpoint.forwardedPort;
+  };
 
   system.stateVersion = "25.11";
 }

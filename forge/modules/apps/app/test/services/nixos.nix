@@ -39,13 +39,13 @@
         nodes.machine = {
           imports = [
             app.services.runtimes.nixos.result.nixosModule
+            app.services.runtimes.nixos.result.modules.trial
             config.nixosConfig
           ];
           # Pass entropy from host to VM to prevent slow service startup due to entropy starvation.
           virtualisation.qemu.options = [ "-device virtio-rng-pci" ];
           system.stateVersion = "25.11";
           environment.systemPackages = app.programs.packages ++ config.packages;
-          forge.apps.${app.name}.useDefaultSecrets = true;
         };
         inherit (config) testScript;
       }).overrideTestDerivation

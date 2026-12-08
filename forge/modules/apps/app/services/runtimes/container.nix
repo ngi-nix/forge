@@ -37,6 +37,19 @@ let
       fi
     '';
 
+  # Components with the runtime values, e.g. the public URL of the reverse proxy,
+  # reached on its forwarded port.
+  componentsWithRuntimeValues = lib.mapAttrs (
+    _:
+    import ./lib/replaceRuntimeValues.nix {
+      inherit lib pkgs;
+      values = app.services.runtimeValues {
+        domain = "localhost";
+        port = app.services.reverseProxy.endpoint.forwardedPort;
+      };
+    }
+  ) app.services.components;
+
   runners = lib.mapAttrs (
     serviceName: service:
     import ./lib/mkServiceRunner.nix {
@@ -46,7 +59,7 @@ let
       generateSecrets = generateSecrets serviceName service;
       supervise = true;
     }
-  ) app.services.components;
+  ) componentsWithRuntimeValues;
 in
 {
   options = {
@@ -202,7 +215,7 @@ in
         tag = stream.imageTag;
         copyToArchive = tar: "${stream} 2>/dev/null > ${tar}";
       }
-    ) app.services.components;
+    ) componentsWithRuntimeValues;
 
     result.shellRunner = lib.mapAttrs (
       serviceName: service:
@@ -283,7 +296,7 @@ in
         '';
         meta.badPlatforms = lib.platforms.darwin; # bubblewrap is not available on macOS
       }
-    ) app.services.components;
+    ) componentsWithRuntimeValues;
 
     result.nixosImages = lib.mapAttrs (
       name: resource:
@@ -293,6 +306,10 @@ in
           modules = [
             (resource.nixosConfig)
             (config.resources.${name}.nixosConfig or { })
+            (lib.optionalAttrs (name == "reverse-proxy") {
+              # Use a self-signed certificate.
+              forge.apps.${app.name}.reverseProxy.orderCertificate = false;
+            })
             (pkgs.path + "/nixos/modules/profiles/minimal.nix")
             {
               boot.isContainer = true;

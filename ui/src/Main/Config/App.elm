@@ -211,16 +211,20 @@ type alias AppEndpoint =
     , appEndpoint_forwardedPort : Int
     , appEndpoint_appProtocol : String
     , appEndpoint_protocol : String
+
+    -- Served by the reverse proxy, hence internal.
+    , appEndpoint_proxied : Bool
     }
 
 
 decodeAppEndpoint : Decoder AppEndpoint
 decodeAppEndpoint =
-    Decode.map4 AppEndpoint
+    Decode.map5 AppEndpoint
         (Decode.field "port" Decode.int)
         (Decode.field "forwardedPort" Decode.int)
         (Decode.field "appProtocol" Decode.string)
         (Decode.field "protocol" Decode.string)
+        (Decode.at [ "proxy", "path" ] (Decode.nullable Decode.string) |> Decode.map ((/=) Nothing))
 
 
 {-| Decode named endpoints of a service component or resource.
@@ -294,13 +298,14 @@ listAppSecrets app =
 type alias AppServices =
     { appServices_components : Dict String AppComponent
     , appServices_resources : Dict String AppResource
+    , appServices_reverseProxy : AppReverseProxy
     , appServices_runtimes : AppServicesRuntimes
     }
 
 
 decodeAppServices : Decoder AppServices
 decodeAppServices =
-    Decode.map3 AppServices
+    Decode.map4 AppServices
         (Decode.field "components" (Decode.dict decodeAppComponent))
         -- Keep only enabled resources
         (Decode.field "resources"
@@ -308,7 +313,21 @@ decodeAppServices =
                 |> Decode.map (Dict.filter (\_ resource -> resource.appResource_enable))
             )
         )
+        (Decode.field "reverseProxy" decodeAppReverseProxy)
         (Decode.field "runtimes" decodeAppServicesRuntimes)
+
+
+type alias AppReverseProxy =
+    { appReverseProxy_enable : Bool
+    , appReverseProxy_endpoint : AppEndpoint
+    }
+
+
+decodeAppReverseProxy : Decoder AppReverseProxy
+decodeAppReverseProxy =
+    Decode.map2 AppReverseProxy
+        (Decode.field "enable" Decode.bool)
+        (Decode.field "endpoint" decodeAppEndpoint)
 
 
 decodeAppServicesRuntimes : Decoder AppServicesRuntimes
@@ -538,7 +557,22 @@ deduplicate =
         []
 
 
-{-| Endpoints of all service components and resources, sorted by port.
+{-| Names of the enabled resources, including the reverse proxy.
+-}
+getAppServicesResourceNames : AppServices -> List String
+getAppServicesResourceNames services =
+    Dict.keys services.appServices_resources
+        ++ (if services.appServices_reverseProxy.appReverseProxy_enable then
+                [ "reverse-proxy" ]
+
+            else
+                []
+           )
+
+
+{-| Endpoints exposed by the service components, resources and the reverse proxy,
+sorted by port. Endpoints proxied by the reverse proxy are internal, hence not
+included.
 -}
 getAppServicesEndpoints : AppServices -> List AppEndpoint
 getAppServicesEndpoints services =
@@ -550,7 +584,14 @@ getAppServicesEndpoints services =
                 |> Dict.values
                 |> List.concatMap .appResource_endpoints
            )
+        ++ (if services.appServices_reverseProxy.appReverseProxy_enable then
+                [ services.appServices_reverseProxy.appReverseProxy_endpoint ]
+
+            else
+                []
+           )
     )
+        |> List.filter (not << .appEndpoint_proxied)
         |> List.sortBy .appEndpoint_port
 
 
