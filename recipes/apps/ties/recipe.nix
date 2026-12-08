@@ -6,6 +6,10 @@
 }:
 let
   app = config.apps.ties;
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # Ties is served by the reverse proxy.
+  tiesUrl = app.services.reverseProxy.localUrl;
 in
 {
   apps.ties = {
@@ -37,7 +41,9 @@ in
 
       Once Ties is running, open the web interface:
 
-      [http://localhost:${toString app.services.components.ties.endpoints.web.forwardedPort}](http://localhost:${toString app.services.components.ties.endpoints.web.forwardedPort})
+      [${tiesUrl}](${tiesUrl})
+
+      ${usageSnippets.self-signed-certificate}
 
       Log in with the administrator credentials of this instance:
 
@@ -98,7 +104,7 @@ in
     parameters = {
       port = {
         value = 8080;
-        description = "Port of the Ties web interface.";
+        description = "Internal port of the Ties web interface, served by the reverse proxy.";
       };
     };
 
@@ -114,7 +120,7 @@ in
             "--database-url"
             "postgresql://postgres@database/postgres"
             "--base-url"
-            "http://localhost:${toString app.parameters.port}"
+            app.services.reverseProxy.publicUrl
             "--listen"
             "0.0.0.0:${toString app.parameters.port}" # accept connections from outside the container
           ];
@@ -127,6 +133,7 @@ in
         endpoints = {
           web = {
             port = app.parameters.port;
+            proxy.path = "/";
           };
         };
       };
@@ -159,9 +166,10 @@ in
     };
 
     test.services.script = ''
-      # wait for ties to become ready
+      # Wait for Ties to become ready, through the reverse proxy, with a
+      # self-signed certificate
       for i in $(seq 1 10); do
-        if curl -fs "http://localhost:${toString app.parameters.port}"; then
+        if curl --insecure -fs "https://localhost"; then
           exit 0
         fi
         sleep 3
