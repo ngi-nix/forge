@@ -298,7 +298,10 @@
             throw "The app `${appName}` has no parameter `${name}`. Available parameters: ${
               if names == "" then "none" else names
             }."
-          else if lib.typeOf value != lib.typeOf declaredParameters.${name} then
+          # A parameter without a value (`null`) can get a value of each type.
+          else if
+            declaredParameters.${name} != null && lib.typeOf value != lib.typeOf declaredParameters.${name}
+          then
             throw "The parameter `${name}` of the app `${appName}` must be ${
               typeName declaredParameters.${name}
             }, not ${typeName value}."
@@ -318,6 +321,9 @@
       {
         appName,
         declaredParameters,
+        # Types of the parameters without a value (`null`), for example
+        # `{ PORT = "integer"; }`.
+        declaredTypes ? { },
         parameterStrings,
       }:
       lib.mapAttrs (
@@ -342,11 +348,13 @@
             value:
             if lib.strings.match "-?[0-9]+" value != null then lib.toInt value else throwExpected "an integer";
 
+          declaredType = declaredTypes.${name} or null;
+
           convert =
             value:
-            if lib.isBool declaredValue then
+            if lib.isBool declaredValue || declaredValue == null && declaredType == "boolean" then
               parseBool value
-            else if lib.isInt declaredValue then
+            else if lib.isInt declaredValue || declaredValue == null && declaredType == "integer" then
               parseInt value
             else
               value;

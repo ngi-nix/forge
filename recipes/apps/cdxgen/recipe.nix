@@ -85,7 +85,7 @@ in
       For example, [build the `cdxgen` service container](app/${app.name}#run-container), then scan the resulting tar file:
 
       ```bash
-      cdxgen ~/.cache/ngi-forge/e70cdb81/cdxgen-cdxgen-3jv5dvlwc83xkbavgyvfbyr4j9w3acz2.tar -o bom-forge.json -t docker
+      cdxgen ~/.cache/ngi-forge/e70cdb81/cdxgen-3jv5dvlwc83xkbavgyvfbyr4j9w3acz2.tar -o bom-forge.json -t docker
       ```
 
       > [!NOTE]
@@ -157,12 +157,20 @@ in
       };
     };
 
-    parameters = {
-      port = {
-        value = 9090;
-        description = "Port of the cdxgen server API.";
-      };
-    };
+    parameters = lib.mkMerge [
+      (lib.importJSON ./cdxgen.env.json)
+      {
+        port = {
+          value = 9090;
+          description = "Port of the cdxgen server API.";
+        };
+        CDXGEN_SERVER_HOST = {
+          value = "0.0.0.0";
+          description = "Address that the server listens on.";
+          environment = "CDXGEN_SERVER_HOST";
+        };
+      }
+    ];
 
     services = {
       components.cdxgen = {
@@ -170,17 +178,13 @@ in
         process.argv = [
           "--server"
           "--server-host"
-          "0.0.0.0"
+          "$CDXGEN_SERVER_HOST"
           "--server-port"
           (toString app.parameters.port)
         ];
-        # https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/ENV.md
-        process.environment = {
-          CDXGEN_DEBUG_MODE = "info"; # debug or verbose
-          # Query public registries to resolve package licenses.
-          # Disabled by default because it's time-consuming. See:
-          # https://github.com/cdxgen/cdxgen/blob/v13.0.1/README.md#resolving-licenses
-          FETCH_LICENSE = "false";
+        process.references = {
+          commandLine = "https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/CLI.md";
+          environment = "https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/ENV.md";
         };
         endpoints = {
           api = {
@@ -231,6 +235,25 @@ in
       services.script = ''
         curl="curl --retry 10 --retry-max-time 120 --retry-all-errors"
         $curl "http://localhost:${toString app.parameters.port}/sbom?path=${pkgs.cdxgen.src}/test/repotests/npm-smoke&type=npm"
+      '';
+      services.containerScript = ''
+        podman image inspect --format '{{ index .Labels "usage" }}' localhost/cdxgen:latest |
+          grep --fixed-strings -- "Default: 0.0.0.0."
+
+        # The default arguments get the environment variables.
+        podman run --detach --name configured --network none \
+          --env CDXGEN_SERVER_HOST=127.0.0.1 localhost/cdxgen:latest
+        for i in $(seq 1 10); do
+          if podman logs configured 2>&1 | grep --quiet "Running:"; then break; fi
+          sleep 1
+        done
+        logs=$(podman logs configured 2>&1)
+        grep -- "Running: .*/cdxgen --server --server-host 127.0.0.1 --server-port ${toString app.parameters.port}$" <<<"$logs"
+        podman rm --force configured
+
+        # The arguments replace the default arguments.
+        logs=$(podman run --rm --network none --env CDXGEN_SERVER_HOST=127.0.0.1 localhost/cdxgen:latest --version 2>&1)
+        grep "Running: .*/cdxgen --version$" <<<"$logs"
       '';
     };
   };

@@ -27,6 +27,10 @@
             ]
           );
           unknownSecrets = lib.subtractLists config.secrets secretPlaceholders;
+
+          exportedParameters = lib.mapAttrsToList (
+            _: parameter: parameter.parameter
+          ) app.environmentParameters;
         in
         {
           options.parameters = lib.mkOption {
@@ -61,6 +65,9 @@
             default =
               assert lib.assertMsg (lib.all (parameter: app.parameters ? ${parameter}) config.parameters)
                 "`configData.${config.path}.parameters` uses an unknown parameter of the app `${app.name}`, available parameters: ${lib.concatStringsSep ", " (lib.attrNames app.parameters)}.";
+              # The user can change these parameters at run time, which does not change the file.
+              assert lib.assertMsg (lib.all (parameter: !lib.elem parameter exportedParameters) config.parameters)
+                "`configData.${config.path}.parameters` uses a parameter of the app `${app.name}` that has an `environment`. Use the environment variable in the file or in the service instead.";
               assert lib.assertMsg (lib.all (secret: component.secrets ? ${secret}) config.secrets)
                 "`configData.${config.path}.secrets` uses an unknown secret of the component `${component.name}`, available secrets: ${lib.concatStringsSep ", " (lib.attrNames component.secrets)}.";
               assert lib.assertMsg (unknownSecrets == [ ])

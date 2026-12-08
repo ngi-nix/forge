@@ -105,7 +105,7 @@ in
       runtimes.shell.enable = true;
     };
 
-    parameters = {
+    parameters = (lib.importJSON ./garage.env.json) // {
       rpcPort = {
         value = 3900;
         description = "Port of the Garage RPC, for the nodes of the cluster.";
@@ -136,6 +136,7 @@ in
           description = "Secret shared by the nodes of the cluster, 32 bytes hex encoded.";
           environment = "GARAGE_RPC_SECRET";
         };
+        process.references.environment = "https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/";
         endpoints = {
           rpc = {
             port = app.parameters.rpcPort;
