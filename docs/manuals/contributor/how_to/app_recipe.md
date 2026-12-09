@@ -32,6 +32,8 @@ Nix can only see files tracked by Git. If the file is not added to Git, the
 recipe will not be recognized.
 :::
 
+Write the recipe in the [recipe style](recipe_style.md).
+
 ## Metadata
 
 Start the recipe with the following content:

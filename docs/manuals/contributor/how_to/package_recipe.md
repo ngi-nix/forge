@@ -65,6 +65,8 @@ Nix can only see recipe files tracked by Git. If the file is not added
 to Git, the package will not be recognized.
 :::
 
+Write the recipe in the [recipe style](recipe_style.md).
+
 ## Metadata
 
 Start the package recipe with the following content:

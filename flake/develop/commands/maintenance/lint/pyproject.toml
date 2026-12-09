@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "forge-lint"
+version = "0.0.0"
+description = "Check the style of application recipes"
+
+[project.scripts]
+forge-lint = "forge_lint.__main__:main"
+
+[tool.setuptools]
+packages = ["forge_lint"]
