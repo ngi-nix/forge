@@ -11,9 +11,14 @@
     let
       formatter = pkgs.callPackage ./formatter.nix { inputs = forge-inputs; };
 
+      sphinxDevEnv = config.packages._forge.docs.passthru.mkSphinxEnv (ps: [ ps.sphinx-autobuild ]);
+
       devShell = pkgs.callPackage ./devshell.nix {
         inputs = forge-inputs;
         inherit formatter;
+        extraScope = {
+          inherit sphinxDevEnv;
+        };
       };
 
       devPkgs = {
@@ -46,7 +51,8 @@
           (pkgs.callPackage ../../forge/packages/elm2nix.nix { inherit forge-inputs; })
         ];
 
-        docs = config.packages._forge.docs.nativeBuildInputs ++ [
+        docs = [
+          sphinxDevEnv
           pkgs.gnumake
         ];
       };
@@ -82,6 +88,7 @@
         minimal = mkDevShell {
           packages = devPkgs.tools;
           excludeCommands = [
+            "dev-docs"
             "forge-update"
             "test-ui"
             "treefmt"

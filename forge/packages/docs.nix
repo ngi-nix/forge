@@ -5,18 +5,22 @@
 }:
 
 let
-  sphinxEnv = python3.withPackages (
-    ps: with ps; [
-      linkify-it-py
-      sphinx
-      myst-parser
-      sphinx-book-theme
-      sphinx-copybutton
-      sphinx-design
-      sphinx-sitemap
-      sphinx-notfound-page
-    ]
-  );
+  mkSphinxEnv =
+    extraPackages:
+    python3.withPackages (
+      ps:
+      (with ps; [
+        linkify-it-py
+        sphinx
+        myst-parser
+        sphinx-book-theme
+        sphinx-copybutton
+        sphinx-design
+        sphinx-sitemap
+        sphinx-notfound-page
+      ])
+      ++ extraPackages ps
+    );
 in
 
 stdenv.mkDerivation {
@@ -30,13 +34,17 @@ stdenv.mkDerivation {
     );
   };
 
-  nativeBuildInputs = [ sphinxEnv ];
+  nativeBuildInputs = [ (mkSphinxEnv (_: [ ])) ];
 
   buildPhase = ''
     sphinx-build -b html -W . $out
   '';
 
   dontInstall = true;
+
+  passthru = {
+    inherit mkSphinxEnv;
+  };
 
   meta = {
     description = "NGI Forge HTML documentation";

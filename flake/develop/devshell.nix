@@ -5,6 +5,7 @@
 
   # toplevel attributes
   formatter,
+  extraScope ? { },
   ...
 }:
 let
@@ -132,7 +133,7 @@ let
           )
         );
 
-        callPackage' = pkgs.newScope { devshellEnv = final; };
+        callPackage' = pkgs.newScope (extraScope // { devshellEnv = final; });
 
         getCategory =
           file:
