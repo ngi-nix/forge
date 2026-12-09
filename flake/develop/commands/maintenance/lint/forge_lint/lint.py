@@ -1,9 +1,11 @@
 """Check the style of a recipe file against the rules in `rules.py`."""
 
+import re
 import warnings
+from collections.abc import Iterator
 from dataclasses import dataclass
-from textwrap import indent
 from fnmatch import fnmatchcase
+from textwrap import indent
 
 import tree_sitter_nix
 from tree_sitter import Language, Node, Parser
@@ -18,10 +20,13 @@ with warnings.catch_warnings():
 
 ATTRSET_TYPES = ("attrset_expression", "rec_attrset_expression")
 
+HARD_CODED_PORT = re.compile(r"\b(?:localhost|127\.0\.0\.1):[0-9]+\b")
+
 
 @dataclass(frozen=True)
 class Violation:
-    line: int
+    # `None` for violations of content checks, which have no line
+    line: int | None
     rule: str
     message: str
     # Examples of the bad and the good style, for this violation
@@ -89,6 +94,13 @@ def unwrap_attrset(node: Node | None) -> Node | None:
         else:
             return None
     return None
+
+
+def descendants(node: Node, node_type: str) -> Iterator[Node]:
+    for child in node.children:
+        if child.type == node_type:
+            yield child
+        yield from descendants(child, node_type)
 
 
 def binding_set_of(node: Node) -> Node | None:
@@ -376,6 +388,43 @@ class Linter:
             attrset = unwrap_attrset(item.value)
             if block is not None and attrset is not None:
                 self.check_block(block, attrset)
+                if block is rules.APP:
+                    self.check_hard_coded_ports(attrset)
+
+    def check_hard_coded_ports(self, app: Node) -> None:
+        """Report `localhost:<port>` in the text of `usage` and `test` of an app.
+
+        Only apps with services have ports as parameters or endpoints. Programs
+        are started with the ports of the examples.
+        """
+        app_items = items(app)
+        if not any(item.key == "services" for item in app_items):
+            return
+        for item in app_items:
+            if item.ignored or item.key not in rules.HARD_CODED_PORT_KEYS:
+                continue
+            # A port from an interpolation (`localhost:${...}`) is not in a fragment.
+            for fragment in descendants(item.node, "string_fragment"):
+                fragment_text = text(fragment)
+                for match in HARD_CODED_PORT.finditer(fragment_text):
+                    host = match.group().rsplit(":", 1)[0]
+                    port = (
+                        "app.parameters.<name>"
+                        if item.key == "test"
+                        else "app.services.components.<name>.endpoints.<name>.forwardedPort"
+                    )
+                    line = fragment.start_point.row + 1
+                    line += fragment_text[: match.start()].count("\n")
+                    self.violations.append(
+                        Violation(
+                            line,
+                            "hard-coded-port",
+                            f"hard-coded port `{match.group()}`,"
+                            " use a parameter or an endpoint port",
+                            bad=match.group(),
+                            good=f"{host}:${{toString {port}}}",
+                        )
+                    )
 
 
 def lint(source: bytes) -> list[Violation]:

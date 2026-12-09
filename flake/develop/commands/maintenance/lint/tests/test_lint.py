@@ -66,7 +66,7 @@ in
     };
 
     test.services.script = ''
-      curl localhost:8080
+      curl localhost:${toString app.parameters.port}
     '';
   };
 }
@@ -322,3 +322,34 @@ def test_examples():
             """).encode())
     assert violation.bad == "process.command = ...;\nprocess.argv = ...;"
     assert violation.good == "process = {\n  command = ...;\n  argv = ...;\n};"
+
+
+def test_hard_coded_ports():
+    assert violations("""
+        {
+          apps.example = {
+            usage = ''
+              Open http://localhost:8080 or
+              http://localhost:${toString app.parameters.port}.
+            '';
+
+            services.components.web.endpoints.web.port = 8080;
+
+            test.services.script = ''
+              curl 127.0.0.1:7019
+            '';
+          };
+        }
+        """) == [(5, "hard-coded-port"), (12, "hard-coded-port")]
+
+
+def test_ports_of_programs_not_checked():
+    assert violations("""
+            {
+              apps.example = {
+                usage = ''
+                  example serve --port 5000 && curl localhost:5000
+                '';
+              };
+            }
+            """) == []

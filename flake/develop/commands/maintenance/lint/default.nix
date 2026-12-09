@@ -1,6 +1,7 @@
 {
   python3,
   gitMinimal,
+  nix,
 }:
 python3.pkgs.buildPythonApplication {
   pname = "forge-lint";
@@ -15,6 +16,7 @@ python3.pkgs.buildPythonApplication {
 
   dependencies = [
     gitMinimal
+    nix
     python3.pkgs.tree-sitter
     python3.pkgs.tree-sitter-grammars.tree-sitter-nix
   ];
@@ -23,5 +25,5 @@ python3.pkgs.buildPythonApplication {
     pytestCheckHook
   ];
 
-  meta.description = "check the style of application recipes";
+  meta.description = "check the style and the content of application recipes";
 }

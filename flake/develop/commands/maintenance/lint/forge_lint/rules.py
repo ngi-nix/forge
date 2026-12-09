@@ -109,3 +109,7 @@ LET_ORDER = ("app", "usageSnippets")
 
 # Comment which skips the checks of the binding below it, and of its block.
 IGNORE_COMMENT = "forge-lint: ignore"
+
+# Keys of app blocks whose text must not contain hard-coded ports
+# (`localhost:8080`), but use parameters or endpoint ports.
+HARD_CODED_PORT_KEYS = ("usage", "test")

@@ -120,3 +120,31 @@ services = {
 
 Other values, like `ngi.grants`, builder arguments or NixOS configuration, are
 not checked.
+
+## Ports
+
+In the `usage` and `test` text of an app with services, don't hard-code ports
+like `localhost:8080`. Use the parameters in tests and the forwarded ports of
+the endpoints in the usage:
+
+```nix
+test.services.script = ''
+  curl localhost:${toString app.parameters.port}
+'';
+```
+
+## Content checks
+
+`forge-lint --content` (or `-c`) also checks the evaluated configuration of the
+application:
+
+- `missing-test`: programs without `test.programs.script`, or services without
+  `test.services.script`.
+- `missing-metadata`: no `icon`, `categories` or `links.docs`.
+- `endpoint-port`: endpoint port which is not a parameter, so users can't
+  change it.
+
+```bash
+forge-lint --content <app-name>
+forge-lint --content --all
+```
