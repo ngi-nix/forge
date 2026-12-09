@@ -10,6 +10,7 @@
   pkgs.bottles = {
     # TODO needs unfree packages https://github.com/ngi-nix/forge/pull/1043#issuecomment-6348128062
     unfree = true;
+
     build.builders.identity = {
       enable = true;
       derivation = pkgs.pkgsOriginal.bottles;
@@ -32,14 +33,14 @@
 
     icon = ./icon.svg;
 
-    ngi.grants = {
-      Commons = [ "Bottles" ];
-    };
-
     links = {
       website = "https://usebottles.com/";
       docs = "https://usebottles.com/docs";
       source = "https://github.com/bottlesdevs/Bottles";
+    };
+
+    ngi.grants = {
+      Commons = [ "Bottles" ];
     };
 
     programs = {

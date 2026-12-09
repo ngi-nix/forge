@@ -74,9 +74,12 @@ in
     programs = {
       mainPackage = pkgs.vivliostyle;
       packages = [ pkgs.vivliostyle ];
-
       runtimes.shell.enable = true;
       runtimes.program.enable = true;
     };
+
+    test.programs.script = ''
+      vivliostyle --version | grep "cli"
+    '';
   };
 }

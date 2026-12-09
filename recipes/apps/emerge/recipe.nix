@@ -17,6 +17,7 @@ in
     enable = true;
     derivation = pkgs.python3Packages.emerge;
   };
+
   pkgs.emerge.build.builders.identity = {
     enable = true;
     derivation = pkgs.python3Packages.toPythonApplication pkgs.python3-emerge;
@@ -74,15 +75,14 @@ in
 
     programs = {
       mainPackage = pkgs.emerge;
+
       packages = with pkgs; [
         emerge
         pyEnv
       ];
 
-      runtimes = {
-        shell.enable = true;
-        program.enable = true;
-      };
+      runtimes.shell.enable = true;
+      runtimes.program.enable = true;
     };
 
     test.programs = {

@@ -8,13 +8,12 @@
 
 let
   app = config.apps.krill;
+  usageSnippets = forge-lib.snippets.usage app;
 
   # Krill is served by the reverse proxy.
   krillUrl = "https://localhost:${toString app.services.reverseProxy.endpoint.forwardedPort}";
 
   unixSocket = "/var/lib/krill/krill.sock";
-
-  usageSnippets = forge-lib.snippets.usage app;
 
   # The default value of the admin token (in containers, in the NixOS VM and in tests).
   adminToken = app.services.components.krill.secrets.admin-token.value;
@@ -30,6 +29,10 @@ in
   apps.krill = {
     displayName = "Krill";
     description = "RPKI Certificate Authority and Publication Server.";
+    categories = with forge-lib.categories; [
+      Network
+      Security
+    ];
     longDescription = ''
       Krill is a Resource Public Key Infrastructure
       [(RPKI)](https://en.wikipedia.org/wiki/Resource_Public_Key_Infrastructure)
@@ -69,6 +72,8 @@ in
       [Get started instrucitons](https://krill.docs.nlnetlabs.nl/en/stable/get-started.html).
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://www.nlnetlabs.nl/projects/routing/krill";
       docs = "https://krill.docs.nlnetlabs.nl";
@@ -82,8 +87,6 @@ in
       ];
     };
 
-    icon = ./icon.svg;
-
     parameters = {
       port = {
         value = 3000;
@@ -93,25 +96,32 @@ in
 
     services = {
       components.krill = {
-        process.configData."krill.conf" = {
-          source = ./krill.conf;
-          path = "krill.conf";
-          parameters = [ "port" ];
+        process = {
+          configData."krill.conf" = {
+            source = ./krill.conf;
+            path = "krill.conf";
+            parameters = [ "port" ];
+          };
+
+          command = lib.getExe' pkgs.krill "krill";
+
+          argv = [
+            "--config"
+            "$XDG_CONFIG_HOME/krill.conf"
+          ];
+
+          environment = {
+            # Required for downloading BGP announcements (RISwhois)
+            SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
+          };
         };
-        process.command = lib.getExe' pkgs.krill "krill";
-        process.argv = [
-          "--config"
-          "$XDG_CONFIG_HOME/krill.conf"
-        ];
-        process.environment = {
-          # Required for downloading BGP announcements (RISwhois)
-          SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
-        };
+
         secrets.admin-token = {
           value = "krill";
           description = "Admin token for the web interface and the API.";
           environment = "KRILL_ADMIN_TOKEN";
         };
+
         endpoints = {
           web = {
             port = app.parameters.port;

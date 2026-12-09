@@ -24,6 +24,7 @@ in
       });
     };
   };
+
   apps.alps = {
     displayName = "Alps";
     description = "Simple, extensible webmail client.";
@@ -40,14 +41,14 @@ in
       ${usageSnippets.self-signed-certificate}
     '';
 
-    ngi.grants = {
-      Commons = [ "Alps" ];
-    };
-
     links = {
       website = "https://git.sr.ht/~migadu/alps";
       source = "https://git.sr.ht/~migadu/alps";
       docs = "https://git.sr.ht/~migadu/alps/tree/main/item/docs/CONFIGURATION.md";
+    };
+
+    ngi.grants = {
+      Commons = [ "Alps" ];
     };
 
     parameters = {
@@ -79,12 +80,15 @@ in
             '';
             path = "config.toml";
           };
+
           command = pkgs.alps;
+
           argv = [
             "-config"
             "$XDG_CONFIG_HOME/config.toml"
           ];
         };
+
         endpoints = {
           web = {
             port = app.parameters.port;
@@ -93,8 +97,10 @@ in
         };
       };
 
-      runtimes.container.enable = true;
-      runtimes.nixos.enable = true;
+      runtimes = {
+        container.enable = true;
+        nixos.enable = true;
+      };
     };
 
     test.services.script = ''

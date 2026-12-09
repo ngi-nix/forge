@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.dino;
     };
   };
+
   apps.dino = {
     displayName = "Dino";
     description = "Open source XMPP messaging application.";
@@ -22,19 +23,28 @@
 
     icon = ./icon.svg;
 
+    links = {
+      source = "https://github.com/dino/dino";
+      website = "https://dino.im";
+      docs = "https://github.com/dino/dino/wiki";
+    };
+
     ngi.grants = {
       Commons = [ "Dino-UX" ];
       Review = [ "Dino" ];
     };
 
-    links = {
-      source = "https://github.com/dino/dino";
-      website = "https://dino.im";
-    };
-
     programs = {
       mainPackage = pkgs.dino;
       runtimes.program.enable = true;
+    };
+
+    test.programs = {
+      packages = [ pkgs.xvfb-run ];
+      script = ''
+        export HOME=$TMPDIR
+        xvfb-run dino --version | grep "Dino"
+      '';
     };
   };
 }

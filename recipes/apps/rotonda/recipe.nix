@@ -16,6 +16,7 @@ in
       derivation = pkgs.pkgsOriginal.rotonda;
     };
   };
+
   apps.rotonda = {
     displayName = "Rotonda";
     description = "Composable and programmable BGP routing engine.";
@@ -42,6 +43,8 @@ in
       Add BGP peers to `rotonda.conf` under `[units.bgp-in]` to accept BGP sessions.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://www.nlnetlabs.nl/projects/routing/rotonda";
       docs = "https://rotonda.docs.nlnetlabs.nl";
@@ -53,8 +56,6 @@ in
         "Rotonda"
       ];
     };
-
-    icon = ./icon.svg;
 
     programs = {
       packages = [
@@ -77,11 +78,15 @@ in
 
     services = {
       components.rotonda = {
-        process.command = pkgs.rotonda;
-        process.argv = [
-          "-c"
-          "${pkgs.replaceVars ./rotonda.conf { inherit (app.parameters) apiPort bmpPort; }}"
-        ];
+        process = {
+          command = pkgs.rotonda;
+
+          argv = [
+            "-c"
+            "${pkgs.replaceVars ./rotonda.conf { inherit (app.parameters) apiPort bmpPort; }}"
+          ];
+        };
+
         endpoints = {
           api = {
             port = app.parameters.apiPort;
@@ -121,5 +126,9 @@ in
         nc -z localhost ${toString app.parameters.bmpPort}
       '';
     };
+
+    test.programs.script = ''
+      rotonda --version | grep "rotonda"
+    '';
   };
 }

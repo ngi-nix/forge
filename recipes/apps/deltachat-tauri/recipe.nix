@@ -7,6 +7,7 @@
   pkgs.deltachat-tauri = {
     # TODO: fix package breakage in nixpkgs, see https://github.com/NixOS/nixpkgs/pull/556259
     broken = true;
+
     build.builders.identity = {
       enable = true;
       derivation = pkgs.pkgsOriginal.deltachat-tauri;
@@ -15,7 +16,6 @@
 
   apps.deltachat-tauri = {
     # TODO: fix package breakage in nixpkgs, see https://github.com/NixOS/nixpkgs/pull/556259
-    broken = true;
     displayName = "Delta Chat (Tauri)";
     description = "Email-based instant messaging for Desktop.";
     usage = ''
@@ -25,14 +25,9 @@
 
       See also: [Delta Chat FAQ](https://delta.chat/en/help) and [Delta Chat Forums](https://support.delta.chat/).
     '';
+    broken = true;
 
     icon = ./icon.svg;
-
-    ngi.grants = {
-      Entrust = [
-        "DeltaTauri"
-      ];
-    };
 
     links = {
       docs = "https://github.com/chatmail/core";
@@ -40,11 +35,19 @@
       website = "https://github.com/deltachat/deltachat-tauri";
     };
 
+    ngi.grants = {
+      Entrust = [
+        "DeltaTauri"
+      ];
+    };
+
     programs = {
       mainPackage = pkgs.deltachat-tauri;
+
       packages = [
         pkgs.deltachat-tauri
       ];
+
       runtimes.program.enable = true;
       runtimes.shell.enable = true;
     };

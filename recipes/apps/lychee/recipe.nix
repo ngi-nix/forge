@@ -11,6 +11,7 @@
       derivation = pkgs.pkgsOriginal.lychee;
     };
   };
+
   apps.lychee = {
     displayName = "Lychee";
     description = "Reliable and fast link checker to combat linkrot.";
@@ -43,6 +44,7 @@
       lychee --offline path/to/directory
       ```
     '';
+
     icon = ./icon.svg;
 
     links = {
@@ -59,5 +61,9 @@
       packages = [ pkgs.lychee ];
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      lychee --version | grep "lychee"
+    '';
   };
 }

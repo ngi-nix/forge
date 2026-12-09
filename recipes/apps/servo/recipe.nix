@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.servo;
     };
   };
+
   apps.servo = {
     displayName = "Servo";
     description = "Embeddable, independent, memory-safe, modular, parallel web rendering engine.";
@@ -31,6 +32,7 @@
 
     links = {
       website = "https://servo.org";
+      docs = "https://book.servo.org/";
       source = "https://github.com/servo/servo";
     };
 
@@ -57,10 +59,11 @@
     };
 
     programs = {
+      mainPackage = pkgs.servo;
+
       packages = [
         pkgs.servo
       ];
-      mainPackage = pkgs.servo;
 
       runtimes.shell.enable = true;
       runtimes.program.enable = true;

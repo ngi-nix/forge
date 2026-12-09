@@ -11,6 +11,7 @@
       derivation = pkgs.pkgsOriginal.kicad;
     };
   };
+
   apps.kicad = {
     displayName = "KiCAD";
     description = "KiCAD is a free software suite for electronic design automation (EDA).";
@@ -23,6 +24,8 @@
 
       Get started [here](https://docs.kicad.org/10.0/en/getting_started_in_kicad/getting_started_in_kicad.html).
     '';
+
+    icon = ./icon.svg;
 
     links = {
       website = "https://kicad.org";
@@ -41,8 +44,6 @@
         "KiCad"
       ];
     };
-
-    icon = ./icon.svg;
 
     programs = {
       mainPackage = pkgs.kicad;

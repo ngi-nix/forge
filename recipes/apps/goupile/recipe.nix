@@ -18,10 +18,11 @@ in
       derivation = pkgs.pkgsOriginal.goupile;
     };
   };
+
   apps.goupile = {
     displayName = "Goupile";
     description = "Free design tool for secure forms including Clinical Report Forms (eCRF).";
-    categories = with forge-lib.categories; [ Uncategorised ];
+    categories = with forge-lib.categories; [ MedicalSoftware ];
     usage = ''
       Goupile is a tool for creating secure forms, especially Clinical Report Forms (eCRF).
 
@@ -49,18 +50,20 @@ in
     };
 
     services = {
-      components = {
-        goupile = {
-          process.command = pkgs.goupile;
-          process.argv = [
+      components.goupile = {
+        process = {
+          command = pkgs.goupile;
+
+          argv = [
             "-C"
             "${pkgs.replaceVars ./goupile.ini { inherit (app.parameters) port; }}"
           ];
-          endpoints = {
-            web = {
-              port = app.parameters.port;
-              proxy.path = "/";
-            };
+        };
+
+        endpoints = {
+          web = {
+            port = app.parameters.port;
+            proxy.path = "/";
           };
         };
       };

@@ -11,6 +11,7 @@
     enable = true;
     derivation = pkgs.pkgsOriginal.python3Packages.padne;
   };
+
   pkgs.padne.build.builders.identity = {
     enable = true;
     derivation = pkgs.pkgsOriginal.padne;
@@ -73,6 +74,7 @@
 
     programs = {
       mainPackage = pkgs.padne;
+
       packages = with pkgs; [
         padne
         (python3.withPackages (ps: [
@@ -80,10 +82,8 @@
         ]))
       ];
 
-      runtimes = {
-        shell.enable = true;
-        program.enable = true;
-      };
+      runtimes.shell.enable = true;
+      runtimes.program.enable = true;
     };
 
     test.programs =

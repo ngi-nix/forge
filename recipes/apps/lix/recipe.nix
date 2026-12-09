@@ -28,22 +28,25 @@
 
     icon = ./icon.svg;
 
-    ngi.grants = {
-      Commons = [ "RPC-framework" ];
-    };
-
     links = {
       website = "https://lix.systems";
       docs = "https://wiki.lix.systems/books";
       source = "https://git.lix.systems/lix-project/lix";
     };
 
+    ngi.grants = {
+      Commons = [ "RPC-framework" ];
+    };
+
     programs = {
       mainPackage = pkgs.lix;
       packages = [ pkgs.lix ];
-
       runtimes.program.enable = true;
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      nix --version | grep "Lix"
+    '';
   };
 }

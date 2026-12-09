@@ -22,20 +22,14 @@ in
   apps.vacask = {
     displayName = "VACASK";
     description = "Analog circuit simulator.";
-    longDescription = ''
-      VACASK (Verilog-A Circuit Analysis Kernel) is an analog circuit
-      simulator with a device library built from Verilog-A modules.
-    '';
     categories = with forge-lib.categories; [
       Development
       Electronics
     ];
-
-    data = {
-      testOp = ./tests/test_op.sim;
-      testCommit = "bf59752fbfdfed18dc7fe2e3e11a9c02f8de28a0";
-    };
-
+    longDescription = ''
+      VACASK (Verilog-A Circuit Analysis Kernel) is an analog circuit
+      simulator with a device library built from Verilog-A modules.
+    '';
     usage = ''
       First, ${usageSnippets.run-shell}.
 
@@ -55,6 +49,11 @@ in
       For more details and advanced usage, please refer to the [VACASK User's Manual](${app.links.docs}).
     '';
 
+    data = {
+      testOp = ./tests/test_op.sim;
+      testCommit = "bf59752fbfdfed18dc7fe2e3e11a9c02f8de28a0";
+    };
+
     links = {
       website = "https://codeberg.org/arpadbuermen/VACASK";
       source = "https://codeberg.org/arpadbuermen/VACASK";
@@ -69,6 +68,7 @@ in
 
     programs = {
       mainPackage = pkgs.vacask;
+
       packages = with pkgs; [
         vacask
         # some upstream examples require these
@@ -80,6 +80,7 @@ in
           ]
         ))
       ];
+
       runtimes.shell.enable = true;
       runtimes.program.enable = true;
     };

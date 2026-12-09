@@ -49,6 +49,7 @@
     '';
 
     links = {
+      docs = "https://github.com/keplertech/kepler-formal#readme";
       source = "https://github.com/keplertech/kepler-formal";
     };
 
@@ -65,5 +66,9 @@
 
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      kepler-formal --help | grep "Usage: kepler-formal"
+    '';
   };
 }

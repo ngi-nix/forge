@@ -22,6 +22,7 @@ in
       derivation = pkgs.pkgsOriginal.qlever-control;
     };
   };
+
   apps.qlever = {
     displayName = "QLever";
     description = "Web-based user interface for QLever SPARQL engine.";
@@ -42,6 +43,7 @@ in
 
     links = {
       website = "https://github.com/ad-freiburg/qlever";
+      docs = "https://docs.qlever.dev";
       source = "https://github.com/ad-freiburg/qlever";
     };
 
@@ -56,73 +58,95 @@ in
         value = 8080;
         description = "Port of the QLever web interface.";
       };
+      serverPort = {
+        value = 7019;
+        description = "Port of the QLever SPARQL server.";
+      };
     };
 
     services = {
       components.qlever-ui = {
-        process.command = pkgs.qlever-ui;
-        process.argv = [
-          "--bind=0.0.0.0:${toString app.parameters.port}"
-        ];
-        process.environment = {
-          DJANGO_SETTINGS_MODULE = "qlever.settings";
-          QLEVERUI_DATABASE_URL = "sqlite:////var/lib/qlever-ui/db/qleverui.sqlite3";
+        process = {
+          command = pkgs.qlever-ui;
+
+          argv = [
+            "--bind=0.0.0.0:${toString app.parameters.port}"
+          ];
+
+          environment = {
+            DJANGO_SETTINGS_MODULE = "qlever.settings";
+            QLEVERUI_DATABASE_URL = "sqlite:////var/lib/qlever-ui/db/qleverui.sqlite3";
+          };
+
+          preStart = ''
+            qlever-ui-manage makemigrations --merge && qlever-ui-manage migrate
+          '';
+
+          packages = with pkgs; [
+            qlever-ui
+            subversion
+          ];
         };
-        process.preStart = ''
-          qlever-ui-manage makemigrations --merge && qlever-ui-manage migrate
-        '';
-        process.packages = with pkgs; [
-          qlever-ui
-          subversion
-        ];
+
         endpoints = {
           web = {
             port = app.parameters.port;
           };
         };
+
         dependsOn = [
           "qlever-server"
         ];
       };
 
       components.qlever-server = {
-        process.configData."qleverfile" = {
-          source = ./Qleverfile;
-          path = "Qleverfile";
-          secrets = [ "access-token" ];
-        };
-        process.configData."service-data" = {
-          source = "${pkgs.qlever-olympics-rdf-data}/olympics.nt";
-          path = "olympics.nt";
-        };
-        process.preStart = ''
-          WORKDIR=/var/lib/qlever-server
+        process = {
+          configData."qleverfile" = {
+            source = ./Qleverfile;
+            path = "Qleverfile";
+            parameters = [ "serverPort" ];
+            secrets = [ "access-token" ];
+          };
 
-          echo "Fetching and indexing data ..."
-          install -D ''$XDG_CONFIG_HOME/olympics.nt "$WORKDIR"/olympics.nt
-          qlever --qleverfile ''$XDG_CONFIG_HOME/Qleverfile index --overwrite-existing
-        '';
-        process.command = pkgs.qlever-control;
-        process.argv = [
-          "--qleverfile"
-          "$XDG_CONFIG_HOME/Qleverfile"
-          "start"
-          "--run-in-foreground"
-        ];
-        process.packages = with pkgs; [
-          coreutils # `install` in `preStart`
-          curl
-          qlever
-          qlever-control
-          unzip
-        ];
+          configData."service-data" = {
+            source = "${pkgs.qlever-olympics-rdf-data}/olympics.nt";
+            path = "olympics.nt";
+          };
+
+          command = pkgs.qlever-control;
+
+          argv = [
+            "--qleverfile"
+            "$XDG_CONFIG_HOME/Qleverfile"
+            "start"
+            "--run-in-foreground"
+          ];
+
+          preStart = ''
+            WORKDIR=/var/lib/qlever-server
+
+            echo "Fetching and indexing data ..."
+            install -D ''$XDG_CONFIG_HOME/olympics.nt "$WORKDIR"/olympics.nt
+            qlever --qleverfile ''$XDG_CONFIG_HOME/Qleverfile index --overwrite-existing
+          '';
+
+          packages = with pkgs; [
+            coreutils # `install` in `preStart`
+            curl
+            qlever
+            qlever-control
+            unzip
+          ];
+        };
+
         secrets.access-token = {
           value = "olympics_7643543846";
           description = "Access token for the administrative operations of the QLever server.";
         };
+
         endpoints = {
           api = {
-            port = 7019;
+            port = app.parameters.serverPort;
           };
         };
       };
@@ -179,7 +203,7 @@ in
         sleep 30
 
         # query indexed data
-        result=$($curl -s localhost:7019 \
+        result=$($curl -s localhost:${toString app.parameters.serverPort} \
           -H "Accept: text/tab-separated-values" \
           --data-urlencode "query=SELECT * WHERE { ?s ?p ?o } LIMIT 10")
         echo "$result"

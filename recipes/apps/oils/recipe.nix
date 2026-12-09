@@ -13,6 +13,7 @@
       derivation = pkgs.pkgsOriginal.oils-for-unix;
     };
   };
+
   apps.oils = {
     displayName = "Oils";
     description = "Bringing shell environments into the 21st century.";
@@ -63,15 +64,15 @@
       See also [Documentation](${config.apps.oils.links.docs}), [FAQ](https://www.oilshell.org/blog/tags.html#FAQ) and [oils wiki](https://github.com/oils-for-unix/oils/wiki).
     '';
 
-    ngi.grants = {
-      Commons = [ "OSH-everywhere" ];
-      Entrust = [ "Oils" ];
-    };
-
     links = {
       website = "https://oils.pub";
       source = "https://github.com/oils-for-unix/oils";
       docs = "https://oils.pub/release/latest/doc/published.html";
+    };
+
+    ngi.grants = {
+      Commons = [ "OSH-everywhere" ];
+      Entrust = [ "Oils" ];
     };
 
     programs = {

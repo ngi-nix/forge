@@ -15,6 +15,7 @@ in
       derivation = pkgs.pkgsOriginal.signaturepdf;
     };
   };
+
   apps.signaturepdf = {
     displayName = "Signature PDF";
     description = "Self-hosted tool to add signature to PDFs.";
@@ -30,12 +31,13 @@ in
       Web interface: [http://localhost:${toString app.services.components.signaturepdf.endpoints.web.forwardedPort}](http://localhost:${toString app.services.components.signaturepdf.endpoints.web.forwardedPort})
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://pdf.24eme.fr";
+      docs = "https://github.com/24eme/signaturepdf#readme";
       source = "https://github.com/24eme/signaturepdf";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [
@@ -62,10 +64,12 @@ in
             # We need to change it to bind to 0.0.0.0
             installPhase = builtins.replaceStrings [ "localhost:\$port" ] [ "0.0.0.0:\$port" ] old.installPhase;
           });
+
           argv = [
             (toString app.parameters.port)
           ];
         };
+
         endpoints = {
           web = {
             port = app.parameters.port;
@@ -73,8 +77,10 @@ in
         };
       };
 
-      runtimes.container.enable = true;
-      runtimes.nixos.enable = true;
+      runtimes = {
+        container.enable = true;
+        nixos.enable = true;
+      };
     };
 
     test.services.script = ''

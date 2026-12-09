@@ -15,6 +15,7 @@ in
       derivation = pkgs.pkgsOriginal.pmtiles;
     };
   };
+
   apps.protomaps = {
     displayName = "Protomaps";
     description = "Toolchain for creating and serving PMTiles map archives.";
@@ -77,22 +78,28 @@ in
 
     services = {
       components.pmtiles-viewer = {
-        process.environment = {
-          PMTILES_APP_ROOT = "${pkgs.pmtiles-viewer}/share/pmtiles-app";
+        process = {
+          configData."Caddyfile" = {
+            source = ./Caddyfile;
+            path = "Caddyfile";
+            parameters = [ "port" ];
+          };
+
+          command = pkgs.caddy;
+
+          argv = [
+            "run"
+            "--adapter"
+            "caddyfile"
+            "--config"
+            "$XDG_CONFIG_HOME/Caddyfile"
+          ];
+
+          environment = {
+            PMTILES_APP_ROOT = "${pkgs.pmtiles-viewer}/share/pmtiles-app";
+          };
         };
-        process.configData."Caddyfile" = {
-          source = ./Caddyfile;
-          path = "Caddyfile";
-          parameters = [ "port" ];
-        };
-        process.command = pkgs.caddy;
-        process.argv = [
-          "run"
-          "--adapter"
-          "caddyfile"
-          "--config"
-          "$XDG_CONFIG_HOME/Caddyfile"
-        ];
+
         endpoints = {
           web = {
             port = app.parameters.port;
@@ -100,19 +107,19 @@ in
         };
       };
 
-      runtimes.container.enable = true;
-      runtimes.nixos.enable = true;
+      runtimes = {
+        container.enable = true;
+        nixos.enable = true;
+      };
     };
 
-    test = {
-      programs.script = ''
-        pmtiles version 2>&1 | grep -qi "pmtiles"
-      '';
+    test.programs.script = ''
+      pmtiles version 2>&1 | grep -qi "pmtiles"
+    '';
 
-      services.script = ''
-        curl="curl --retry 10 --retry-max-time 60 --retry-all-errors"
-        $curl localhost:${toString app.parameters.port} | grep -qi "PMTiles viewer"
-      '';
-    };
+    test.services.script = ''
+      curl="curl --retry 10 --retry-max-time 60 --retry-all-errors"
+      $curl localhost:${toString app.parameters.port} | grep -qi "PMTiles viewer"
+    '';
   };
 }

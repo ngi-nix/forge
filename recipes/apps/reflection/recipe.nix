@@ -46,6 +46,8 @@ in
       > If it works, you should see a warning about using a temporary identity this warning can be safely ignored.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://modal.cx/reflection/";
       source = "https://github.com/p2panda/reflection";
@@ -61,12 +63,9 @@ in
       Review = [ "P2Panda" ];
     };
 
-    icon = ./icon.svg;
-
     programs = {
       mainPackage = pkgs.reflection;
       packages = [ pkgs.reflection ];
-
       runtimes.program.enable = true;
       runtimes.shell.enable = true;
     };

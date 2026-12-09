@@ -1,4 +1,5 @@
 {
+  forge-lib,
   config,
   pkgs,
   ...
@@ -58,6 +59,7 @@ in
   apps.scion = {
     displayName = "SCION";
     description = "SCION: a next-generation inter-domain routing architecture.";
+    categories = with forge-lib.categories; [ Network ];
     usage = ''
       > [!CAUTION]
       > This is a complex project, and the example below is only for testing purposes.

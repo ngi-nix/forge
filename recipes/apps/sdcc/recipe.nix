@@ -47,13 +47,17 @@ in
       ```
     '';
 
+    icon = ./icon.svg;
+
+    data = {
+      main = ./main.c;
+    };
+
     links = {
       website = "https://sdcc.sourceforge.net";
       source = "https://sourceforge.net/p/sdcc/git-mirror/ci/trunk/tree";
       docs = "https://sourceforge.net/p/sdcc/wiki/Home";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [
@@ -65,10 +69,6 @@ in
       Entrust = [
         "SDCC"
       ];
-    };
-
-    data = {
-      main = ./main.c;
     };
 
     programs = {

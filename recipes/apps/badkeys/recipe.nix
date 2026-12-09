@@ -13,6 +13,7 @@
       });
     };
   };
+
   apps.badkeys = {
     displayName = "Badkeys";
     description = "Checking cryptographic public keys for known vulnerabilities.";
@@ -53,6 +54,7 @@
 
     links = {
       website = "https://badkeys.info";
+      docs = "https://github.com/badkeys/badkeys#readme";
       source = "https://github.com/badkeys/badkeys";
     };
 
@@ -65,6 +67,7 @@
         pkgs.badkeys
         pkgs.openssl
       ];
+
       runtimes.shell.enable = true;
     };
 

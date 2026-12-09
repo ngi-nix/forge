@@ -48,7 +48,9 @@
       bids-search --search "strcpy"
       ```
     '';
+
     links = {
+      docs = "https://github.com/APH10/BIDS#readme";
       source = "https://github.com/APH10/BIDS";
     };
 

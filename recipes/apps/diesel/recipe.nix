@@ -11,6 +11,7 @@
       derivation = pkgs.pkgsOriginal.diesel-cli;
     };
   };
+
   apps.diesel = {
     displayName = "Diesel";
     description = "Safe, Extensible ORM and Query Builder for Rust.";
@@ -54,6 +55,7 @@
 
       For more commands and options, you can run `diesel --help`.
     '';
+
     icon = ./icon.svg;
 
     links = {

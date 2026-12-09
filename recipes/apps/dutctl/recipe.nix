@@ -16,6 +16,7 @@ in
       derivation = pkgs.pkgsOriginal.dutctl;
     };
   };
+
   apps.dutctl = {
     displayName = "DUT Control";
     description = "Unified device management for open firmware development.";
@@ -24,7 +25,6 @@ in
       Development
       Firmware
     ];
-
     usage = ''
       DUT Control is a tool that provides a unified interface to interact with development boards and test fixtures across platforms.
 
@@ -89,22 +89,27 @@ in
 
     services = {
       components.dutagent = {
-        process.command = "${pkgs.dutctl}/bin/dutagent";
-        process.argv = [
-          "-a" # address
-          "0.0.0.0:${toString app.parameters.port}"
-          "-c" # path to config
-          "$XDG_CONFIG_HOME/dutagent/config.yaml"
-        ];
+        process = {
+          configData."dutagent/config.yaml" = {
+            source = ./dutagent-cfg-example.yaml;
+            path = "dutagent/config.yaml";
+          };
+
+          command = "${pkgs.dutctl}/bin/dutagent";
+
+          argv = [
+            "-a" # address
+            "0.0.0.0:${toString app.parameters.port}"
+            "-c" # path to config
+            "$XDG_CONFIG_HOME/dutagent/config.yaml"
+          ];
+        };
+
         endpoints = {
           rpc = {
             port = app.parameters.port;
             appProtocol = "connect-rpc";
           };
-        };
-        process.configData."dutagent/config.yaml" = {
-          source = ./dutagent-cfg-example.yaml;
-          path = "dutagent/config.yaml";
         };
       };
 
@@ -141,6 +146,10 @@ in
       dutctl device1 status > status.out
       grep -q "Hello from dummy status module" status.out
       echo "PASS: device1 status"
+    '';
+
+    test.programs.script = ''
+      dutctl --help 2>&1 | grep "DUT Control"
     '';
   };
 }

@@ -13,6 +13,7 @@ in
 {
   pkgs.licomp-toolkit = {
     unfree = true;
+
     build.builders.identity = {
       enable = true;
       derivation = pkgs.pkgsOriginal.licomp-toolkit;
@@ -52,11 +53,8 @@ in
     programs = {
       mainPackage = pkgs.licomp-toolkit;
       packages = [ pkgs.licomp-toolkit ];
-
-      runtimes = {
-        program.enable = true;
-        shell.enable = true;
-      };
+      runtimes.program.enable = true;
+      runtimes.shell.enable = true;
     };
 
     test.programs.script = ''

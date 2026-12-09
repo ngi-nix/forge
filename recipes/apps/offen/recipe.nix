@@ -67,6 +67,8 @@ in
       their consent, or delete their data.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://www.offen.dev";
       docs = "https://docs.offen.dev";
@@ -79,8 +81,6 @@ in
         "OffenOne"
       ];
     };
-
-    icon = ./icon.svg;
 
     parameters = {
       port = {
@@ -99,34 +99,39 @@ in
 
     services = {
       components.offen = {
-        process.command = pkgs.offen;
-        process.argv = [ "serve" ];
-        process.packages = [
-          pkgs.coreutils # `rm` in `preStart`
-          pkgs.offen
-        ];
-        # Create the default operator account on the first start
-        # (`offen setup` refuses to overwrite existing data).
-        # `offen setup` creates the database before it validates the password,
-        # hence remove the database after a failure, to run the setup again on the next start.
-        # Password is passed with `-password`, because `offen setup` otherwise reads
-        # it only from a terminal. It is visible in process list while setup runs,
-        # on first start only.
-        process.preStart = ''
-          if [ ! -e "$OFFEN_DATABASE_CONNECTIONSTRING" ]; then
-            offen setup \
-              -name ${lib.escapeShellArg app.parameters.operatorAccount} \
-              -email ${lib.escapeShellArg app.parameters.operatorEmail} \
-              -password "$(< "$CREDENTIALS_DIRECTORY"/operator-password)" \
-              || { rm -f "$OFFEN_DATABASE_CONNECTIONSTRING"; exit 1; }
-          fi
-        '';
-        process.environment = {
-          OFFEN_SERVER_PORT = app.parameters.port;
-          OFFEN_DATABASE_DIALECT = "sqlite3";
-          OFFEN_DATABASE_CONNECTIONSTRING = "/var/lib/offen/offen.db";
-          # Requests come from the reverse proxy, so disable rate limiting by IP address.
-          OFFEN_SERVER_REVERSEPROXY = lib.boolToString app.services.reverseProxy.enable;
+        process = {
+          command = pkgs.offen;
+          argv = [ "serve" ];
+
+          environment = {
+            OFFEN_SERVER_PORT = app.parameters.port;
+            OFFEN_DATABASE_DIALECT = "sqlite3";
+            OFFEN_DATABASE_CONNECTIONSTRING = "/var/lib/offen/offen.db";
+            # Requests come from the reverse proxy, so disable rate limiting by IP address.
+            OFFEN_SERVER_REVERSEPROXY = lib.boolToString app.services.reverseProxy.enable;
+          };
+
+          # Create the default operator account on the first start
+          # (`offen setup` refuses to overwrite existing data).
+          # `offen setup` creates the database before it validates the password,
+          # hence remove the database after a failure, to run the setup again on the next start.
+          # Password is passed with `-password`, because `offen setup` otherwise reads
+          # it only from a terminal. It is visible in process list while setup runs,
+          # on first start only.
+          preStart = ''
+            if [ ! -e "$OFFEN_DATABASE_CONNECTIONSTRING" ]; then
+              offen setup \
+                -name ${lib.escapeShellArg app.parameters.operatorAccount} \
+                -email ${lib.escapeShellArg app.parameters.operatorEmail} \
+                -password "$(< "$CREDENTIALS_DIRECTORY"/operator-password)" \
+                || { rm -f "$OFFEN_DATABASE_CONNECTIONSTRING"; exit 1; }
+            fi
+          '';
+
+          packages = [
+            pkgs.coreutils # `rm` in `preStart`
+            pkgs.offen
+          ];
         };
 
         secrets.secret = {
@@ -142,6 +147,13 @@ in
           description = "Password of the default operator (at least 8 characters).";
         };
 
+        endpoints = {
+          web = {
+            port = app.parameters.port;
+            proxy.path = "/";
+          };
+        };
+
         healthcheck = {
           enable = true;
           test = [
@@ -154,13 +166,6 @@ in
           timeout = "3s";
           startPeriod = "10s";
           retries = 10;
-        };
-
-        endpoints = {
-          web = {
-            port = app.parameters.port;
-            proxy.path = "/";
-          };
         };
       };
 

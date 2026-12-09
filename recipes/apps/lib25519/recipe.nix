@@ -74,10 +74,11 @@
     };
 
     programs = {
-      runtimes.shell.enable = true;
       packages = [
         pkgs.lib25519
       ];
+
+      runtimes.shell.enable = true;
     };
 
     test.programs.script = ''

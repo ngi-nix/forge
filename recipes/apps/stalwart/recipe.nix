@@ -30,6 +30,7 @@ in
   apps.stalwart = {
     displayName = "Stalwart";
     description = "All-in-one mail and collaboration server.";
+    categories = with forge-lib.categories; [ Email ];
     longDescription = ''
       Stalwart is a mail and collaboration server with SMTP, IMAP, JMAP, POP3, CalDAV, CardDAV and WebDAV support.
     '';
@@ -50,20 +51,7 @@ in
       This configuration is for evaluation only. Before you use Stalwart in production, change the `hostname` and `publicUrl` parameters and configure TLS and DNS.
     '';
 
-    categories = with forge-lib.categories; [ Email ];
-
     icon = ./icon.svg;
-
-    parameters = {
-      hostname = {
-        value = "localhost";
-        description = "Host name of the server.";
-      };
-      publicUrl = {
-        value = "https://${hostname}:${toString endpoints.https.forwardedPort}";
-        description = "Public HTTPS address of the server, for example the address of a reverse proxy. The web administration interface works only on this address.";
-      };
-    };
 
     links = {
       website = "https://stalw.art";
@@ -76,11 +64,20 @@ in
       Entrust = [ "Stalwart" ];
     };
 
+    parameters = {
+      hostname = {
+        value = "localhost";
+        description = "Host name of the server.";
+      };
+      publicUrl = {
+        value = "https://${hostname}:${toString endpoints.https.forwardedPort}";
+        description = "Public HTTPS address of the server, for example the address of a reverse proxy. The web administration interface works only on this address.";
+      };
+    };
+
     services = {
       components.stalwart = {
         process = {
-          command = stalwart;
-          argv = [ "--config=$XDG_CONFIG_HOME/config.json" ];
           # Stalwart keeps all other settings in its database.
           configData."config.json" = {
             text = builtins.toJSON {
@@ -89,6 +86,10 @@ in
             };
             path = "config.json";
           };
+
+          command = stalwart;
+          argv = [ "--config=$XDG_CONFIG_HOME/config.json" ];
+
           environment = {
             STALWART_HOSTNAME = hostname;
             # The web admin login works only on this HTTPS address.
@@ -100,20 +101,24 @@ in
             RUN_AS_USER = "stalwart";
             RUN_AS_GROUP = "stalwart";
           };
+
           # Stalwart creates all other files as the `stalwart` user.
           preStart = ''
             mkdir -p ${stateDir}/data
             chown stalwart:stalwart ${stateDir} ${stateDir}/data
           '';
+
           packages = [ pkgs.coreutils ];
           user = "root";
         };
+
         secrets.recovery-admin = {
           value = "admin:admin";
           description = "Credentials of the `admin` user of the web administration interface, as `admin:<password>`.";
           environment = "STALWART_RECOVERY_ADMIN";
           generator = ''printf 'admin:%s' "$(${pkgs.openssl}/bin/openssl rand -hex 16)"'';
         };
+
         endpoints = {
           smtp = {
             port = 25;
@@ -141,6 +146,7 @@ in
           };
           web.port = 8080;
         };
+
         healthcheck = {
           enable = true;
           test = [

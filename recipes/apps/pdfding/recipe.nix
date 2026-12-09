@@ -87,11 +87,13 @@ in
             ${pkgs.pdfding}/bin/pdfding-manage clean_up
             exec ${pkgs.pdfding}/bin/pdfding-start "$@"
           '';
+
           environment = {
             HOST_IP = "0.0.0.0";
             HOST_PORT = app.parameters.port;
             DATA_DIR = "/var/lib/pdfding";
           };
+
           packages = [
             pkgs.coreutils
             pkgs.pdfding

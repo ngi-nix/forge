@@ -13,6 +13,7 @@
       derivation = pkgs.pkgsOriginal.kdePackages.dolphin;
     };
   };
+
   apps.dolphin = {
     displayName = "Dolphin File Manager";
     description = "File Manager by KDE.";
@@ -26,20 +27,24 @@
 
     icon = ./icon.svg;
 
-    ngi.grants = {
-      Commons = [ "KDE-Dolphin-a11y" ];
-      Entrust = [ "DolphinAuth" ];
-    };
-
     links = {
       website = "https://apps.kde.org/dolphin";
       source = "https://invent.kde.org/system/dolphin";
       docs = "https://userbase.kde.org/Special:myLanguage/Dolphin";
     };
 
+    ngi.grants = {
+      Commons = [ "KDE-Dolphin-a11y" ];
+      Entrust = [ "DolphinAuth" ];
+    };
+
     programs = {
       mainPackage = pkgs.dolphin;
       runtimes.program.enable = true;
     };
+
+    test.programs.script = ''
+      QT_QPA_PLATFORM=offscreen dolphin --version | grep "dolphin"
+    '';
   };
 }

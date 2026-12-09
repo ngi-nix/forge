@@ -15,7 +15,7 @@ in
   apps.ties = {
     displayName = "Ties";
     description = "A federated network to bookmark, organize, share and discover good web pages.";
-    categories = with forge-lib.categories; [ Uncategorised ];
+    categories = with forge-lib.categories; [ Network ];
     usage = ''
       Ties is a personal and federated space for keeping track of the web pages you care about. Use it to build collections of interesting pages, browse and search bookmarks, share curated lists with others, and discover pages through people whose taste you trust.
 
@@ -80,13 +80,13 @@ in
       For more information, see the [Ties documentation](${app.links.docs}).
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://demo.ties.pub";
       source = "https://github.com/raffomania/ties";
       docs = "https://github.com/raffomania/ties/blob/main/doc/index.md";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [
@@ -113,8 +113,6 @@ in
         process = {
           command = pkgs.ties;
 
-          environment.ADMIN_USERNAME = "admin";
-
           argv = [
             "start"
             "--database-url"
@@ -124,12 +122,16 @@ in
             "--listen"
             "0.0.0.0:${toString app.parameters.port}" # accept connections from outside the container
           ];
+
+          environment.ADMIN_USERNAME = "admin";
         };
+
         secrets.admin-password = {
           value = "Admin@1234";
           description = "Password of the admin user (10 to 100 characters).";
           environment = "ADMIN_PASSWORD";
         };
+
         endpoints = {
           web = {
             port = app.parameters.port;
@@ -142,25 +144,26 @@ in
         services.postgresql.enable = true;
       };
 
-      runtimes.container = {
-        enable = true;
-        resources.database.nixosConfig = {
-          services.postgresql.enableTCPIP = true;
-          services.postgresql.authentication = ''
-            host all all 0.0.0.0/0 trust
-            host all all ::0/0 trust
-          '';
+      runtimes = {
+        container = {
+          enable = true;
+          resources.database.nixosConfig = {
+            services.postgresql.enableTCPIP = true;
+            services.postgresql.authentication = ''
+              host all all 0.0.0.0/0 trust
+              host all all ::0/0 trust
+            '';
+          };
         };
-      };
-
-      runtimes.nixos = {
-        enable = true;
-        nixosConfig = {
-          services.postgresql.authentication = ''
-            local all all trust
-            host all all 127.0.0.1/32 trust
-            host all all ::1/128 trust
-          '';
+        nixos = {
+          enable = true;
+          nixosConfig = {
+            services.postgresql.authentication = ''
+              local all all trust
+              host all all 127.0.0.1/32 trust
+              host all all ::1/128 trust
+            '';
+          };
         };
       };
     };
@@ -178,5 +181,8 @@ in
       exit 1
     '';
 
+    test.programs.script = ''
+      ties --version | grep "ties"
+    '';
   };
 }

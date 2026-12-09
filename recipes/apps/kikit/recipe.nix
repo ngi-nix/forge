@@ -20,12 +20,14 @@ in
       derivation = pkgs.pkgsOriginal.kikit;
     };
   };
+
   pkgs.kicadAddons-kikit = setBroken // {
     build.builders.identity = {
       enable = true;
       derivation = pkgs.pkgsOriginal.kicadAddons.kikit;
     };
   };
+
   pkgs.kicadAddons-kikit-library = setBroken // {
     build.builders.identity = {
       enable = true;
@@ -46,6 +48,8 @@ in
       Get started here https://yaqwsx.github.io/KiKit/latest/panelization/intro/.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://yaqwsx.github.io/KiKit/latest";
       docs = "https://yaqwsx.github.io/KiKit/latest/cli";
@@ -56,14 +60,13 @@ in
       Entrust = [ "KiKit" ];
     };
 
-    icon = ./icon.svg;
-
     programs = {
       packages = with pkgs; [
         kikit
         kicadAddons-kikit
         kicadAddons-kikit-library
       ];
+
       runtimes.shell.enable = true;
     };
 

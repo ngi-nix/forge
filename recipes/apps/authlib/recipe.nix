@@ -32,6 +32,8 @@ in
       This environment provides a Python with the `authlib` package installed.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://authlib.org";
       source = "https://github.com/authlib/authlib";
@@ -44,12 +46,11 @@ in
       ];
     };
 
-    icon = ./icon.svg;
-
     programs = {
       packages = [
         (pkgs.python3.withPackages (ps: [ ps.authlib ]))
       ];
+
       runtimes.shell.enable = true;
     };
 

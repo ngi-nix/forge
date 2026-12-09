@@ -60,22 +60,28 @@ in
 
     services = {
       components.repath-studio-web = {
-        process.environment = {
-          REPATH_STUDIO_WEB_ROOT = "${pkgs.repath-studio-web}/share/repath-studio-web";
+        process = {
+          configData."Caddyfile" = {
+            source = ./Caddyfile;
+            path = "Caddyfile";
+            parameters = [ "port" ];
+          };
+
+          command = pkgs.caddy;
+
+          argv = [
+            "run"
+            "--adapter"
+            "caddyfile"
+            "--config"
+            "$XDG_CONFIG_HOME/Caddyfile"
+          ];
+
+          environment = {
+            REPATH_STUDIO_WEB_ROOT = "${pkgs.repath-studio-web}/share/repath-studio-web";
+          };
         };
-        process.configData."Caddyfile" = {
-          source = ./Caddyfile;
-          path = "Caddyfile";
-          parameters = [ "port" ];
-        };
-        process.command = pkgs.caddy;
-        process.argv = [
-          "run"
-          "--adapter"
-          "caddyfile"
-          "--config"
-          "$XDG_CONFIG_HOME/Caddyfile"
-        ];
+
         endpoints = {
           web = {
             port = app.parameters.port;
@@ -83,16 +89,16 @@ in
         };
       };
 
-      runtimes.container.enable = true;
-      runtimes.nixos.enable = true;
+      runtimes = {
+        container.enable = true;
+        nixos.enable = true;
+      };
     };
 
-    test = {
-      services.script = ''
-        curl="curl --retry 10 --retry-max-time 60 --retry-all-errors"
-        $curl localhost:${toString app.parameters.port} | grep -i "Repath Studio" > /dev/null
-        $curl localhost:${toString app.parameters.port}/schema-explorer/ | grep -i "Schema Explorer" > /dev/null
-      '';
-    };
+    test.services.script = ''
+      curl="curl --retry 10 --retry-max-time 60 --retry-all-errors"
+      $curl localhost:${toString app.parameters.port} | grep -i "Repath Studio" > /dev/null
+      $curl localhost:${toString app.parameters.port}/schema-explorer/ | grep -i "Schema Explorer" > /dev/null
+    '';
   };
 }

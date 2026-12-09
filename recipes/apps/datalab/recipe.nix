@@ -18,12 +18,14 @@ in
       derivation = pkgs.pkgsOriginal.datalab;
     };
   };
+
   pkgs.python3-datalab-platform = {
     build.builders.identity = {
       enable = true;
       derivation = pkgs.pkgsOriginal.python3.pkgs.datalab-platform;
     };
   };
+
   apps.datalab = {
     displayName = "DataLab";
     description = "Open-source Platform for Scientific and Technical Data Processing and Visualization.";
@@ -97,6 +99,7 @@ in
 
     programs = {
       mainPackage = pkgs.datalab;
+
       packages = [
         (pkgs.python3.withPackages (ps: [ pkgs.python3-datalab-platform ]))
         pkgs.datalab # gui

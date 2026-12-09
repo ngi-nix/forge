@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.inko;
     };
   };
+
   apps.inko = {
     displayName = "Inko";
     description = "Programming language with deterministic automatic memory management.";
@@ -55,6 +56,7 @@
     };
 
     test.programs.packages = [ pkgs.writableTmpDirAsHomeHook ];
+
     test.programs.script = ''
       mkdir -p hello/src
       cat <<EOF > hello/src/main.inko

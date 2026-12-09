@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.icestudio;
     };
   };
+
   apps.icestudio = {
     displayName = "Icestudio";
     description = "Visual developer tool for development of FPGAs.";
@@ -39,5 +40,9 @@
       mainPackage = pkgs.icestudio;
       runtimes.program.enable = true;
     };
+
+    test.programs.script = ''
+      icestudio --version | grep "nwjs"
+    '';
   };
 }

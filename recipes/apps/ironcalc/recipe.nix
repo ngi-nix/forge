@@ -15,6 +15,7 @@ in
       derivation = pkgs.pkgsOriginal.ironcalc;
     };
   };
+
   apps.ironcalc = {
     displayName = "IronCalc";
     description = "Open source selfhosted spreadsheet engine.";
@@ -22,7 +23,6 @@ in
       Office
       Development
     ];
-
     usage = ''
       IronCalc is an Open source spreadsheet engine and ecosystem.
 
@@ -58,12 +58,16 @@ in
 
     services = {
       components.ironcalc = {
-        process.command = lib.getExe pkgs.ironcalc;
-        process.environment = {
-          ROCKET_ADDRESS = "0.0.0.0";
-          ROCKET_PORT = app.parameters.port;
-          IRONCALC_DB_PATH = "/var/lib/ironcalc/ironcalc.sqlite";
+        process = {
+          command = lib.getExe pkgs.ironcalc;
+
+          environment = {
+            ROCKET_ADDRESS = "0.0.0.0";
+            ROCKET_PORT = app.parameters.port;
+            IRONCALC_DB_PATH = "/var/lib/ironcalc/ironcalc.sqlite";
+          };
         };
+
         endpoints = {
           web = {
             port = app.parameters.port;

@@ -30,13 +30,13 @@ in
       existing dokieli document to annotate or edit it directly in the browser.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://dokie.li";
       source = "https://github.com/dokieli/dokieli";
       docs = "https://github.com/dokieli/dokieli/wiki";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [
@@ -58,19 +58,24 @@ in
       components.web = {
         process = {
           command = pkgs.dokieli;
+
           argv = [
             "-l"
             "tcp://0.0.0.0:${toString app.parameters.port}"
           ];
         };
+
         endpoints = {
           web = {
             port = app.parameters.port;
           };
         };
       };
-      runtimes.container.enable = true;
-      runtimes.nixos.enable = true;
+
+      runtimes = {
+        container.enable = true;
+        nixos.enable = true;
+      };
     };
 
     test.services.script = ''

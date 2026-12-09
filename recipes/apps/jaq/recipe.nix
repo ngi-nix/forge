@@ -11,6 +11,7 @@
       derivation = pkgs.pkgsOriginal.jaq;
     };
   };
+
   apps.jaq = {
     displayName = "jaq";
     description = "Data wrangling tool focusing on correctness, speed, and simplicity.";
@@ -47,6 +48,8 @@
       ```
     '';
 
+    icon = ./icon.svg;
+
     links = {
       docs = "https://gedenkt.at/jaq/manual";
       source = "https://github.com/01mf02/jaq";
@@ -61,8 +64,6 @@
       ];
     };
 
-    icon = ./icon.svg;
-
     programs = {
       packages = [
         pkgs.jaq
@@ -70,5 +71,9 @@
 
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      echo '{"a": 1}' | jaq .a | grep -x 1
+    '';
   };
 }

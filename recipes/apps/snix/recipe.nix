@@ -36,13 +36,13 @@ in
       component-level details.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://snix.dev";
       source = "https://git.snix.dev/snix/snix";
       docs = "https://snix.dev/docs";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Core = [

@@ -29,8 +29,8 @@
 
     links = {
       website = "https://www.kaidan.im";
+      docs = "https://invent.kde.org/network/kaidan";
       source = "https://invent.kde.org/network/kaidan";
-      docs = null;
     };
 
     ngi.grants = {
@@ -51,11 +51,12 @@
     programs = {
       mainPackage = pkgs.kaidan;
       packages = [ pkgs.kaidan ];
-
-      runtimes = {
-        shell.enable = true;
-        program.enable = true;
-      };
+      runtimes.shell.enable = true;
+      runtimes.program.enable = true;
     };
+
+    test.programs.script = ''
+      QT_QPA_PLATFORM=offscreen kaidan --version | grep "kaidan"
+    '';
   };
 }

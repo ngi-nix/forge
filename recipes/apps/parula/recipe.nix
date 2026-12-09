@@ -20,13 +20,13 @@
       started; autoconfiguration is supported for common providers.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://parula.app";
       source = "https://github.com/parula-app/parula";
       docs = "https://github.com/parula-app/parula/wiki";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [

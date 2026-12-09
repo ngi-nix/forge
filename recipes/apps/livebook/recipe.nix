@@ -51,6 +51,7 @@ in
   apps.livebook = {
     displayName = "Livebook";
     description = "Automate code and data workflows with interactive Elixir notebooks.";
+    categories = with forge-lib.categories; [ Development ];
     longDescription = ''
       Livebook is a web application for writing interactive and collaborative code notebooks for Elixir, Erlang and Python programming languages.
 
@@ -82,7 +83,13 @@ in
       See [learn](${forwardedUrl}/learn) to see Livebook's full tutorial.
     '';
 
-    categories = with forge-lib.categories; [ Development ];
+    icon = ./icon.svg;
+
+    data = {
+      exampleNotebook = ./example_notebook.livemd;
+      testNotebook = ./test_notebook.livemd;
+      testEval = ./test_eval.exs;
+    };
 
     links = {
       website = "https://livebook.dev";
@@ -96,8 +103,6 @@ in
       ];
     };
 
-    icon = ./icon.svg;
-
     parameters = {
       port = {
         value = 8080;
@@ -105,18 +110,12 @@ in
       };
     };
 
-    data = {
-      exampleNotebook = ./example_notebook.livemd;
-      testNotebook = ./test_notebook.livemd;
-      testEval = ./test_eval.exs;
-    };
-
     services = {
       components.livebook = {
         process = {
           command = pkgs.livebook;
           argv = [ "start" ];
-          user = "root";
+
           environment = baseEnv // {
             HOME = "/var/lib/livebook";
             RELEASE_TMP = "/var/lib/livebook/tmp";
@@ -126,10 +125,13 @@ in
             LIVEBOOK_PORT = app.parameters.port;
             LIVEBOOK_TOKEN_ENABLED = "false";
           };
+
           preStart = ''
             mkdir -p /var/lib/livebook/{tmp,data}
             ${fhsCompatSetup}
           '';
+
+          user = "root";
         };
 
         secrets.release-cookie = {

@@ -11,6 +11,7 @@ in
 {
   pkgs.graphite = {
     unfree = true;
+
     build.builders.identity = {
       enable = true;
       derivation = pkgs.pkgsOriginal.graphite;
@@ -29,13 +30,13 @@ in
       First, ${usageSnippets.run-program} or ${usageSnippets.run-shell}.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://graphite.art";
       source = "https://github.com/GraphiteEditor/Graphite";
       docs = "https://graphite.art/learn";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [

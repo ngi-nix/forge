@@ -28,6 +28,7 @@
     '';
 
     links = {
+      docs = "https://github.com/trifectatechfoundation/ziplinter#readme";
       source = "https://github.com/trifectatechfoundation/ziplinter";
     };
 
@@ -43,6 +44,15 @@
       ];
 
       runtimes.shell.enable = true;
+    };
+
+    test.programs = {
+      packages = [ pkgs.zip ];
+      script = ''
+        echo hello > hello.txt
+        zip hello.zip hello.txt
+        ziplinter hello.zip | grep '"contents"'
+      '';
     };
   };
 }

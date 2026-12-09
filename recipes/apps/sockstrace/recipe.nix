@@ -26,6 +26,7 @@
     '';
 
     links = {
+      docs = "https://github.com/namecoin/sockstrace#readme";
       source = "https://github.com/namecoin/sockstrace";
     };
 
@@ -42,5 +43,9 @@
 
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      sockstrace --help 2>&1 | grep "Usage of sockstrace"
+    '';
   };
 }

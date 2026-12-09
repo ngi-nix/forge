@@ -76,6 +76,8 @@ in
       ```
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://hister.org";
       docs = "https://hister.org/docs";
@@ -88,7 +90,10 @@ in
       ];
     };
 
-    icon = ./icon.svg;
+    programs = {
+      packages = [ pkgs.hister ];
+      runtimes.shell.enable = true;
+    };
 
     parameters = {
       port = {
@@ -101,6 +106,7 @@ in
       components.hister = {
         process = {
           command = pkgs.hister;
+
           argv = [
             "listen"
             "-a"
@@ -108,8 +114,16 @@ in
             "-u"
             "$REVERSE_PROXY_URL"
           ];
+
           environment = {
             HISTER_DATA_DIR = "/var/lib/hister";
+          };
+        };
+
+        endpoints = {
+          web = {
+            port = app.parameters.port;
+            proxy.path = "/";
           };
         };
 
@@ -125,13 +139,6 @@ in
           timeout = "3s";
           startPeriod = "10s";
           retries = 10;
-        };
-
-        endpoints = {
-          web = {
-            port = app.parameters.port;
-            proxy.path = "/";
-          };
         };
       };
 
@@ -156,11 +163,6 @@ in
       };
     };
 
-    programs = {
-      packages = [ pkgs.hister ];
-      runtimes.shell.enable = true;
-    };
-
     test.services = {
       packages = [
         pkgs.curl
@@ -175,5 +177,9 @@ in
         $curl https://localhost/api/config | grep '"title":"Hister"'
       '';
     };
+
+    test.programs.script = ''
+      hister --version | grep "hister version"
+    '';
   };
 }

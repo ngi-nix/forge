@@ -20,6 +20,7 @@ in
       derivation = pkgs.pkgsOriginal.mox;
     };
   };
+
   apps.mox = {
     displayName = "Mox";
     description = "Modern full-featured open source secure mail server for low-maintenance self-hosted email.";
@@ -58,6 +59,8 @@ in
       ngi-team
     ];
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://www.xmox.nl/";
       docs = "https://www.xmox.nl/install/";
@@ -76,8 +79,6 @@ in
       ];
     };
 
-    icon = ./icon.svg;
-
     parameters = {
       accountPort = {
         value = 8080;
@@ -95,40 +96,50 @@ in
 
     services = {
       components.mox = {
-        process.configData."mox.conf" = {
-          source = ./mox.conf;
-          path = "mox.conf";
-          parameters = [
-            "accountPort"
-            "adminPort"
-            "webmailPort"
+        process = {
+          configData."mox.conf" = {
+            source = ./mox.conf;
+            path = "mox.conf";
+            parameters = [
+              "accountPort"
+              "adminPort"
+              "webmailPort"
+            ];
+          };
+
+          configData."domains.conf" = {
+            source = ./domains.conf;
+            path = "domains.conf";
+          };
+
+          command = pkgs.mox;
+
+          argv = [
+            "-config"
+            "$XDG_CONFIG_HOME/mox.conf"
+            "serve"
           ];
+
+          # Set the admin password on each start. Mox writes it next to its config,
+          # and reads it as the `mox` user.
+          preStart = ''
+            mox -config "$XDG_CONFIG_HOME/mox.conf" setadminpassword < "$CREDENTIALS_DIRECTORY/admin-password"
+            chown mox "$XDG_CONFIG_HOME/adminpasswd"
+          '';
+
+          packages = [
+            pkgs.coreutils # `chown` in `preStart`
+            pkgs.mox
+          ];
+
+          user = "root";
         };
-        process.configData."domains.conf" = {
-          source = ./domains.conf;
-          path = "domains.conf";
-        };
-        process.user = "root";
-        process.packages = [
-          pkgs.coreutils # `chown` in `preStart`
-          pkgs.mox
-        ];
-        # Set the admin password on each start. Mox writes it next to its config,
-        # and reads it as the `mox` user.
-        process.preStart = ''
-          mox -config "$XDG_CONFIG_HOME/mox.conf" setadminpassword < "$CREDENTIALS_DIRECTORY/admin-password"
-          chown mox "$XDG_CONFIG_HOME/adminpasswd"
-        '';
-        process.command = pkgs.mox;
-        process.argv = [
-          "-config"
-          "$XDG_CONFIG_HOME/mox.conf"
-          "serve"
-        ];
+
         secrets.admin-password = {
           value = "adminpassword";
           description = "Password of the admin web interface.";
         };
+
         endpoints = {
           account = {
             port = app.parameters.accountPort;

@@ -39,21 +39,22 @@ in
       ```
     '';
 
-    links = {
-      website = "https://beacondb.net";
-      source = "https://github.com/beacondb/beacondb";
+    icon = ./icon.svg;
+
+    data = {
+      config = ./config.toml;
     };
 
-    icon = ./icon.svg;
+    links = {
+      website = "https://beacondb.net";
+      docs = "https://github.com/beacondb/beacondb#readme";
+      source = "https://github.com/beacondb/beacondb";
+    };
 
     ngi.grants = {
       Commons = [
         "BeaconDB"
       ];
-    };
-
-    data = {
-      config = ./config.toml;
     };
 
     programs = {
@@ -66,18 +67,20 @@ in
     services = {
       components.beacondb = {
         process = {
-          command = pkgs.beacondb;
-          argv = [
-            "-c"
-            "$XDG_CONFIG_HOME/config.toml"
-            "serve"
-          ];
           configData = {
             "config.toml" = {
               source = ./config.toml;
               path = "config.toml";
             };
           };
+
+          command = pkgs.beacondb;
+
+          argv = [
+            "-c"
+            "$XDG_CONFIG_HOME/config.toml"
+            "serve"
+          ];
         };
       };
 
@@ -85,28 +88,32 @@ in
         services.postgresql.enable = true;
       };
 
-      runtimes.container = {
-        enable = true;
-        resources.database.nixosConfig = {
-          services.postgresql.enableTCPIP = true;
-          services.postgresql.authentication = ''
-            host all all 0.0.0.0/0 trust
-            host all all ::0/0 trust
-          '';
+      runtimes = {
+        container = {
+          enable = true;
+          resources.database.nixosConfig = {
+            services.postgresql.enableTCPIP = true;
+            services.postgresql.authentication = ''
+              host all all 0.0.0.0/0 trust
+              host all all ::0/0 trust
+            '';
+          };
         };
-      };
-
-      runtimes.nixos = {
-        enable = true;
-        nixosConfig = {
-          services.postgresql.authentication = ''
-            local all all trust
-            host all all 127.0.0.1/32 trust
-            host all all ::1/128 trust
-          '';
+        nixos = {
+          enable = true;
+          nixosConfig = {
+            services.postgresql.authentication = ''
+              local all all trust
+              host all all 127.0.0.1/32 trust
+              host all all ::1/128 trust
+            '';
+          };
         };
       };
     };
 
+    test.programs.script = ''
+      beacondb --help | grep "Serve the beacondb"
+    '';
   };
 }

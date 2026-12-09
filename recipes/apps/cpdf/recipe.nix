@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.ocamlPackages.cpdf;
     };
   };
+
   apps.cpdf = {
     displayName = "cpdf";
     description = "Command-line PDF manipulation tool.";
@@ -104,7 +105,6 @@
     programs = {
       mainPackage = pkgs.cpdf;
       packages = [ pkgs.cpdf ];
-
       runtimes.shell.enable = true;
       runtimes.program.enable = true;
     };

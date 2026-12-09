@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.collabora-desktop;
     };
   };
+
   apps.collabora-desktop = {
     displayName = "Collabora Office";
     description = "Collaborative Office for desktop, based on LibreOffice technology.";
@@ -30,6 +31,12 @@
 
     icon = ./icon.svg;
 
+    links = {
+      source = "https://github.com/CollaboraOnline/online";
+      website = "https://www.collaboraonline.com/collabora-office/";
+      docs = "https://help.collaboraoffice.com/";
+    };
+
     ngi.grants = {
       Commons = [
         "Follow-me-slideshow"
@@ -43,14 +50,13 @@
       ];
     };
 
-    links = {
-      source = "https://github.com/CollaboraOnline/online";
-      website = "https://www.collaboraonline.com/collabora-office/";
-    };
-
     programs = {
       mainPackage = pkgs.collabora-desktop;
       runtimes.program.enable = true;
     };
+
+    test.programs.script = ''
+      QT_QPA_PLATFORM=offscreen coda-qt --version | grep "Collabora Office"
+    '';
   };
 }

@@ -80,24 +80,27 @@ in
       vgCommit = "4cd46f212268f5d78a4dc42af22208e2be08d8a2";
     };
 
-    ngi.grants = {
-      Review = [
-        "VariationGraph"
-      ];
-    };
-
     links = {
       source = "https://github.com/vgteam/vg";
       website = "https://vgteam.github.io";
       docs = "https://github.com/vgteam/vg#usage";
     };
 
+    ngi.grants = {
+      Review = [
+        "VariationGraph"
+      ];
+    };
+
     programs = {
       mainPackage = pkgs.vg;
       packages = [ pkgs.vg ];
-
       runtimes.program.enable = true;
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      vg version | grep "vg version"
+    '';
   };
 }

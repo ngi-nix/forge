@@ -14,7 +14,6 @@ in
     displayName = "Tau";
     description = "Web radio streaming system.";
     categories = with forge-lib.categories; [ Network ];
-
     usage = ''
       This app provides both the _tau-tower_ server and the _tau-radio_ client.
 
@@ -36,6 +35,7 @@ in
     '';
 
     links = {
+      docs = "https://github.com/tau-org/tau-tower#readme";
       source = "https://github.com/tau-org";
     };
 
@@ -43,6 +43,14 @@ in
       Core = [
         "Tau"
       ];
+    };
+
+    programs = {
+      packages = [
+        pkgs.tau-radio
+      ];
+
+      runtimes.shell.enable = true;
     };
 
     parameters = {
@@ -56,29 +64,27 @@ in
       };
     };
 
-    programs = {
-      packages = [
-        pkgs.tau-radio
-      ];
-      runtimes.shell.enable = true;
-    };
-
     services = {
       components.tau-tower = {
-        process.command = pkgs.tau-tower;
-        process.configData."tau/tower.toml" = {
-          source = ./config.toml;
-          path = "tau/tower.toml";
-          parameters = [
-            "sourcePort"
-            "broadcastPort"
-          ];
-          secrets = [ "source-password" ];
+        process = {
+          configData."tau/tower.toml" = {
+            source = ./config.toml;
+            path = "tau/tower.toml";
+            parameters = [
+              "sourcePort"
+              "broadcastPort"
+            ];
+            secrets = [ "source-password" ];
+          };
+
+          command = pkgs.tau-tower;
         };
+
         secrets.source-password = {
           value = "password";
           description = "Password of the tau-radio source stream (user `user`).";
         };
+
         endpoints = {
           source = {
             port = app.parameters.sourcePort;
@@ -111,6 +117,10 @@ in
       curl="curl --retry 5 --retry-max-time 120 --retry-all-errors"
 
       $curl localhost:${toString app.parameters.broadcastPort} | grep "Audio Stream"
+    '';
+
+    test.programs.script = ''
+      tau-radio --version | grep "tau-radio"
     '';
   };
 }

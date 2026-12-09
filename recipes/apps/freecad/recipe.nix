@@ -30,7 +30,6 @@ in
       organized into workbenches (PartDesign, Sketcher, Part, Draft, BIM, CAM,
       etc.); switch them from the workbench selector.
     '';
-
     usage = ''
       #### Basic usage (GUI):
 
@@ -54,13 +53,17 @@ in
       ```
     '';
 
+    icon = ./icon.svg;
+
+    data = {
+      test = ./test.py;
+    };
+
     links = {
       website = "https://www.freecad.org";
       source = "https://github.com/freecad/freecad";
       docs = "https://wiki.freecad.org/Getting_started";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [
@@ -73,10 +76,6 @@ in
       packages = [ pkgs.freecad ];
       runtimes.program.enable = true;
       runtimes.shell.enable = true;
-    };
-
-    data = {
-      test = ./test.py;
     };
 
     test.programs = {

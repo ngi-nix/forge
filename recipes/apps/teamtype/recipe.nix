@@ -98,6 +98,8 @@
     };
 
     programs = {
+      mainPackage = pkgs.teamtype;
+
       packages = [
         pkgs.teamtype
         (pkgs.neovim.override {
@@ -161,7 +163,6 @@
           fi
         '')
       ];
-      mainPackage = pkgs.teamtype;
 
       runtimes.program.enable = true;
       runtimes.shell.enable = true;

@@ -22,6 +22,9 @@ in
   apps.neuropil = {
     displayName = "Neuropil";
     description = "Secure & distributed M2M cybersecurity mesh.";
+    categories = with forge-lib.categories; [
+      Security
+    ];
     longDescription = ''
       Neuropil is a small C library which by default adds two layers of
       encryption to communication channels.
@@ -30,11 +33,6 @@ in
       people) worldwide without compromising privacy or security
       requirements.
     '';
-
-    categories = with forge-lib.categories; [
-      Security
-    ];
-
     # TODO: add an exmple that uses the API?
     usage = ''
       Although Neuropil is a library, its package also ships the example programs from the
@@ -127,13 +125,13 @@ in
       of the source repository.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://www.neuropil.org";
       source = "https://gitlab.com/pi-lar/neuropil";
       docs = "https://pi-lar.gitlab.io/neuropil";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Review = [

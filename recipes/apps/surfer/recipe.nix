@@ -49,16 +49,16 @@
       connecting.
     '';
 
-    ngi.grants = {
-      Core = [
-        "Surfer"
-      ];
-    };
-
     links = {
       website = "https://surfer-project.org";
       source = "https://gitlab.com/surfer-project/surfer";
       docs = "https://docs.surfer-project.org";
+    };
+
+    ngi.grants = {
+      Core = [
+        "Surfer"
+      ];
     };
 
     programs = {

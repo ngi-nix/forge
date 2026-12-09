@@ -118,8 +118,11 @@ in
       ```
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://pimalaya.org";
+      docs = "https://github.com/pimalaya/himalaya#readme";
       source = "https://github.com/pimalaya/himalaya";
     };
 
@@ -130,8 +133,6 @@ in
       ];
       Review = [ "Himalaya" ];
     };
-
-    icon = ./icon.svg;
 
     programs = {
       packages = [

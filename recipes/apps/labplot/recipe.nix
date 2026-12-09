@@ -21,13 +21,13 @@ in
       For more information, see [the LabPlot website](${recipe.links.website}).
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://labplot.org";
       docs = "https://docs.labplot.org";
       source = "https://invent.kde.org/education/labplot";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [

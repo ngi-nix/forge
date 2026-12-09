@@ -38,6 +38,7 @@
 
     links = {
       website = "https://www.rpki-client.org";
+      docs = "https://man.openbsd.org/rpki-client";
       source = "https://github.com/rpki-client/rpki-client-portable";
     };
 

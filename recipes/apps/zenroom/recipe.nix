@@ -18,15 +18,11 @@ in
       derivation = pkgs.pkgsOriginal.zenroom;
     };
   };
+
   apps.zenroom = {
     displayName = "Zenroom";
     description = "No-code cryptographic virtual machine.";
     categories = with forge-lib.categories; [ Development ];
-
-    data = {
-      arrayGenerator = ./test/arrayGenerator.zen;
-    };
-
     usage = ''
       Zenroom is a tiny and portable virtual machine that integrates in any application to authenticate and restrict access to data and execute human-readable smart contracts.
 
@@ -49,6 +45,10 @@ in
       For explanations on the Zencode script syntax and more advanced examples, please refer to the [project documentation](https://dev.zenroom.org).
     '';
 
+    data = {
+      arrayGenerator = ./test/arrayGenerator.zen;
+    };
+
     links = {
       website = "https://zenroom.org";
       source = "https://github.com/dyne/Zenroom";
@@ -64,7 +64,6 @@ in
     programs = {
       mainPackage = pkgs.zenroom;
       packages = [ pkgs.zenroom ];
-
       runtimes.shell.enable = true;
       runtimes.program.enable = true;
     };
