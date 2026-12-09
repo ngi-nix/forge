@@ -7,6 +7,7 @@
   pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/master.tar.gz") {
     config.allowBroken = true;
     config.allowUnfree = true;
+    config.allowAliases = false; # This shows old aliases as broken which hydra doesn't track
   },
 
   team ? "ngi",
