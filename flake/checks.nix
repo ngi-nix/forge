@@ -14,7 +14,7 @@
     }:
     let
       # Removing nested derivations so that `nix-eval-jobs --force-recurse`
-      # run by `buildbot-nix` does not re-evaluate them as nested derivations.
+      # run by `nixbot` does not re-evaluate them as nested derivations.
       # Explanation: https://github.com/ngi-nix/infra/issues/50#issuecomment-6114094518
       subDrvs = [
         # All packages passthru attributes
