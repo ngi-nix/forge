@@ -291,9 +291,17 @@ highlightjs-code pre {
 .screenshots img {
   display: block;
   height: 240px;
+  aspect-ratio: auto 4 / 3;
   max-width: 100%;
   object-fit: cover;
   object-position: top left;
+  background-color: #d8dce0;
+  color: transparent; /* Hide alt text before image loads on firefox */
+  font-size: 0;
+}
+
+[data-bs-theme="dark"] .screenshots img {
+  background-color: #343a40;
 }
 
 /* The caption does not make the screenshot wider than its image, thus a narrow image has no gap at its side. */
