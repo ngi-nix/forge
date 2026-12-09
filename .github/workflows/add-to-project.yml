@@ -2,13 +2,6 @@ name: Auto-Add to Project
 on:
   issues:
     types: [opened, reopened]
-  # NOTE: Security wise this is unsafe if we were running some build script
-  # The user submitting the PR can modify the code and during the build step dump and capture the secrets
-  # BUT in this case there are no build steps, the only way is to modify this workflow file.
-  # https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target
-  # state that the workflow will not run on the merge commit but the base branch, i.e. the modifications to this file are not run.
-  pull_request_target:
-    types: [opened, reopened]
 
 permissions: {}
 
@@ -17,7 +10,7 @@ jobs:
     if: github.repository_owner == 'ngi-nix'
     runs-on: ubuntu-latest
     steps:
-      - name: Add issue/pr to project
+      - name: Add issues to project
         uses: actions/add-to-project@5afcf98fcd03f1c2f92c3c83f58ae24323cc57fd # v2.0.0
         with:
           project-url: https://github.com/orgs/ngi-nix/projects/8
