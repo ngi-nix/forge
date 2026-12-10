@@ -41,6 +41,7 @@ in
     ngi.grants = {
       Commons = [
         "Dokieli-Collaborative"
+        "Dokieli-KnowledgeOrganisation"
       ];
       Entrust = [
         "Dokieli"
