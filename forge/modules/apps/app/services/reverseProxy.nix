@@ -32,6 +32,8 @@ in
 {
   options = {
     enable = lib.mkOption {
+      # Not shown in the options browser.
+      internal = true;
       readOnly = true;
       type = lib.types.bool;
       default = app.services.result.proxiedEndpoints != [ ];
@@ -45,6 +47,8 @@ in
     };
 
     endpoint = lib.mkOption {
+      # Not shown in the options browser.
+      internal = true;
       readOnly = true;
       type = lib.types.raw;
       default = config.resource.endpoints.https;
@@ -108,6 +112,8 @@ in
 
     resource = lib.mkOption {
       internal = true;
+      # Not shown with its sub-options in the options browser.
+      visible = false;
       readOnly = true;
       type = lib.types.submodule ./resources.nix;
       default = {

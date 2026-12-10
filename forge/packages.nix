@@ -30,6 +30,10 @@ let
           name = lib.removePrefix "perSystem." opt.name;
           declarations = [ ];
           visible = lib.hasPrefix "perSystem.forge." opt.name;
+        }
+        # Read-only in nixpkgs, to be set only once, but set by the recipes.
+        // lib.optionalAttrs (lib.hasSuffix ".configData.<name>.path" opt.name) {
+          readOnly = false;
         };
     };
 

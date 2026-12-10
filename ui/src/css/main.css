@@ -571,15 +571,32 @@ a:link {
   word-wrap: break-word;
 }
 
+.option-read-only {
+  color: var(--option-read-only-color);
+}
+
+.option-read-only-border {
+  border-left: 4px solid var(--option-read-only-color) !important;
+}
+
+.option-read-only-badge {
+  color: var(--option-read-only-color);
+  border: 1px solid var(--option-read-only-color);
+  font-size: 0.6em;
+  vertical-align: middle;
+}
+
 [data-bs-theme="dark"] {
   --option-name-color: #75b2db; /* nixos logo color light blue */
   --option-type-color: #7fc741; /* nlnet logo color green adjusted for contrast - original #74aa00 */
+  --option-read-only-color: #a3b3c9; /* slate, a muted nixos logo color light blue */
 }
 
 [data-bs-theme="light"] {
   /*--option-name-color: #4c6eb5;*/ /* nixos logo color dark blue - Not enough contrast */
   --option-name-color: #00418f;
   --option-type-color: #2d6101; /* another green adjusted for contrast */
+  --option-read-only-color: #5b6b82; /* slate, a muted nixos logo color dark blue */
 }
 
 /* packages tiles colors */
