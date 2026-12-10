@@ -21,7 +21,7 @@ echo ""
 
 echo "==> Create list of valid packages"
 nix eval '.#packages.x86_64-linux' --apply 'builtins.attrNames' --json \
-  >/tmp/valid-packages.json
+	>/tmp/valid-packages.json
 echo ""
 
 echo "==> Create one PR per updated package"

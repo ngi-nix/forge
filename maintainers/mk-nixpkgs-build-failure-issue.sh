@@ -16,8 +16,8 @@ set -euo pipefail
 #                           Example: https://github.com/ngi-nix/projects/issues/103
 
 if [[ $# -ne 3 ]]; then
-  echo "Usage: $0 <package-name> <hydra-build-job-url> <ngi-project-issue-url>" >&2
-  exit 1
+	echo "Usage: $0 <package-name> <hydra-build-job-url> <ngi-project-issue-url>" >&2
+	exit 1
 fi
 
 package_name="$1"
@@ -34,12 +34,12 @@ ngi_board_status_in_progress_option_id="47fc9ee4"
 
 # Create Nixpkgs issue
 issue_url=$(gh issue create \
-  --repo "$nixpkgs_repo" \
-  --title "Build failure: ${package_name}" \
-  --label "0.kind: build failure" \
-  --label "6.topic: NLnet / NGI" \
-  --body "$(
-    cat <<EOF
+	--repo "$nixpkgs_repo" \
+	--title "Build failure: ${package_name}" \
+	--label "0.kind: build failure" \
+	--label "6.topic: NLnet / NGI" \
+	--body "$(
+		cat <<EOF
 ### Nixpkgs version
 
 - Unstable (latest)
@@ -79,7 +79,7 @@ See log output in Hydra build job above.
 - [x] I assert that I have read the NixOS Code of Conduct and agree to abide by it.
 - [x] I assert that I have read the automation/AI policy and that this issue report complies with it.
 EOF
-  )")
+	)")
 
 echo "Created issue ${issue_url}"
 
@@ -90,14 +90,14 @@ echo "Added as sub-issue of ${ngi_project_issue_url}"
 
 # Add issue to NGI board, set to "In Progress"
 item_id=$(gh project item-add "$ngi_board_number" \
-  --owner "$ngi_board_owner" \
-  --url "$issue_url" \
-  --format json --jq '.id')
+	--owner "$ngi_board_owner" \
+	--url "$issue_url" \
+	--format json --jq '.id')
 
 gh project item-edit \
-  --id "$item_id" \
-  --project-id "$(gh project view "$ngi_board_number" --owner "$ngi_board_owner" --format json --jq '.id')" \
-  --field-id "$ngi_board_status_field_id" \
-  --single-select-option-id "$ngi_board_status_in_progress_option_id"
+	--id "$item_id" \
+	--project-id "$(gh project view "$ngi_board_number" --owner "$ngi_board_owner" --format json --jq '.id')" \
+	--field-id "$ngi_board_status_field_id" \
+	--single-select-option-id "$ngi_board_status_in_progress_option_id"
 
 echo "Added to NGI board (https://github.com/orgs/${ngi_board_owner}/projects/${ngi_board_number}) as In Progress"
