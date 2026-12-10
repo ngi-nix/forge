@@ -54,7 +54,7 @@ jobs:
           commit-message: "apps: weekly screenshots update"
           committer: GitHub <noreply@github.com>
           author: ${{ github.actor }} <${{ github.actor }}@users.noreply.github.com>
-          # Token owner: https://github.com/imincik
+          # Token owner: https://github.com/ngi-nix-bot
           # Permissions:
           #   * Read access to metadata
           #   * Read and Write access to code and pull requests

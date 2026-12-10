@@ -14,5 +14,9 @@ jobs:
         uses: actions/add-to-project@5afcf98fcd03f1c2f92c3c83f58ae24323cc57fd # v2.0.0
         with:
           project-url: https://github.com/orgs/ngi-nix/projects/8
-          # need to a token with project permissions
+          # Token owner: https://github.com/ngi-nix-bot
+          # Token type: github classic token
+          # Permissions:
+          #   * Repo access - `public_repo`
+          #   * Full access to projects - `project`
           github-token: ${{ secrets.PROJECT_TOKEN }}
