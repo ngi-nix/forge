@@ -526,7 +526,7 @@ in
         '';
       in
       lib.warnIf (config.useDefaultSecrets && componentsWithSecrets != { })
-        "This ${app.name} configuration is using insecure default secrets. Don't use in production!"
+        "app.${app.name} configuration is using insecure default secrets. Don't use in production!"
         pkgs.symlinkJoin
         {
           name = "run-container";
