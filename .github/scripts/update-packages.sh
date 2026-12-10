@@ -16,7 +16,7 @@ source "$SCRIPT_DIR/debug.sh"
 UPDATE_ARGS="--commit"
 
 if [[ ${DRY_RUN:-false} == "true" ]]; then
-  UPDATE_ARGS="--dry-run"
+	UPDATE_ARGS="--dry-run"
 fi
 
 debug_run git checkout "$TARGET_BRANCH"
@@ -24,4 +24,4 @@ nix develop --command forge-update "$PACKAGES" "$UPDATE_ARGS" 2>&1 | tee /tmp/up
 
 # Save commit-list of updated packages
 git log --reverse origin/"$TARGET_BRANCH"..HEAD --format="%H %s" |
-  grep "recipes(" >/tmp/commits.txt || true
+	grep "recipes(" >/tmp/commits.txt || true

@@ -16,33 +16,33 @@ elm_watch="$(command -v elm-watch)"
 
 # Progress message, in bold on a terminal.
 function msg {
-  if [ -t 1 ]; then
-    printf '\033[1m==> %s\033[0m\n' "$*"
-  else
-    printf '==> %s\n' "$*"
-  fi
+	if [ -t 1 ]; then
+		printf '\033[1m==> %s\033[0m\n' "$*"
+	else
+		printf '==> %s\n' "$*"
+	fi
 }
 
 # Run a `watchman` command, and print its JSON response only if it fails.
 function watchman_quiet {
-  local response
-  if ! response="$(watchman "$@")"; then
-    printf '%s\n' "$response" >&2
-    return 1
-  fi
+	local response
+	if ! response="$(watchman "$@")"; then
+		printf '%s\n' "$response" >&2
+		return 1
+	fi
 }
 
 function clean {
-  # Not loaded when no dev server is running.
-  systemctl --user stop "$slice".slice 2>/dev/null || true
-  rm -f /run/user/"$UID"/systemd/user/"$unit"-*
-  rm -rf "$rootDir"/ui/build
+	# Not loaded when no dev server is running.
+	systemctl --user stop "$slice".slice 2>/dev/null || true
+	rm -f /run/user/"$UID"/systemd/user/"$unit"-*
+	rm -rf "$rootDir"/ui/build
 }
 
 function onExit {
-  clean
-  watchman trigger-del . "$unit"-backend >/dev/null 2>&1 || true
-  watchman watch-del . >/dev/null 2>&1 || true
+	clean
+	watchman trigger-del . "$unit"-backend >/dev/null 2>&1 || true
+	watchman watch-del . >/dev/null 2>&1 || true
 }
 
 trap onExit EXIT
@@ -57,14 +57,14 @@ clean
 
 msg "Configuring dev server services"
 if [ "@mockBackend@" = "true" ]; then
-  # Using the explicit path from our devshell environment
-  BACKEND_COMMAND="$DEVSHELL_DIR/bin/dev-ui-config @numApps@ @numPackages@ \"$rootDir/ui/build/forge-config.json\""
-  # Mock applications have no screenshots.
-  # An empty `ExecStart=` would remove the commands before it.
-  SCREENSHOTS_COMMAND="$(type -P true)"
+	# Using the explicit path from our devshell environment
+	BACKEND_COMMAND="$DEVSHELL_DIR/bin/dev-ui-config @numApps@ @numPackages@ \"$rootDir/ui/build/forge-config.json\""
+	# Mock applications have no screenshots.
+	# An empty `ExecStart=` would remove the commands before it.
+	SCREENSHOTS_COMMAND="$(type -P true)"
 else
-  BACKEND_COMMAND="$nix build -f \"$rootDir\" _forge.config -o \"$rootDir/ui/build/forge-config.json\" --show-trace"
-  SCREENSHOTS_COMMAND="$nix build -f \"$rootDir\" _forge.screenshots -o \"$rootDir/ui/build/app-screenshots\" --show-trace"
+	BACKEND_COMMAND="$nix build -f \"$rootDir\" _forge.config -o \"$rootDir/ui/build/forge-config.json\" --show-trace"
+	SCREENSHOTS_COMMAND="$nix build -f \"$rootDir\" _forge.screenshots -o \"$rootDir/ui/build/app-screenshots\" --show-trace"
 fi
 
 systemctl --user edit --runtime --force --full "$unit"-backend.service --stdin <<EOT
@@ -167,7 +167,7 @@ EOT
 
 msg "Starting dev server"
 systemctl --user restart --no-block \
-  "$unit"-esbuild.service
+	"$unit"-esbuild.service
 
 cat <<EOT
 
@@ -178,6 +178,6 @@ cat <<EOT
 
 EOT
 journalctl --since "-5s" --user -f \
-  -u "$unit"-backend.service \
-  -u "$unit"-elm-watch.service \
-  -u "$unit"-esbuild.service
+	-u "$unit"-backend.service \
+	-u "$unit"-elm-watch.service \
+	-u "$unit"-esbuild.service

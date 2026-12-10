@@ -7,18 +7,18 @@ run_mode="$3"
 
 case "$compilation_mode" in
 debug)
-  #elm-review --no-color >&2
-  cat
-  ;;
+	#elm-review --no-color >&2
+	cat
+	;;
 standard)
-  cat
-  ;;
+	cat
+	;;
 optimize)
-  elm-test-rs >&2
-  esbuild --minify
-  ;;
+	elm-test-rs >&2
+	esbuild --minify
+	;;
 *)
-  echo "Unknown compilation mode: $compilation_mode"
-  exit 1
-  ;;
+	echo "Unknown compilation mode: $compilation_mode"
+	exit 1
+	;;
 esac
