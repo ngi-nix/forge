@@ -17,10 +17,6 @@ in
     enable = true;
     derivation = pkgs.python3Packages.emerge;
   };
-  pkgs.emerge.build.builders.identity = {
-    enable = true;
-    derivation = pkgs.python3Packages.toPythonApplication pkgs.python3-emerge;
-  };
 
   apps.emerge = {
     displayName = "EMerge";
@@ -73,16 +69,11 @@ in
     };
 
     programs = {
-      mainPackage = pkgs.emerge;
-      packages = with pkgs; [
-        emerge
+      packages = [
         pyEnv
       ];
 
-      runtimes = {
-        shell.enable = true;
-        program.enable = true;
-      };
+      runtimes.shell.enable = true;
     };
 
     test.programs = {
@@ -93,7 +84,6 @@ in
         xvfb-run
       ];
       script = ''
-        export NUMBA_DISABLE_JIT=1 # quite slow and won't be cached anyways
         xvfb-run python ${./tests/first-simulation.py}
       '';
     };
