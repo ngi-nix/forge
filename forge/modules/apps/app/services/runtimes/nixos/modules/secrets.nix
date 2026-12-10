@@ -87,7 +87,7 @@ in
   config = {
     warnings = lib.optional (
       cfg.useDefaultSecrets && componentsWithSecrets != { }
-    ) "This ${app.name} configuration is using insecure default secrets. Don't use in production!";
+    ) "app.${app.name} configuration is using insecure default secrets. Don't use in production!";
 
     systemd.services = lib.mkMerge [
       (lib.mapAttrs (componentName: component: {
