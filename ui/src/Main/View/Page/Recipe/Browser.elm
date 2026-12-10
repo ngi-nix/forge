@@ -185,34 +185,59 @@ viewNodeName page inh tree =
 
         path =
             inh.inh_parentPath ++ [ name ]
+
+        readOnly =
+            isReadOnly tree
+
+        selected =
+            path == page.pageRecipeOptions_route.routeRecipeOptions_scope
+
+        isDirectory =
+            tree |> Tree.children |> (/=) []
+
+        colorClass =
+            if readOnly then
+                "option-read-only"
+
+            else if isDirectory then
+                if selected then
+                    "text-primary-emphasis"
+
+                else
+                    "text-primary"
+
+            else if selected then
+                "text-secondary-emphasis"
+
+            else
+                "text-secondary"
     in
     a
         (List.concat
             [ [ href (routeNodeName page tree path |> routeToString)
               , onClick (Update_Route (routeNodeName page tree path))
               ]
-            , if path == page.pageRecipeOptions_route.routeRecipeOptions_scope then
-                [ style "font-weight" "bolder"
-                , class <|
-                    if tree |> Tree.children |> (/=) [] then
-                        "text-primary-emphasis"
-
-                    else
-                        "text-secondary-emphasis"
-                ]
+            , [ class colorClass ]
+            , if selected then
+                [ style "font-weight" "bolder" ]
 
               else
-                [ class <|
-                    if tree |> Tree.children |> (/=) [] then
-                        "text-primary"
-
-                    else
-                        "text-secondary"
-                ]
+                []
             ]
         )
-        [ text name
-        ]
+        (if readOnly then
+            [ text name, text " ", iconLock ]
+
+         else
+            [ text name ]
+        )
+
+
+{-| Whether the node is a read-only option, or has only read-only options.
+-}
+isReadOnly : Tree NodeNixOption -> Bool
+isReadOnly =
+    Tree.allLeaves (Tuple.second >> .nixModuleOption_readOnly)
 
 
 routeNodeName : PageRecipeOptions -> Tree NodeNixOption -> NixAttrPath -> Route

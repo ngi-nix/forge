@@ -359,7 +359,7 @@ viewPageAppDeployFlake model pageApp deployTarget =
             if pageApp.pageApp_app.app_services.appServices_reverseProxy.appReverseProxy_enable then
                 [ ""
                 , "            # Reverse proxy (HTTPS with Let's Encrypt certificate)"
-                , "            # TODO: Set domain name of the application, pointing to IP address of the machine"
+                , "            # TODO: Set domain name of the application, pointing to IP address of the machine, and accept Let's Encrypt terms"
                 , "            # forge.apps." ++ pageApp.pageApp_app.app_name ++ ".reverseProxy.domain = \"" ++ pageApp.pageApp_app.app_name ++ ".example.org\";"
                 , "            # security.acme.acceptTerms = true;"
                 , "            # security.acme.defaults.email = \"admin@example.org\";"
