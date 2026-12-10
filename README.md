@@ -1,5 +1,7 @@
 # NGI Forge
 
+[![nixbot](https://nixbot.ngi.nixos.org/badge/fa35225d-6fe4-49c4-82f4-85e6d48b0921.svg)](https://nixbot.ngi.nixos.org/repos/github/ngi-nix/forge) [![Nixpkgs build status](https://github.com/ngi-nix/forge/actions/workflows/nixpkgs-build-status.yml/badge.svg)](https://github.com/ngi-nix/forge/actions/workflows/nixpkgs-build-status.yml)
+
 This software is in active development. Expect backwards incompatible changes.
 
 ## Features
@@ -100,8 +102,6 @@ Get a list of packages maintained in Nixpkgs
 ```bash
 nix eval --json -f maintainers/list-nixpkgs.nix packages
 ```
-
-[![Nixpkgs build status](https://github.com/ngi-nix/forge/actions/workflows/nixpkgs-build-status.yml/badge.svg)](https://github.com/ngi-nix/forge/actions/workflows/nixpkgs-build-status.yml) [![nixbot](https://nixbot.ngi.nixos.org/badge/fa35225d-6fe4-49c4-82f4-85e6d48b0921.svg)](https://nixbot.ngi.nixos.org/repos/github/ngi-nix/forge)
 
 ## Credits
 
