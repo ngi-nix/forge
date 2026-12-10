@@ -29,8 +29,10 @@ input and defines:
   module.
 - **Application configuration** (`perSystem.forge.apps.<app-name>`) - custom
   configuration of the application, including its parameters.
-- **User access configuration** (`users.users.root.openssh.authorizedKeys.keys`)
-  public SSH key used to log in to the deployed machine.
+- **User access configuration** (`users.users.root.openssh.authorizedKeys.keys`) -
+  public SSH key used to log in to the deployed machine. The
+  `deployFlakeSshKeyCheck` module from NGI Forge fails the build if no user has
+  an SSH key set.
 - **Deployment environment** (`perSystem.devShells.default`) - tools needed
   for the deployment.
 
