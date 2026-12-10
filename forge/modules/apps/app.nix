@@ -23,11 +23,11 @@
     };
     name = lib.mkOption {
       default = name;
+      defaultText = lib.literalExpression ''"<name>"'';
       type = lib.types.strMatching "^(‹name›|[a-zA-Z0-9-]+)$";
       description = "Application name. Only letters, numbers and hyphens are allowed.";
       example = "my-hello";
       readOnly = true;
-      internal = true;
     };
     outputName = lib.mkOption {
       # The apps. prefix namespaces applications

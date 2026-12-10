@@ -23,10 +23,10 @@
     pname = lib.mkOption {
       type = lib.types.strMatching "^[a-zA-Z0-9-]+$";
       default = name;
+      defaultText = lib.literalExpression ''"<name>"'';
       description = "Package name. Only letters, numbers and hyphens are allowed.";
-      example = "pkgs.hello";
+      example = "hello";
       readOnly = true;
-      internal = true;
     };
     outputName = lib.mkOption {
       type = lib.types.str;

@@ -50,10 +50,6 @@ in
     };
 
     reverseProxy = lib.mkOption {
-      # Configured by the endpoints, not shown with its sub-options in the
-      # options browser.
-      internal = true;
-      visible = false;
       type = lib.types.submoduleWith {
         inherit specialArgs;
         modules = [ ./services/reverseProxy.nix ];
