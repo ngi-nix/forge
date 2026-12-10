@@ -4,7 +4,7 @@
    height="50.799999mm"
    viewBox="0 0 43.900002 50.799998"
    version="1.1"
-   id="hister-hex-icon"
+   id="nogon-hex-icon"
    sodipodi:docname="icon.svg"
    inkscape:version="1.4.4 (dcaf3e7d9e, 2026-05-05)"
    xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
@@ -30,7 +30,7 @@
      inkscape:window-x="0"
      inkscape:window-y="0"
      inkscape:window-maximized="1"
-     inkscape:current-layer="hister-hex-icon" />
+     inkscape:current-layer="nogon-hex-icon" />
   <defs
      id="defs20">
     <!-- Deep obsidian hex background -->
@@ -53,8 +53,8 @@
          stop-color="#050811"
          id="stop3" />
     </linearGradient>
-    <!-- Sleek border gradient echoing Hister brand colors -->
-    <!-- 4-Quadrant Directional Hex Border Gradients (Exact Hister logo colors) -->
+    <!-- Sleek border gradient echoing Nogon brand colors -->
+    <!-- 4-Quadrant Directional Hex Border Gradients (Exact Nogon logo colors) -->
     <!-- Top-Left: Green (#1abc9c) -->
     <linearGradient id="gradBorderTL" x1="0.6" y1="25.4" x2="21.95" y2="0.6" gradientUnits="userSpaceOnUse">
       <stop offset="0%" stop-color="#5b8ba9"/>
@@ -104,106 +104,6 @@
          stop-opacity="0"
          id="stop10" />
     </radialGradient>
-    <!-- Quadrant Color Gradients -->
-    <!-- Teal (Top-Left) -->
-    <linearGradient
-       id="tealGrad"
-       x1="44.352467"
-       y1="85.731588"
-       x2="111.1906"
-       y2="152.56972"
-       gradientTransform="scale(0.99237212,1.0076865)"
-       gradientUnits="userSpaceOnUse">
-      <stop
-         offset="0%"
-         stop-color="#2dd4bf"
-         id="stop11" />
-      <stop
-         offset="100%"
-         stop-color="#0d9488"
-         id="stop12" />
-    </linearGradient>
-    <!-- Blue (Top-Right) -->
-    <linearGradient
-       id="blueGrad"
-       x1="90.941568"
-       y1="84.214799"
-       x2="172.17707"
-       y2="165.4503"
-       gradientTransform="scale(0.9702166,1.0306977)"
-       gradientUnits="userSpaceOnUse">
-      <stop
-         offset="0%"
-         stop-color="#38bdf8"
-         id="stop13" />
-      <stop
-         offset="100%"
-         stop-color="#0284c7"
-         id="stop14" />
-    </linearGradient>
-    <!-- Purple (Bottom-Left) -->
-    <linearGradient
-       id="purpleGrad"
-       x1="45.119422"
-       y1="122.59426"
-       x2="126.35492"
-       y2="203.82976"
-       gradientTransform="scale(0.97021664,1.0306976)"
-       gradientUnits="userSpaceOnUse">
-      <stop
-         offset="0%"
-         stop-color="#c084fc"
-         id="stop15" />
-      <stop
-         offset="100%"
-         stop-color="#7c3aed"
-         id="stop16" />
-    </linearGradient>
-    <!-- Yellow/Amber (Bottom-Right) -->
-    <linearGradient
-       id="yellowGrad"
-       x1="100.4635"
-       y1="141.80248"
-       x2="167.30163"
-       y2="208.64061"
-       gradientTransform="scale(0.99237209,1.0076865)"
-       gradientUnits="userSpaceOnUse">
-      <stop
-         offset="0%"
-         stop-color="#fde047"
-         id="stop17" />
-      <stop
-         offset="100%"
-         stop-color="#d97706"
-         id="stop18" />
-    </linearGradient>
-    <!-- Central H Divider Gradient -->
-    <linearGradient
-       id="hGrad"
-       x1="41.263712"
-       y1="84.763712"
-       x2="168.73629"
-       y2="212.23629"
-       gradientUnits="userSpaceOnUse">
-      <stop
-         offset="0%"
-         stop-color="#1f293d"
-         id="stop19" />
-      <stop
-         offset="100%"
-         stop-color="#090d16"
-         id="stop20" />
-    </linearGradient>
-    <!-- Clip path for sharp square Hister emblem -->
-    <clipPath
-       id="emblemClip">
-      <rect
-         x="44"
-         y="87.5"
-         width="122"
-         height="122"
-         id="rect20" />
-    </clipPath>
   </defs>
   <!-- Outer Hexagon Base with brand color gradient border -->
   <!-- Outer Hexagon Base Fill -->
@@ -228,63 +128,15 @@
      stroke-width="0.25"
      stroke-opacity="0.22"
      stroke-linejoin="miter" />
-  <!-- Hister Central Emblem Group -->
-  <!-- Scaled and centered at (21.95, 22.5) -->
+  <!-- Nogon Central Emblem Group (from asciimoo/nogon assets/logo.svg) -->
+  <!-- Scaled and centered at (21.95, 24.55) -->
   <g
-     id="hister-emblem"
-     transform="matrix(0.15187557,0,0,0.15187557,6.0030651,1.9958665)"
-     style="paint-order:markers fill stroke">
-    <!-- Clipped Quadrants -->
-    <g
-       clip-path="url(#emblemClip)"
-       id="g24"
-       style="paint-order:markers fill stroke">
-      <!-- Top-Left (Teal) -->
-      <path
-         d="M 44.22078,153.74245 44.014151,86.390565 110.34245,87.426749 Z"
-         fill="url(#tealGrad)"
-         id="path20"
-         style="fill:url(#tealGrad);paint-order:markers fill stroke" />
-      <!-- Top-Right (Blue) -->
-      <path
-         d="m 88.233019,130.40471 42.376411,40.12453 36.43962,-33.98301 -0.40943,-49.746232 -53.84057,0.81887 z"
-         fill="url(#blueGrad)"
-         id="path21"
-         style="fill:url(#blueGrad);paint-order:markers fill stroke" />
-      <!-- Bottom-Left (Purple) -->
-      <path
-         d="m 122.59165,166.48214 -42.376415,-40.12453 -36.439621,33.98301 0.40943,49.74623 53.840571,-0.81887 z"
-         fill="url(#purpleGrad)"
-         id="path22"
-         style="fill:url(#purpleGrad);paint-order:markers fill stroke" />
-      <!-- Bottom-Right (Yellow) -->
-      <path
-         d="m 165.81884,142.89245 0.20663,67.35189 -66.3283,-1.03618 z"
-         fill="url(#yellowGrad)"
-         id="path23"
-         style="fill:url(#yellowGrad);paint-order:markers fill stroke" />
-      <!-- The Central H Cross with crisp dark fill -->
-      <path
-         d="M 110.42612,86.01366 42.51366,153.92612 56.008892,167.42135 85.617504,137.81274 115.68726,167.8825 86.07865,197.49111 99.573882,210.98634 167.48634,143.07388 153.99111,129.57865 124.3825,159.18726 94.312739,129.1175 123.92135,99.508892 Z"
-         fill="url(#hGrad)"
-         stroke="#090d16"
-         stroke-width="2.5"
-         stroke-linejoin="miter"
-         id="path24"
-         style="fill:url(#hGrad);paint-order:markers fill stroke" />
-    </g>
-    <!-- Sleek Hairline Bezel around sharp square emblem -->
-    <rect
-       x="44"
-       y="87.5"
-       width="122"
-       height="122"
-       fill="none"
-       stroke="#334155"
-       stroke-width="1.8"
-       stroke-opacity="0.8"
-       id="rect24"
-       style="paint-order:markers fill stroke" />
+     id="nogon-emblem"
+     transform="translate(11.38568,13.98507) scale(0.02063343)">
+    <path fill="#1abc9c" d="M 63,63 H 483 L 63,483 Z"/>
+    <path fill="#3498db" d="M 626,63 H 961 V 398 L 909,346 A 16,16 0 0 0 887,346 L 555,678 L 686.5,134 A 16,16 0 0 0 682.5,119 Z"/>
+    <path fill="#9b59b6" d="M 398,961 H 63 V 626 L 115,678 A 16,16 0 0 0 137,678 L 469,345 L 337,890 A 16,16 0 0 0 341,905 Z"/>
+    <path fill="#f1c40f" d="M 961,961 H 540 L 961,540 Z"/>
   </g>
   <!-- NGI ZERO Banner -->
   <g

@@ -6,80 +6,80 @@
 }:
 
 let
-  app = config.apps.hister;
+  app = config.apps.nogon;
   port = toString app.parameters.port;
 in
 {
-  pkgs.hister = {
+  pkgs.nogon = {
     build.builders.identity = {
       enable = true;
-      derivation = pkgs.pkgsOriginal.hister;
+      derivation = pkgs.pkgsOriginal.nogon;
     };
   };
 
-  apps.hister = {
-    displayName = "Hister";
+  apps.nogon = {
+    displayName = "Nogon";
     description = "Self-hosted search platform for web history and stored files.";
     categories = with forge-lib.categories; [
       Archiving
       Network
     ];
     longDescription = ''
-      Hister is a private, self-hosted search engine for visited websites and
+      Nogon is a private, self-hosted search engine for visited websites and
       stored files, combining full-text search with automatic capture and imports.
 
-      Hister uses a client and server architecture. The server stores and searches documents.
-      Clients collect content or run searches. The hister program can act as both, while the browser extension is a client.
+      Nogon uses a client and server architecture. The server stores and searches documents.
+      Clients collect content or run searches. The nogon program can act as both, while the browser extension is a client.
     '';
     usage = ''
       First, launch the app [in a container](app/${app.name}#run-container) or [in a NixOS VM](app/${app.name}#run-nixos).
 
       ##### Web Interface
 
-      Open the [web interface](http://localhost:${toString app.services.components.hister.endpoints.web.forwardedPort}) to search and browse indexed history.
+      Open the [web interface](http://localhost:${toString app.services.components.nogon.endpoints.web.forwardedPort}) to search and browse indexed history.
 
       ##### Importing history
 
       Content can come from the browser extension, imported browser history or bookmarks, watched directories, crawlers, or API clients.
 
-      See [Browser Ingestion](https://hister.org/docs/browser-ingestion) to choose how to collect content.
+      See [Browser Ingestion](https://nogon.eu/docs/browser-ingestion) to choose how to collect content.
 
-      Enter the [shell environment](app/${app.name}#run-shell) to add `hister` to PATH.
+      Enter the [shell environment](app/${app.name}#run-shell) to add `nogon` to PATH.
 
       ##### Browser History Import
 
-      Hister detects a supported browser database, reads qualifying URLs, and asks its crawler to fetch the pages that exist now.
+      Nogon detects a supported browser database, reads qualifying URLs, and asks its crawler to fetch the pages that exist now.
       The import does not inherit the browser session. Sites that need login cookies may return a login page or reject the request.
 
       ```console
-      hister import browser
+      nogon import browser
       ```
 
-      Read [docs](https://hister.org/docs/import#importing-browser-history) for more.
+      Read [docs](https://nogon.eu/docs/import#importing-browser-history) for more.
 
       ##### Browser Extension Capture
 
-      See [https://hister.org/docs/browser-extension](https://hister.org/docs/browser-extension)
+      See [https://nogon.eu/docs/browser-extension](https://nogon.eu/docs/browser-extension)
 
       ##### Browser Bookmark Import
 
       Import saved bookmarks from Firefox based browsers, Chromium based browsers, or Ladybird:
 
       ```console
-      hister import browser bookmarks
-      hister import browser bookmarks --browser firefox
+      nogon import browser bookmarks
+      nogon import browser bookmarks --browser firefox
       ```
     '';
 
     links = {
-      website = "https://hister.org";
-      docs = "https://hister.org/docs";
-      source = "https://github.com/asciimoo/hister";
+      website = "https://nogon.eu";
+      docs = "https://nogon.eu/docs";
+      source = "https://github.com/asciimoo/nogon";
     };
 
     ngi.grants = {
       Commons = [
-        "Hister"
+        "Nogon"
       ];
     };
 
@@ -88,14 +88,14 @@ in
     parameters = {
       port = {
         value = 4433;
-        description = "Port of the Hister web interface.";
+        description = "Port of the Nogon web interface.";
       };
     };
 
     services = {
-      components.hister = {
+      components.nogon = {
         process = {
-          command = pkgs.hister;
+          command = pkgs.nogon;
           argv = [
             "listen"
             "-a"
@@ -104,7 +104,8 @@ in
             "http://localhost:${port}"
           ];
           environment = {
-            HISTER_DATA_DIR = "/var/lib/hister";
+            HOME = "/var/lib/nogon";
+            NOGON_DATA_DIR = "/var/lib/nogon";
           };
         };
 
@@ -132,11 +133,11 @@ in
       runtimes = {
         container = {
           enable = true;
-          components.hister = {
+          components.nogon = {
             packages = [
               pkgs.bash
               pkgs.coreutils
-              pkgs.hister
+              pkgs.nogon
             ];
           };
         };
@@ -144,28 +145,28 @@ in
         nixos = {
           enable = true;
           packages = [
-            pkgs.hister
+            pkgs.nogon
           ];
         };
       };
     };
 
     programs = {
-      packages = [ pkgs.hister ];
+      packages = [ pkgs.nogon ];
       runtimes.shell.enable = true;
     };
 
     test.services = {
       packages = [
         pkgs.curl
-        pkgs.hister
+        pkgs.nogon
       ];
       script = ''
         curl="curl --retry 10 --retry-max-time 120 --retry-all-errors -fs"
 
         $curl localhost:${port}/healthz
-        $curl localhost:${port}/ | grep "<title>Hister</title>"
-        $curl localhost:${port}/api/config | grep '"title":"Hister"'
+        $curl localhost:${port}/ | grep "<title>Nogon</title>"
+        $curl localhost:${port}/api/config | grep '"title":"Nogon"'
       '';
     };
   };
