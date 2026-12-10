@@ -55,12 +55,12 @@ in
       and exports), refer to the [vm-builder documentation](${recipe.links.docs}).
     '';
 
+    icon = ./icon.svg;
+
     links = {
       source = "https://codeberg.org/uvm/vm-builder";
       docs = "https://vm-builder.readthedocs.io/en/latest";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Core = [

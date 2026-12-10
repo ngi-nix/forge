@@ -51,6 +51,7 @@ in
       packages = [
         (pkgs.python3.withPackages (_: [ pkgs.amaranth ]))
       ];
+
       runtimes.shell.enable = true;
     };
 

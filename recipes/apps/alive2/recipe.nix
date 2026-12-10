@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.alive2;
     };
   };
+
   apps.alive2 = {
     displayName = "Alive2";
     description = "Automatic verification of LLVM optimizations.";
@@ -32,6 +33,7 @@
     links = {
       source = "https://github.com/AliveToolkit/alive2";
       website = "https://alive2.llvm.org/ce/";
+      docs = "https://github.com/AliveToolkit/alive2#readme";
     };
 
     ngi.grants = {

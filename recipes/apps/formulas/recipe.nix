@@ -28,24 +28,16 @@ in
   apps.formulas = {
     displayName = "Formulas";
     description = "High-performance Excel formulas interpreter and computation engine in Python.";
+    categories = with forge-lib.categories; [
+      Office
+      Spreadsheet
+    ];
     longDescription = ''
       Formulas is an open-source computation engine that parses, compiles, and evaluates Excel formulas and workbooks in Python.
 
       It executes .xlsx and .ods spreadsheet models without requiring Microsoft Excel, transforming spreadsheet logic
       into reusable functions for data pipelines, automation workflows, and APIs.
     '';
-
-    categories = with forge-lib.categories; [
-      Office
-      Spreadsheet
-    ];
-
-    data = {
-      create-workbook = ./create_workbook.py;
-      parse-formula = ./parse_formula.py;
-      calculate-model = ./calculate_model.py;
-    };
-
     usage = ''
       First, ${usageSnippets.run-shell}, which provides both the `formulas` CLI and a Python environment with `formulas` available.
 
@@ -121,6 +113,12 @@ in
       ${usageSnippets.see-docs}
     '';
 
+    data = {
+      create-workbook = ./create_workbook.py;
+      parse-formula = ./parse_formula.py;
+      calculate-model = ./calculate_model.py;
+    };
+
     links = {
       website = "https://github.com/vinci1it2000/formulas";
       source = "https://github.com/vinci1it2000/formulas";
@@ -135,6 +133,7 @@ in
 
     programs = {
       mainPackage = pkgs.formulas;
+
       packages = [
         pkgs.formulas
         (pkgs.python3.withPackages (ps: [
@@ -142,10 +141,8 @@ in
         ]))
       ];
 
-      runtimes = {
-        shell.enable = true;
-        program.enable = true;
-      };
+      runtimes.shell.enable = true;
+      runtimes.program.enable = true;
     };
 
     test.programs = {

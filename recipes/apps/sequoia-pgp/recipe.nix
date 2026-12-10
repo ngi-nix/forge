@@ -43,6 +43,7 @@
 
     links = {
       website = "https://sequoia-pgp.org";
+      docs = "https://book.sequoia-pgp.org/";
       source = "https://gitlab.com/sequoia-pgp/sequoia-sq";
     };
 
@@ -66,5 +67,9 @@
 
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      sq version 2>&1 | grep "sequoia-openpgp"
+    '';
   };
 }

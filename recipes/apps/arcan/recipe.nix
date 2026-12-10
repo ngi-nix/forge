@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.arcan;
     };
   };
+
   apps.arcan = {
     displayName = "Arcan";
     description = "Explorative p2p protocol for fast and secure remote desktops.";

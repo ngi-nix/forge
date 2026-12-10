@@ -28,6 +28,7 @@ in
   apps.zelph = {
     displayName = "Zelph";
     description = "Semantic network system and reasoning engine.";
+    categories = with forge-lib.categories; [ ArtificialIntelligence ];
     longDescription = ''
       Zelph is a
       [semantic network](https://en.wikipedia.org/wiki/Semantic_network) system and
@@ -37,7 +38,6 @@ in
       [homoiconic structures](https://en.wikipedia.org/wiki/Homoiconicity)
       within the graph itself.
     '';
-
     usage = ''
       > [!NOTE]
       > You can try out Zelph in your browser without any installation through the [official playground](https://zelph.org/play) page.
@@ -230,15 +230,18 @@ in
 
     programs = {
       mainPackage = pkgs.zelph;
+
       packages = with pkgs; [
         zelph
         zelph-playground
       ];
 
-      runtimes = {
-        shell.enable = true;
-        program.enable = true;
-      };
+      runtimes.shell.enable = true;
+      runtimes.program.enable = true;
     };
+
+    test.programs.script = ''
+      zelph --version | grep "zelph"
+    '';
   };
 }

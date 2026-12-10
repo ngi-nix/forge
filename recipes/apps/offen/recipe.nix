@@ -8,11 +8,13 @@
 
 let
   app = config.apps.offen;
+  usageSnippets = forge-lib.snippets.usage app;
 
   # The default operator password (in containers, in the NixOS VM and in tests).
   operatorPassword = app.services.components.offen.secrets.operator-password.value;
 
-  offenUrl = "http://localhost:${toString app.services.components.offen.endpoints.web.forwardedPort}";
+  # Offen is served by the reverse proxy.
+  offenUrl = "https://localhost:${toString app.services.reverseProxy.endpoint.forwardedPort}";
 in
 {
   apps.offen = {
@@ -28,8 +30,8 @@ in
       First, launch the app [in a container](app/${app.name}#run-container) or
       [in a NixOS VM](app/${app.name}#run-nixos).
 
-      The web interface works only on `localhost` or over HTTPS, because it needs
-      to encrypt data in the browser.
+      Offen needs HTTPS to encrypt data in the browser.
+      ${usageSnippets.self-signed-certificate}
 
       #### Operator
 
@@ -45,6 +47,8 @@ in
       Use **Console** (`/console/`) to change operator password and email,
       create more accounts, and share accounts with other operators (invitations
       are sent by email, which needs SMTP configuration).
+
+      #### Website integration
 
       To collect statistics of a website, copy the **Embed code** of the account
       from its auditorium, and add it to the HTML of each page of the website:
@@ -63,6 +67,8 @@ in
       their consent, or delete their data.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://www.offen.dev";
       docs = "https://docs.offen.dev";
@@ -76,12 +82,10 @@ in
       ];
     };
 
-    icon = ./icon.svg;
-
     parameters = {
       port = {
         value = 3000;
-        description = "Port of the Offen web interface.";
+        description = "Internal port of the Offen web server, served by the reverse proxy.";
       };
       operatorAccount = {
         value = "Offen";
@@ -95,32 +99,39 @@ in
 
     services = {
       components.offen = {
-        process.command = pkgs.offen;
-        process.argv = [ "serve" ];
-        process.packages = [
-          pkgs.coreutils # `rm` in `preStart`
-          pkgs.offen
-        ];
-        # Create the default operator account on the first start
-        # (`offen setup` refuses to overwrite existing data).
-        # `offen setup` creates the database before it validates the password,
-        # hence remove the database after a failure, to run the setup again on the next start.
-        # Password is passed with `-password`, because `offen setup` otherwise reads
-        # it only from a terminal. It is visible in process list while setup runs,
-        # on first start only.
-        process.preStart = ''
-          if [ ! -e "$OFFEN_DATABASE_CONNECTIONSTRING" ]; then
-            offen setup \
-              -name ${lib.escapeShellArg app.parameters.operatorAccount} \
-              -email ${lib.escapeShellArg app.parameters.operatorEmail} \
-              -password "$(< "$CREDENTIALS_DIRECTORY"/operator-password)" \
-              || { rm -f "$OFFEN_DATABASE_CONNECTIONSTRING"; exit 1; }
-          fi
-        '';
-        process.environment = {
-          OFFEN_SERVER_PORT = app.parameters.port;
-          OFFEN_DATABASE_DIALECT = "sqlite3";
-          OFFEN_DATABASE_CONNECTIONSTRING = "/var/lib/offen/offen.db";
+        process = {
+          command = pkgs.offen;
+          argv = [ "serve" ];
+
+          environment = {
+            OFFEN_SERVER_PORT = app.parameters.port;
+            OFFEN_DATABASE_DIALECT = "sqlite3";
+            OFFEN_DATABASE_CONNECTIONSTRING = "/var/lib/offen/offen.db";
+            # Requests come from the reverse proxy, so disable rate limiting by IP address.
+            OFFEN_SERVER_REVERSEPROXY = lib.boolToString app.services.reverseProxy.enable;
+          };
+
+          # Create the default operator account on the first start
+          # (`offen setup` refuses to overwrite existing data).
+          # `offen setup` creates the database before it validates the password,
+          # hence remove the database after a failure, to run the setup again on the next start.
+          # Password is passed with `-password`, because `offen setup` otherwise reads
+          # it only from a terminal. It is visible in process list while setup runs,
+          # on first start only.
+          preStart = ''
+            if [ ! -e "$OFFEN_DATABASE_CONNECTIONSTRING" ]; then
+              offen setup \
+                -name ${lib.escapeShellArg app.parameters.operatorAccount} \
+                -email ${lib.escapeShellArg app.parameters.operatorEmail} \
+                -password "$(< "$CREDENTIALS_DIRECTORY"/operator-password)" \
+                || { rm -f "$OFFEN_DATABASE_CONNECTIONSTRING"; exit 1; }
+            fi
+          '';
+
+          packages = [
+            pkgs.coreutils # `rm` in `preStart`
+            pkgs.offen
+          ];
         };
 
         secrets.secret = {
@@ -136,6 +147,13 @@ in
           description = "Password of the default operator (at least 8 characters).";
         };
 
+        endpoints = {
+          web = {
+            port = app.parameters.port;
+            proxy.path = "/";
+          };
+        };
+
         healthcheck = {
           enable = true;
           test = [
@@ -148,12 +166,6 @@ in
           timeout = "3s";
           startPeriod = "10s";
           retries = 10;
-        };
-
-        endpoints = {
-          web = {
-            port = app.parameters.port;
-          };
         };
       };
 
@@ -181,12 +193,13 @@ in
     test.services = {
       packages = [ pkgs.curl ];
       script = ''
-        curl="curl --retry 5 --retry-max-time 120 --retry-all-errors"
+        # Through the reverse proxy, with a self-signed certificate
+        curl="curl --insecure --retry 5 --retry-max-time 120 --retry-all-errors"
 
-        $curl localhost:${toString app.parameters.port} | grep "Offen Fair Web Analytics"
+        $curl https://localhost | grep "Offen Fair Web Analytics"
 
         # Log in as the default operator
-        $curl --fail --request POST localhost:${toString app.parameters.port}/api/login \
+        $curl --fail --request POST https://localhost/api/login \
           --header "Content-Type: application/json" \
           --data ${
             lib.escapeShellArg (

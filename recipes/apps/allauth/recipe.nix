@@ -8,11 +8,13 @@
 {
   pkgs.python3-django-allauth = {
     description = "Integrated set of Django applications addressing authentication and account management.";
+
     build.builders.identity = {
       enable = true;
       derivation = pkgs.pkgsOriginal.python3.pkgs.django-allauth;
     };
   };
+
   apps.allauth = {
     displayName = "Django Allauth";
     description = "Django library for authentication, account management as well as 3rd party (social) account authentication.";
@@ -30,14 +32,14 @@
 
     icon = ./icon.svg;
 
-    ngi.grants = {
-      Entrust = [ "django-allauth" ];
-    };
-
     links = {
       website = "https://allauth.org";
       source = "https://codeberg.org/allauth/django-allauth";
       docs = "https://docs.allauth.org/en/latest/installation/quickstart.html";
+    };
+
+    ngi.grants = {
+      Entrust = [ "django-allauth" ];
     };
 
     programs = {
@@ -48,6 +50,7 @@
           ++ (lib.concatAttrValues pkgs.python3-django-allauth.optional-dependencies)
         ))
       ];
+
       runtimes.shell.enable = true;
     };
 

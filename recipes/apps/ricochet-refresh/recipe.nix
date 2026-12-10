@@ -19,13 +19,16 @@ in
   apps.ricochet-refresh = {
     displayName = "Ricochet Refresh";
     description = "Secure chat without DNS or WebPKI.";
+    categories = with forge-lib.categories; [
+      Chat
+      P2P
+    ];
     longDescription = ''
       Ricochet Refresh is an instant messenger that establishes a direct,
       peer-to-peer connection between you and your contacts over the Tor
       network, without a central server and without revealing your identity or
       IP address to anyone you talk to.
     '';
-
     usage = ''
       First, ${usageSnippets.run-program}, to launch the Ricochet Refresh desktop application.
 
@@ -38,17 +41,13 @@ in
       See the [Website](${app.links.website}) for more info and FAQs.
     '';
 
-    categories = with forge-lib.categories; [
-      Chat
-      P2P
-    ];
+    icon = ./icon.svg;
 
     links = {
       website = "https://www.ricochetrefresh.net";
+      docs = "https://github.com/blueprint-freespeech/ricochet-refresh#readme";
       source = "https://github.com/blueprint-freespeech/ricochet-refresh";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [

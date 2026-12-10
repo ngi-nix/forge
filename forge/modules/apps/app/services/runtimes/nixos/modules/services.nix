@@ -5,6 +5,17 @@
   lib,
   ...
 }:
+{ config, ... }:
+let
+  # Domain of the deployment, or "localhost" in the NixOS VM and tests. With
+  # "localhost", components keep the `REVERSE_PROXY_URL` of `components.nix`
+  # (with the forwarded port).
+  reverseProxyDomain =
+    if app.services.reverseProxy.enable then
+      config.forge.apps.${app.name}.reverseProxy.domain
+    else
+      "localhost";
+in
 {
   users.groups = lib.mkMerge (
     lib.mapAttrsToList (serviceName: _: { ${serviceName} = { }; }) (
@@ -33,9 +44,14 @@
     {
       description = "${app.name}: ${serviceName}";
       wantedBy = [ "default.target" ];
-      environment = service.process.environment // {
-        XDG_CONFIG_HOME = "/run/${runtimeDirectory}";
-      };
+      environment =
+        service.process.environment
+        // {
+          XDG_CONFIG_HOME = "/run/${runtimeDirectory}";
+        }
+        // lib.optionalAttrs (reverseProxyDomain != "localhost") {
+          REVERSE_PROXY_URL = "https://${reverseProxyDomain}";
+        };
       path = service.process.packages;
       startLimitIntervalSec = 0;
       serviceConfig = lib.mkMerge [

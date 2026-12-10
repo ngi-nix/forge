@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.python3Packages.weasyprint;
     };
   };
+
   apps.weasyprint = {
     displayName = "WeasyPrint";
     description = "Print rendering engine for HTML and CSS.";
@@ -45,6 +46,7 @@
 
     links = {
       website = "https://weasyprint.org";
+      docs = "https://doc.courtbouillon.org/weasyprint/stable/";
       source = "https://github.com/Kozea/WeasyPrint";
     };
 

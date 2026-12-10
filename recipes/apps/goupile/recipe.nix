@@ -6,6 +6,10 @@
 }:
 let
   app = config.apps.goupile;
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # Goupile is served by the reverse proxy.
+  goupileUrl = "https://localhost:${toString app.services.reverseProxy.endpoint.forwardedPort}";
 in
 {
   pkgs.goupile = {
@@ -14,14 +18,16 @@ in
       derivation = pkgs.pkgsOriginal.goupile;
     };
   };
+
   apps.goupile = {
     displayName = "Goupile";
     description = "Free design tool for secure forms including Clinical Report Forms (eCRF).";
-    categories = with forge-lib.categories; [ Uncategorised ];
+    categories = with forge-lib.categories; [ MedicalSoftware ];
     usage = ''
       Goupile is a tool for creating secure forms, especially Clinical Report Forms (eCRF).
 
-      It runs as a web service. It has been configured to run on [http://localhost:${toString app.services.components.goupile.endpoints.web.forwardedPort}](http://localhost:${toString app.services.components.goupile.endpoints.web.forwardedPort}).
+      It runs as a web service on [${goupileUrl}](${goupileUrl}).
+      ${usageSnippets.self-signed-certificate}
     '';
 
     icon = ./icon.svg;
@@ -39,22 +45,25 @@ in
     parameters = {
       port = {
         value = 8181;
-        description = "Port of the Goupile web interface.";
+        description = "Internal port of the Goupile web interface, served by the reverse proxy.";
       };
     };
 
     services = {
-      components = {
-        goupile = {
-          process.command = pkgs.goupile;
-          process.argv = [
+      components.goupile = {
+        process = {
+          command = pkgs.goupile;
+
+          argv = [
             "-C"
             "${pkgs.replaceVars ./goupile.ini { inherit (app.parameters) port; }}"
           ];
-          endpoints = {
-            web = {
-              port = app.parameters.port;
-            };
+        };
+
+        endpoints = {
+          web = {
+            port = app.parameters.port;
+            proxy.path = "/";
           };
         };
       };
@@ -73,9 +82,10 @@ in
 
     test.services = {
       script = ''
-        curl="curl --retry 5 --retry-max-time 120 --retry-all-errors"
+        # Through the reverse proxy, with a self-signed certificate
+        curl="curl --insecure --retry 5 --retry-max-time 120 --retry-all-errors"
 
-        $curl --location localhost:${toString app.parameters.port} | grep "Goupile" >/dev/null
+        $curl --location https://localhost | grep "Goupile" >/dev/null
       '';
     };
   };

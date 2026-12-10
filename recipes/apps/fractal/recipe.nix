@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.fractal;
     };
   };
+
   apps.fractal = {
     displayName = "Fractal";
     description = "Native client for the Matrix protocol.";
@@ -24,18 +25,25 @@
 
     icon = ./icon.svg;
 
-    ngi.grants = {
-      Review = [ "Fractal" ];
-    };
-
     links = {
       docs = "https://world.pages.gitlab.gnome.org/fractal";
       source = "https://gitlab.gnome.org/World/fractal";
     };
 
+    ngi.grants = {
+      Review = [ "Fractal" ];
+    };
+
     programs = {
       mainPackage = pkgs.fractal;
       runtimes.program.enable = true;
+    };
+
+    test.programs = {
+      packages = [ pkgs.xvfb-run ];
+      script = ''
+        xvfb-run fractal --version 2>&1 | grep "Version:"
+      '';
     };
   };
 }

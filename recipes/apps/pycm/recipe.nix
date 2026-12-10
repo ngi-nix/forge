@@ -11,6 +11,7 @@
       derivation = pkgs.pkgsOriginal.python3.pkgs.pycm;
     };
   };
+
   apps.pycm = {
     displayName = "PyCM";
     description = "Machine learning post-processing and analysis library to evaluate algorithm performance.";
@@ -65,6 +66,7 @@
           pp.jupyterlab
         ]))
       ];
+
       runtimes.shell.enable = true;
     };
 

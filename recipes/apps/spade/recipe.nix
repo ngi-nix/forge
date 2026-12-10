@@ -19,6 +19,7 @@
       derivation = pkgs.pkgsOriginal.swim;
     };
   };
+
   apps.spade = {
     displayName = "Spade";
     description = "Standalone hardware description language.";
@@ -46,6 +47,8 @@
       ```
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://spade-lang.org";
       docs = "https://docs.spade-lang.org";
@@ -57,8 +60,6 @@
         "Spade"
       ];
     };
-
-    icon = ./icon.svg;
 
     programs = {
       packages = [

@@ -17,7 +17,7 @@ CAT_INPUT_FILES = cat ${INPUT_FILES}
 SETTINGS_JSON   = { "ascii-prefixes-only": false, "num-triples-per-batch": 100000 }
 
 [server]
-PORT               = 7019
+PORT               = @serverPort@
 ACCESS_TOKEN       = __access-token__
 MEMORY_FOR_QUERIES = 5G
 CACHE_MAX_SIZE     = 2G

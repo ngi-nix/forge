@@ -56,13 +56,18 @@ in
       ```
     '';
 
+    icon = ./icon.svg;
+
+    data = {
+      sampleDoc = ./sample.typ;
+      referenceImage = ./reference.png;
+    };
+
     links = {
       website = "https://typst.app";
       source = "https://github.com/typst/typst";
       docs = "https://typst.app/docs";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [
@@ -72,11 +77,6 @@ in
       Core = [
         "Typst-HTML"
       ];
-    };
-
-    data = {
-      sampleDoc = ./sample.typ;
-      referenceImage = ./reference.png;
     };
 
     programs = {

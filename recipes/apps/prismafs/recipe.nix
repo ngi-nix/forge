@@ -43,6 +43,7 @@
     '';
 
     links = {
+      docs = "https://github.com/goranb131/prismaFS#readme";
       source = "https://github.com/goranb131/prismaFS";
     };
 

@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.sudo-rs;
     };
   };
+
   apps.sudo-rs = {
     displayName = "sudo-rs";
     description = "Memory-safe implementation of sudo and su.";
@@ -44,7 +45,10 @@
       ```
     '';
 
+    icon = ./icon.svg;
+
     links = {
+      docs = "https://github.com/trifectatechfoundation/sudo-rs/tree/main/docs";
       source = "https://github.com/trifectatechfoundation/sudo-rs";
     };
 
@@ -57,10 +61,9 @@
       ];
     };
 
-    icon = ./icon.svg;
-
     programs = {
       mainPackage = pkgs.sudo-rs;
+
       packages = [
         pkgs.sudo-rs
       ];
@@ -68,5 +71,10 @@
       runtimes.program.enable = true;
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      # `sudo` needs the setuid bit, which the test can't have
+      visudo --version | grep "visudo-rs"
+    '';
   };
 }

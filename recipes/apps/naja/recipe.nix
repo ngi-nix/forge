@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.naja;
     };
   };
+
   apps.naja = {
     displayName = "Naja";
     description = "EDA tool focused on post logic synthesis.";

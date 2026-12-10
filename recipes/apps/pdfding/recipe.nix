@@ -8,6 +8,10 @@
 
 let
   app = config.apps.pdfding;
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # PdfDing is served by the reverse proxy.
+  pdfdingUrl = "https://localhost:${toString app.services.reverseProxy.endpoint.forwardedPort}";
 in
 {
   pkgs.pdfding = {
@@ -46,7 +50,8 @@ in
 
       ##### Web Interface
 
-      Open the [web interface](http://localhost:${toString app.services.components.pdfding.endpoints.web.forwardedPort}) and log in using the account created in the previous step.
+      Open the [web interface](${pdfdingUrl}) and log in using the account created in the previous step.
+      ${usageSnippets.self-signed-certificate}
     '';
 
     links = {
@@ -64,7 +69,7 @@ in
     parameters = {
       port = {
         value = 8080;
-        description = "Port of the PdfDing web interface.";
+        description = "Internal port of the PdfDing web interface, served by the reverse proxy.";
       };
     };
 
@@ -73,19 +78,22 @@ in
         process = {
           command = pkgs.writeShellScriptBin "pdfding" ''
             mkdir -p /var/lib/pdfding/{db,media}
+
+            # Allowed hosts, and trusted origins (with `https://`) of the requests
+            # from the reverse proxy
+            export HOST_NAME="localhost,127.0.0.1,0.0.0.0,pdfding,''${REVERSE_PROXY_URL#https://}"
+
             ${pkgs.pdfding}/bin/pdfding-manage migrate
             ${pkgs.pdfding}/bin/pdfding-manage clean_up
             exec ${pkgs.pdfding}/bin/pdfding-start "$@"
           '';
+
           environment = {
             HOST_IP = "0.0.0.0";
             HOST_PORT = app.parameters.port;
-            HOST_NAME = "localhost,127.0.0.1,0.0.0.0,pdfding";
-            CSRF_COOKIE_SECURE = "FALSE";
-            SESSION_COOKIE_SECURE = "FALSE";
-            ACCOUNT_DEFAULT_HTTP_PROTOCOL = "http";
             DATA_DIR = "/var/lib/pdfding";
           };
+
           packages = [
             pkgs.coreutils
             pkgs.pdfding
@@ -101,6 +109,7 @@ in
         endpoints = {
           web = {
             port = app.parameters.port;
+            proxy.path = "/";
           };
         };
 
@@ -144,10 +153,20 @@ in
         pkgs.pdfding
       ];
       script = ''
-        curl="curl --retry 10 --retry-max-time 120 --retry-all-errors"
+        # Through the reverse proxy, with a self-signed certificate
+        curl="curl --insecure --retry 10 --retry-max-time 120 --retry-all-errors"
 
-        $curl -fsL localhost:${toString app.parameters.port} | grep "<title>PdfDing</title>"
-        $curl -fs localhost:${toString app.parameters.port}/accountlogin/ | grep "PdfDing"
+        $curl -fsL https://localhost | grep "<title>PdfDing</title>"
+        $curl -fs https://localhost/accountlogin/ | grep "PdfDing"
+
+        # A login from the browser passes the CSRF check (and fails on the password)
+        cookies=$(mktemp)
+        csrfToken=$($curl -fs --cookie-jar "$cookies" https://localhost/accountlogin/ \
+          | grep -o 'name="csrfmiddlewaretoken" value="[^"]*"' | cut -d'"' -f4)
+        $curl -fs --cookie "$cookies" --header "Origin: https://localhost" \
+          --data-urlencode "csrfmiddlewaretoken=$csrfToken" \
+          --data-urlencode "login=admin@localhost" --data-urlencode "password=wrong" \
+          https://localhost/accountlogin/ | grep "PdfDing"
       '';
     };
   };

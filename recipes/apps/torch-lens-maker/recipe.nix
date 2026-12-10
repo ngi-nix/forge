@@ -1,4 +1,5 @@
 {
+  forge-lib,
   config,
   pkgs,
   ...
@@ -19,6 +20,10 @@ in
   apps.torch-lens-maker = {
     displayName = "Torch Lens Maker";
     description = "Python library for modeling and designing optical systems.";
+    categories = with forge-lib.categories; [
+      Science
+      Physics
+    ];
     usage = ''
       First, [launch the shell environment](app/${app.name}#run-shell) containing the `${app.name}` library.
 
@@ -72,10 +77,11 @@ in
 
     programs = {
       packages = with pkgs; [ torch-lens-maker.pyEnv ];
-
-      runtimes = {
-        shell.enable = true;
-      };
+      runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      python -c "import torchlensmaker"
+    '';
   };
 }

@@ -25,7 +25,10 @@
 
     '';
 
+    icon = ./icon.svg;
+
     links = {
+      docs = "https://github.com/armijnhemel/binaryanalysis-ng/tree/master/doc";
       source = "https://github.com/armijnhemel/binaryanalysis-ng";
     };
 
@@ -35,13 +38,16 @@
       ];
     };
 
-    icon = ./icon.svg;
-
     programs = {
       packages = [
         pkgs.bang
       ];
+
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      bang --help | grep "Usage: bang"
+    '';
   };
 }

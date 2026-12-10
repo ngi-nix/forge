@@ -6,12 +6,16 @@
 }:
 let
   app = config.apps.ties;
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # Ties is served by the reverse proxy.
+  tiesUrl = "https://localhost:${toString app.services.reverseProxy.endpoint.forwardedPort}";
 in
 {
   apps.ties = {
     displayName = "Ties";
     description = "A federated network to bookmark, organize, share and discover good web pages.";
-    categories = with forge-lib.categories; [ Uncategorised ];
+    categories = with forge-lib.categories; [ Network ];
     usage = ''
       Ties is a personal and federated space for keeping track of the web pages you care about. Use it to build collections of interesting pages, browse and search bookmarks, share curated lists with others, and discover pages through people whose taste you trust.
 
@@ -37,7 +41,9 @@ in
 
       Once Ties is running, open the web interface:
 
-      [http://localhost:${toString app.services.components.ties.endpoints.web.forwardedPort}](http://localhost:${toString app.services.components.ties.endpoints.web.forwardedPort})
+      [${tiesUrl}](${tiesUrl})
+
+      ${usageSnippets.self-signed-certificate}
 
       Log in with the administrator credentials of this instance:
 
@@ -74,13 +80,13 @@ in
       For more information, see the [Ties documentation](${app.links.docs}).
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://demo.ties.pub";
       source = "https://github.com/raffomania/ties";
       docs = "https://github.com/raffomania/ties/blob/main/doc/index.md";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [
@@ -98,7 +104,7 @@ in
     parameters = {
       port = {
         value = 8080;
-        description = "Port of the Ties web interface.";
+        description = "Internal port of the Ties web interface, served by the reverse proxy.";
       };
     };
 
@@ -107,26 +113,29 @@ in
         process = {
           command = pkgs.ties;
 
-          environment.ADMIN_USERNAME = "admin";
-
           argv = [
             "start"
             "--database-url"
             "postgresql://postgres@database/postgres"
             "--base-url"
-            "http://localhost:${toString app.parameters.port}"
+            "$REVERSE_PROXY_URL"
             "--listen"
             "0.0.0.0:${toString app.parameters.port}" # accept connections from outside the container
           ];
+
+          environment.ADMIN_USERNAME = "admin";
         };
+
         secrets.admin-password = {
           value = "Admin@1234";
           description = "Password of the admin user (10 to 100 characters).";
           environment = "ADMIN_PASSWORD";
         };
+
         endpoints = {
           web = {
             port = app.parameters.port;
+            proxy.path = "/";
           };
         };
       };
@@ -135,25 +144,26 @@ in
         services.postgresql.enable = true;
       };
 
-      runtimes.container = {
-        enable = true;
-        resources.database.nixosConfig = {
-          services.postgresql.enableTCPIP = true;
-          services.postgresql.authentication = ''
-            host all all 0.0.0.0/0 trust
-            host all all ::0/0 trust
-          '';
+      runtimes = {
+        container = {
+          enable = true;
+          resources.database.nixosConfig = {
+            services.postgresql.enableTCPIP = true;
+            services.postgresql.authentication = ''
+              host all all 0.0.0.0/0 trust
+              host all all ::0/0 trust
+            '';
+          };
         };
-      };
-
-      runtimes.nixos = {
-        enable = true;
-        nixosConfig = {
-          services.postgresql.authentication = ''
-            local all all trust
-            host all all 127.0.0.1/32 trust
-            host all all ::1/128 trust
-          '';
+        nixos = {
+          enable = true;
+          nixosConfig = {
+            services.postgresql.authentication = ''
+              local all all trust
+              host all all 127.0.0.1/32 trust
+              host all all ::1/128 trust
+            '';
+          };
         };
       };
     };
@@ -161,7 +171,8 @@ in
     test.services.script = ''
       # wait for ties to become ready
       for i in $(seq 1 10); do
-        if curl -fs "http://localhost:${toString app.parameters.port}"; then
+        # Through the reverse proxy, with a self-signed certificate
+        if curl --insecure -fs "https://localhost"; then
           exit 0
         fi
         sleep 3
@@ -170,5 +181,8 @@ in
       exit 1
     '';
 
+    test.programs.script = ''
+      ties --version | grep "ties"
+    '';
   };
 }

@@ -66,8 +66,8 @@ in
 
     links = {
       website = "https://github.com/docspec/docspec";
+      docs = "https://github.com/docspec/docspec#readme";
       source = "https://github.com/docspec/docspec";
-      docs = null;
     };
 
     ngi.grants = {
@@ -79,11 +79,8 @@ in
     programs = {
       mainPackage = pkgs.docspec;
       packages = [ pkgs.docspec ];
-
-      runtimes = {
-        shell.enable = true;
-        program.enable = true;
-      };
+      runtimes.shell.enable = true;
+      runtimes.program.enable = true;
     };
 
     parameters = {
@@ -95,19 +92,24 @@ in
 
     services = {
       components.docspec = {
-        process.command = pkgs.docspec;
-        process.argv = [
-          "http"
-          "--host"
-          "0.0.0.0"
-          "--port"
-          (toString app.parameters.port)
-        ];
+        process = {
+          command = pkgs.docspec;
+
+          argv = [
+            "http"
+            "--host"
+            "0.0.0.0"
+            "--port"
+            (toString app.parameters.port)
+          ];
+        };
+
         endpoints = {
           api = {
             port = app.parameters.port;
           };
         };
+
         healthcheck = {
           enable = true;
           test = [
@@ -144,15 +146,14 @@ in
       };
     };
 
-    test = {
-      programs.script = ''
-        cp -r ${pkgs.docspec.src}/. .
-        ${app.data.testProgram}
-      '';
-      services.script = ''
-        alias curl="curl --retry 10 --retry-max-time 120 --retry-all-errors"
-        ${app.data.testService}
-      '';
-    };
+    test.programs.script = ''
+      cp -r ${pkgs.docspec.src}/. .
+      ${app.data.testProgram}
+    '';
+
+    test.services.script = ''
+      alias curl="curl --retry 10 --retry-max-time 120 --retry-all-errors"
+      ${app.data.testService}
+    '';
   };
 }

@@ -53,14 +53,14 @@
 
     icon = ./icon.svg;
 
-    ngi.grants = {
-      Core = [ "Py3DTiles" ];
-    };
-
     links = {
       website = "https://py3dtiles.org";
       docs = "https://py3dtiles.org/main";
       source = "https://gitlab.com/py3dtiles/py3dtiles";
+    };
+
+    ngi.grants = {
+      Core = [ "Py3DTiles" ];
     };
 
     programs = {
@@ -70,6 +70,7 @@
           pkgs.python3-py3dtiles
         ]))
       ];
+
       runtimes.shell.enable = true;
     };
 

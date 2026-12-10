@@ -105,20 +105,21 @@ in
       For more details and examples, please see the [project documentation](${config.apps.emerge.links.docs}) page.
     '';
 
-    ngi.grants = {
-      Entrust = [
-        "ELF-rusttools"
-      ];
-    };
-
     links = {
       source = "https://github.com/nichmor/arwen";
       website = "https://nichmor.github.io/arwen";
       docs = "https://github.com/nichmor/arwen#usage";
     };
 
+    ngi.grants = {
+      Entrust = [
+        "ELF-rusttools"
+      ];
+    };
+
     programs = {
       mainPackage = pkgs.arwen;
+
       packages = [
         pkgs.arwen
         (pkgs.python3.withPackages (ps: [
@@ -129,5 +130,9 @@ in
       runtimes.program.enable = true;
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      arwen --help | grep "ELF commands"
+    '';
   };
 }

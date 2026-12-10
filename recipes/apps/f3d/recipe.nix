@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.f3d;
     };
   };
+
   apps.f3d = {
     displayName = "F3D";
     description = "Fast and minimalist 3D viewer.";
@@ -46,13 +47,13 @@
       Once you've opened your file in F3D, you're all set to start visualizing! Press `H` to open a list of shortcuts to help you interact with your scene.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://f3d.app";
       source = "https://github.com/f3d-app/f3d";
       docs = "https://f3d.app/docs/user/QUICKSTART";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [

@@ -22,6 +22,7 @@ in
       derivation = pkgs.pkgsOriginal.garage_2;
     };
   };
+
   apps.garage = {
     displayName = "Garage";
     description = "Lightweight geo-distributed data store compatible with Amazon S3.";
@@ -79,6 +80,8 @@ in
       ```
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://garagehq.deuxfleurs.fr";
       docs = "https://garagehq.deuxfleurs.fr/documentation/quick-start/";
@@ -94,8 +97,6 @@ in
         "Garage-Performance"
       ];
     };
-
-    icon = ./icon.svg;
 
     programs = {
       packages = [
@@ -122,20 +123,26 @@ in
 
     services = {
       components.garage = {
-        process.preStart = ''
-          mkdir -p /var/lib/garage/meta /var/lib/garage/data
-        '';
-        process.command = pkgs.garage;
-        process.argv = [
-          "-c"
-          "${configFile}"
-          "server"
-        ];
+        process = {
+          command = pkgs.garage;
+
+          argv = [
+            "-c"
+            "${configFile}"
+            "server"
+          ];
+
+          preStart = ''
+            mkdir -p /var/lib/garage/meta /var/lib/garage/data
+          '';
+        };
+
         secrets.rpc-secret = {
           value = "1799bccfd7411eddcf9ebd316bc1f5287ad12a68094e1c6ac6abde7e6feae1ec";
           description = "Secret shared by the nodes of the cluster, 32 bytes hex encoded.";
           environment = "GARAGE_RPC_SECRET";
         };
+
         endpoints = {
           rpc = {
             port = app.parameters.rpcPort;
@@ -184,6 +191,10 @@ in
 
       $EXEC garage -c ${configFile} bucket create test-bucket
       $EXEC garage -c ${configFile} bucket list | grep test-bucket
+    '';
+
+    test.programs.script = ''
+      garage --version | grep "garage"
     '';
   };
 }

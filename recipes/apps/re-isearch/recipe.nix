@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.re-isearch;
     };
   };
+
   apps.re-isearch = {
     displayName = "Re-Isearch";
     description = "Novel multimodal search and retrieval engine.";

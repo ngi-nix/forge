@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.oku;
     };
   };
+
   apps.oku = {
     displayName = "Oku";
     description = "Browser and encrypted data vault based on IPFS.";
@@ -22,6 +23,7 @@
     '';
 
     links = {
+      docs = "https://github.com/okubrowser/oku#readme";
       source = "https://github.com/okubrowser/oku";
     };
 

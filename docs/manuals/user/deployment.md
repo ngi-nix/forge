@@ -139,6 +139,32 @@ forge.apps.my-app = {
 
 The application recipe sets the default values too, hence `lib.mkForce`.
 
+### Reverse proxy
+
+If the application is served by the HTTPS reverse proxy, set its domain name
+and accept the [Let's Encrypt terms](https://letsencrypt.org/repository/). A
+Let's Encrypt certificate is ordered for the domain on first boot, and renewed
+automatically.
+
+These are NixOS options, hence set them in the NixOS system configuration
+module (`flake.nixosConfigurations.<app-name>`), not in the application
+configuration (`perSystem.forge.apps.<app-name>`):
+
+```nix
+{
+  forge.apps.my-app.reverseProxy.domain = "my-app.example.org";
+
+  security.acme.acceptTerms = true;
+  # Optional email for certificate expiration notices
+  security.acme.defaults.email = "admin@example.org";
+}
+```
+
+Before deployment, create a DNS record of the domain pointing to the IP
+address of the target machine. The proxy listens on ports 80 (HTTP, redirects
+to HTTPS) and 443 (HTTPS), which must be reachable from the internet. Until the
+certificate is issued, the proxy uses a self-signed certificate.
+
 ### Test configuration
 
 Evaluate the configuration to quickly check it for errors:

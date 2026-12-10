@@ -32,6 +32,7 @@
 
     links = {
       website = "https://pnut.sh";
+      docs = "https://github.com/udem-dlteam/pnut#readme";
       source = "https://github.com/udem-dlteam/pnut";
     };
 
@@ -49,5 +50,12 @@
 
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      # Compile a C program to a shell script, and run it
+      echo 'int main() { putchar(65); putchar(10); return 0; }' > hello.c
+      pnut hello.c > hello.sh
+      sh hello.sh | grep -x A
+    '';
   };
 }

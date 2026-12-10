@@ -6,7 +6,8 @@
   ...
 }:
 let
-  recipe = config.apps.beacondb;
+  app = config.apps.beacondb;
+  usageSnippets = forge-lib.snippets.usage app;
 in
 {
   apps.beacondb = {
@@ -29,31 +30,37 @@ in
       If you already have PostgreSQL running locally, you can start beacondb directly with:
 
       ```bash
-      beacondb -c ${recipe.data.config.name} serve
+      beacondb -c ${app.data.config.name} serve
       ```
 
       Example config.toml:
 
       ```
-      ${recipe.data.config}
+      ${app.data.config}
       ```
+
+      In the container or the NixOS VM, the geolocation API is available at
+      `https://localhost:${toString app.services.reverseProxy.endpoint.forwardedPort}/v1/geolocate`.
+      beacondb reads the client address from the `X-Forwarded-For` header of the
+      reverse proxy. ${usageSnippets.self-signed-certificate}
     '';
+
+    icon = ./icon.svg;
+
+    data = {
+      config = ./config.toml;
+    };
 
     links = {
       website = "https://beacondb.net";
+      docs = "https://github.com/beacondb/beacondb#readme";
       source = "https://github.com/beacondb/beacondb";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [
         "BeaconDB"
       ];
-    };
-
-    data = {
-      config = ./config.toml;
     };
 
     programs = {
@@ -63,21 +70,43 @@ in
       runtimes.shell.enable = true;
     };
 
+    parameters = {
+      port = {
+        value = 8080;
+        description = "Internal port of the beacondb geolocation API, served by the reverse proxy.";
+      };
+    };
+
     services = {
       components.beacondb = {
         process = {
+          configData."config.toml" = {
+            # Connect to the `database` resource over TCP/IP, which works in
+            # containers too (the example `config.toml` uses a UNIX socket).
+            text = ''
+              database_url = "postgres://postgres@database/postgres"
+              http_port = ${toString app.parameters.port}
+              h3_resolution = 8
+
+              [stats]
+              path = "stats.json"
+              archived_reports = 0
+            '';
+            path = "config.toml";
+          };
+
           command = pkgs.beacondb;
+
           argv = [
             "-c"
             "$XDG_CONFIG_HOME/config.toml"
             "serve"
           ];
-          configData = {
-            "config.toml" = {
-              source = ./config.toml;
-              path = "config.toml";
-            };
-          };
+        };
+
+        endpoints.web = {
+          port = app.parameters.port;
+          proxy.path = "/";
         };
       };
 
@@ -85,28 +114,46 @@ in
         services.postgresql.enable = true;
       };
 
-      runtimes.container = {
-        enable = true;
-        resources.database.nixosConfig = {
-          services.postgresql.enableTCPIP = true;
-          services.postgresql.authentication = ''
-            host all all 0.0.0.0/0 trust
-            host all all ::0/0 trust
-          '';
+      runtimes = {
+        container = {
+          enable = true;
+          resources.database.nixosConfig = {
+            services.postgresql.enableTCPIP = true;
+            services.postgresql.authentication = ''
+              host all all 0.0.0.0/0 trust
+              host all all ::0/0 trust
+            '';
+          };
         };
-      };
-
-      runtimes.nixos = {
-        enable = true;
-        nixosConfig = {
-          services.postgresql.authentication = ''
-            local all all trust
-            host all all 127.0.0.1/32 trust
-            host all all ::1/128 trust
-          '';
+        nixos = {
+          enable = true;
+          nixosConfig = {
+            services.postgresql.authentication = ''
+              local all all trust
+              host all all 127.0.0.1/32 trust
+              host all all ::1/128 trust
+            '';
+          };
         };
       };
     };
 
+    test.programs.script = ''
+      beacondb --help | grep "Serve the beacondb"
+    '';
+
+    test.services = {
+      packages = [ pkgs.curl ];
+      script = ''
+        # beacondb serves after it connects to the database and migrates it.
+        # Request through the reverse proxy (self-signed certificate), which sets
+        # the `X-Forwarded-For` header. Without any data, no location is found.
+        response=$(curl --insecure --retry 10 --retry-max-time 120 --retry-all-errors -s \
+          --header "Content-Type: application/json" --data '{}' \
+          https://localhost/v1/geolocate)
+        echo "$response"
+        echo "$response" | grep notFound
+      '';
+    };
   };
 }

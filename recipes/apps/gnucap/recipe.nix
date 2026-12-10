@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.gnucap;
     };
   };
+
   apps.gnucap = {
     displayName = "Gnucap";
     description = "GNU Circuit Analysis Package.";

@@ -32,6 +32,8 @@ in
       Web interface: [http://localhost:${toString app.services.components.texlyre.endpoints.web.forwardedPort}](http://localhost:${toString app.services.components.texlyre.endpoints.web.forwardedPort})
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://texlyre.github.io";
       source = "https://github.com/texlyre/texlyre";
@@ -44,8 +46,6 @@ in
       ];
     };
 
-    icon = ./icon.svg;
-
     parameters = {
       port = {
         value = 3000;
@@ -57,19 +57,24 @@ in
       components.texlyre = {
         process = {
           command = pkgs.texlyre;
+
           argv = [
             "-l"
             "tcp://0.0.0.0:${toString app.parameters.port}"
           ];
         };
+
         endpoints = {
           web = {
             port = app.parameters.port;
           };
         };
       };
-      runtimes.container.enable = true;
-      runtimes.nixos.enable = true;
+
+      runtimes = {
+        container.enable = true;
+        nixos.enable = true;
+      };
     };
 
     test.services.script = ''

@@ -43,7 +43,6 @@ in
 
       It integrates an intelligent code analysis server (LSP) providing navigation, auto-completion and error diagnostics, as well as code coverage visualization to identify executed portions of your programs.
     '';
-
     usage = ''
       First, ${usageSnippets.run-program}.
 
@@ -53,6 +52,9 @@ in
 
       For more information, please consult the [project documentation](${app.links.docs}), the [VSCode Marketplace Entry](https://marketplace.visualstudio.com/items?itemName=OCamlPro.SuperBOL) and the [VSCode Documentation](https://code.visualstudio.com/docs)
     '';
+
+    # Created by the amazing @AhmedAmrNabil
+    icon = ./icon.svg;
 
     links = {
       website = "https://superbol.eu/en/";
@@ -66,11 +68,9 @@ in
       ];
     };
 
-    # Created by the amazing @AhmedAmrNabil
-    icon = ./icon.svg;
-
     programs = {
       mainPackage = pkgs.superbol-studio;
+
       packages = [
         pkgs.superbol-studio
         pkgs.pkgsOriginal.gcc.cc # For gcov

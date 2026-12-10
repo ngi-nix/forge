@@ -36,20 +36,6 @@ in
       BinaryAnalysis
       Development
     ];
-    data = {
-      exampleKsy = ./gif_header.ksy;
-      testInstructions = ''
-        kaitai-struct-compiler --target python ${app.data.exampleKsy.name}
-
-        python -c '
-        from gif import Gif
-        g = Gif.from_file("sample.gif")
-
-        print(f"width = {g.logical_screen.image_width}")
-        print(f"height = {g.logical_screen.image_height}")
-        '
-      '';
-    };
     usage = ''
       Kaitai Struct is a declarative language used to describe various binary data structures, laid out in files or in memory: i.e. binary file formats, network stream packet formats, etc.
 
@@ -99,16 +85,31 @@ in
 
     icon = ./icon.svg;
 
-    ngi.grants = {
-      Commons = [ "Kaitai-64bit" ];
-      Entrust = [ "Kaitai-Rust" ];
-      Review = [ "Kaitai-Serialization" ];
+    data = {
+      exampleKsy = ./gif_header.ksy;
+      testInstructions = ''
+        kaitai-struct-compiler --target python ${app.data.exampleKsy.name}
+
+        python -c '
+        from gif import Gif
+        g = Gif.from_file("sample.gif")
+
+        print(f"width = {g.logical_screen.image_width}")
+        print(f"height = {g.logical_screen.image_height}")
+        '
+      '';
     };
 
     links = {
       source = "https://github.com/kaitai-io/kaitai_struct";
       docs = "https://doc.kaitai.io";
       website = "https://kaitai.io";
+    };
+
+    ngi.grants = {
+      Commons = [ "Kaitai-64bit" ];
+      Entrust = [ "Kaitai-Rust" ];
+      Review = [ "Kaitai-Serialization" ];
     };
 
     programs = {
@@ -119,6 +120,7 @@ in
         ]))
         pkgs.wget
       ];
+
       runtimes.shell.enable = true;
     };
 

@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.pijul;
     };
   };
+
   apps.pijul = {
     displayName = "Pijul";
     description = "Modern patch-based distributed version control system.";
@@ -59,6 +60,7 @@
 
     links = {
       website = "https://pijul.org";
+      docs = "https://pijul.org/manual/introduction.html";
       source = "https://nest.pijul.com/pijul/pijul";
     };
 

@@ -125,6 +125,8 @@ in
       - [Advanced Usage](https://cdxgen.github.io/cdxgen/#/?id=advanced-usage)
     '';
 
+    icon = ./icon.svg;
+
     data = {
       cdxgenCommit = "1bbffbffbb3da6386310fcb2997c72cbf0c7ecb8";
       ociPythonTag = "3.14-slim";
@@ -137,8 +139,6 @@ in
       docs = "https://cdxgen.github.io/cdxgen";
     };
 
-    icon = ./icon.svg;
-
     ngi.grants = {
       Core = [
         "HBoM-cdxgen"
@@ -147,14 +147,13 @@ in
 
     programs = {
       mainPackage = pkgs.cdxgen;
+
       packages = with pkgs; [
         cdxgen
       ];
 
-      runtimes = {
-        shell.enable = true;
-        program.enable = true;
-      };
+      runtimes.shell.enable = true;
+      runtimes.program.enable = true;
     };
 
     parameters = {
@@ -166,27 +165,33 @@ in
 
     services = {
       components.cdxgen = {
-        process.command = pkgs.cdxgen;
-        process.argv = [
-          "--server"
-          "--server-host"
-          "0.0.0.0"
-          "--server-port"
-          (toString app.parameters.port)
-        ];
-        # https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/ENV.md
-        process.environment = {
-          CDXGEN_DEBUG_MODE = "info"; # debug or verbose
-          # Query public registries to resolve package licenses.
-          # Disabled by default because it's time-consuming. See:
-          # https://github.com/cdxgen/cdxgen/blob/v13.0.1/README.md#resolving-licenses
-          FETCH_LICENSE = "false";
+        process = {
+          command = pkgs.cdxgen;
+
+          argv = [
+            "--server"
+            "--server-host"
+            "0.0.0.0"
+            "--server-port"
+            (toString app.parameters.port)
+          ];
+
+          # https://github.com/cdxgen/cdxgen/blob/v13.0.1/docs/ENV.md
+          environment = {
+            CDXGEN_DEBUG_MODE = "info"; # debug or verbose
+            # Query public registries to resolve package licenses.
+            # Disabled by default because it's time-consuming. See:
+            # https://github.com/cdxgen/cdxgen/blob/v13.0.1/README.md#resolving-licenses
+            FETCH_LICENSE = "false";
+          };
         };
+
         endpoints = {
           api = {
             port = app.parameters.port;
           };
         };
+
         healthcheck = {
           enable = true;
           test = [
@@ -223,15 +228,14 @@ in
       };
     };
 
-    test = {
-      programs.script = ''
-        cdxgen -t npm -o bom.json .
-        grep -q '"bomFormat"' bom.json
-      '';
-      services.script = ''
-        curl="curl --retry 10 --retry-max-time 120 --retry-all-errors"
-        $curl "http://localhost:${toString app.parameters.port}/sbom?path=${pkgs.cdxgen.src}/test/repotests/npm-smoke&type=npm"
-      '';
-    };
+    test.programs.script = ''
+      cdxgen -t npm -o bom.json .
+      grep -q '"bomFormat"' bom.json
+    '';
+
+    test.services.script = ''
+      curl="curl --retry 10 --retry-max-time 120 --retry-all-errors"
+      $curl "http://localhost:${toString app.parameters.port}/sbom?path=${pkgs.cdxgen.src}/test/repotests/npm-smoke&type=npm"
+    '';
   };
 }

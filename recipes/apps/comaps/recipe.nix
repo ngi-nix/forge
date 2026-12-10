@@ -20,7 +20,6 @@
       Geography
       Network
     ];
-
     usage = ''
       CoMaps is a navigation app focused on speed, privacy, battery efficiency and minimization of network utilization.
       It uses offline maps that enable navigation in places far from civilization or in cities with complex traffic networks.
@@ -29,13 +28,13 @@
       More general suport can be found [here](https://www.comaps.app/support/).
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://www.comaps.app/";
       docs = "https://www.comaps.app/support/";
       source = "https://codeberg.org/comaps/comaps";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [
@@ -44,8 +43,8 @@
     };
 
     programs = {
-      runtimes.program.enable = true;
       mainPackage = pkgs.comaps;
+      runtimes.program.enable = true;
     };
 
     test.programs.script = ''

@@ -12,6 +12,7 @@
       derivation = pkgs.pkgsOriginal.kdePackages.kdenlive;
     };
   };
+
   apps.kdenlive = {
     displayName = "Kdenlive";
     description = "Free and open source video editor, based on MLT Framework and KDE Frameworks.";
@@ -24,19 +25,23 @@
 
     icon = ./icon.svg;
 
-    ngi.grants = {
-      Commons = [ "Kdenlive" ];
-    };
-
     links = {
       website = "https://kdenlive.org";
       docs = "https://docs.kdenlive.org/en/index.html";
       source = "https://invent.kde.org/multimedia/kdenlive";
     };
 
+    ngi.grants = {
+      Commons = [ "Kdenlive" ];
+    };
+
     programs = {
       mainPackage = pkgs.kdenlive;
       runtimes.program.enable = true;
     };
+
+    test.programs.script = ''
+      QT_QPA_PLATFORM=offscreen kdenlive --version | grep "kdenlive"
+    '';
   };
 }

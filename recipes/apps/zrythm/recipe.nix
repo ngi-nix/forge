@@ -25,6 +25,7 @@ in
       });
     };
   };
+
   apps.zrythm = {
     displayName = "Zrythm";
     description = "Digital audio workstation for composing, recording, editing, arranging, mixing and mastering audio and MIDI.";
@@ -38,13 +39,13 @@ in
       and instantiating plugins, and importing audio/MIDI files.
     '';
 
+    icon = ./icon.svg;
+
     links = {
       website = "https://www.zrythm.org";
       source = "https://gitlab.com/zrythm/zrythm";
       docs = "https://manual.zrythm.org";
     };
-
-    icon = ./icon.svg;
 
     ngi.grants = {
       Commons = [

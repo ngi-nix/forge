@@ -32,6 +32,12 @@
 
     icon = ./icon.svg;
 
+    links = {
+      docs = "https://github.com/chatmail/core";
+      source = "https://github.com/deltachat/deltachat-desktop";
+      website = "https://delta.chat/en/";
+    };
+
     ngi.grants = {
       Entrust = [
         "DeltaTouch"
@@ -39,20 +45,21 @@
       ];
     };
 
-    links = {
-      docs = "https://github.com/chatmail/core";
-      source = "https://github.com/deltachat/deltachat-desktop";
-      website = "https://delta.chat/en/";
-    };
-
     programs = {
       mainPackage = pkgs.deltachat-desktop;
+
       packages = [
         pkgs.deltachat-desktop
         pkgs.deltachat-repl
       ];
+
       runtimes.program.enable = true;
       runtimes.shell.enable = true;
     };
+
+    test.programs.script = ''
+      export HOME=$TMPDIR
+      echo info | deltachat-repl "$TMPDIR/test.db" | grep '"arch"'
+    '';
   };
 }
