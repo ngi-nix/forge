@@ -25,7 +25,7 @@
         pkgs.autoPatchelfHook
       ];
       packages.run = [
-        pkgs.libz
+        pkgs.zlib
         pkgs.stdenv.cc.cc.lib
       ];
     };

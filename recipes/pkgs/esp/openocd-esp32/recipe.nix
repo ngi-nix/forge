@@ -23,7 +23,7 @@
       packages.build = lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.autoPatchelfHook ];
       packages.run = [
         pkgs.libusb1
-        pkgs.libz
+        pkgs.zlib
       ]
       ++ lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.udev ];
     };

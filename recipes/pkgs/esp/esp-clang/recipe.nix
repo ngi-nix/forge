@@ -23,7 +23,7 @@
       packages.build = lib.optionals pkgs.stdenv.hostPlatform.isLinux [ pkgs.autoPatchelfHook ];
       packages.run = [
         pkgs.libxml2
-        pkgs.libz
+        pkgs.zlib
         pkgs.stdenv.cc.cc.lib
       ];
     };
