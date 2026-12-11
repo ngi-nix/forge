@@ -73,7 +73,7 @@ in
           );
       };
       modules = [
-        ./crossSystem.nix
+        ./cross-system.nix
         {
           options = {
             enable = lib.mkOption {

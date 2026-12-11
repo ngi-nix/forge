@@ -38,7 +38,7 @@ in
                       modules = [
                         builderArgs.imports
                         ../env/options.nix
-                        ../structuredAttrs/options.nix
+                        ../structured-attrs/options.nix
                       ];
                     };
                   };

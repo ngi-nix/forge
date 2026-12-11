@@ -52,7 +52,7 @@ in
     reverseProxy = lib.mkOption {
       type = lib.types.submoduleWith {
         inherit specialArgs;
-        modules = [ ./services/reverseProxy.nix ];
+        modules = [ ./services/reverse-proxy.nix ];
       };
       default = { };
       description = "HTTPS reverse proxy of the endpoints which set `proxy.path`.";

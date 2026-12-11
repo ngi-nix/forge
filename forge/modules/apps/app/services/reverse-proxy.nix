@@ -105,7 +105,7 @@ in
           port = 443;
           appProtocol = "https";
         };
-        nixosConfig = import ./reverseProxy/modules/nginx.nix { inherit app lib; };
+        nixosConfig = import ./reverse-proxy/modules/nginx.nix { inherit app lib; };
       };
       description = ''
         The `reverse-proxy` resource, added to the enabled resources if the proxy
