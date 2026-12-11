@@ -322,7 +322,7 @@
       type = lib.types.attrsOf (lib.types.listOf lib.types.package);
       internal = true;
       readOnly = true;
-      description = "Lists of packages used by application.";
+      description = "Packages used by the programs and by the services of the application, by kind (`programs`, `services`).";
     };
   };
 
