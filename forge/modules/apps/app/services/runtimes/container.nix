@@ -386,7 +386,7 @@ in
             endpoint:
             "${toString endpoint.forwardedPort}:${toString endpoint.port}"
             + lib.optionalString (endpoint.protocol == "udp") "/udp"
-          ) app.services.result.endpoints.${name};
+          ) app.services.result.exposedEndpoints.${name};
 
         dependsOnCondition =
           depName:
