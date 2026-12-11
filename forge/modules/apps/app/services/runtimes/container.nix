@@ -147,14 +147,14 @@ in
     };
 
     result = {
-      nixosImages = lib.mkOption {
+      resourceImages = lib.mkOption {
         internal = true;
         readOnly = true;
         type = with lib.types; lazyAttrsOf (attrsOf anything);
         description = "NixOS based OCI images built from resource configuration.";
       };
 
-      processImages = lib.mkOption {
+      componentImages = lib.mkOption {
         internal = true;
         readOnly = true;
         type = with lib.types; lazyAttrsOf (attrsOf anything);
@@ -194,7 +194,7 @@ in
   };
 
   config = {
-    result.processImages = lib.mapAttrs (
+    result.componentImages = lib.mapAttrs (
       name: service:
       let
         stream = pkgs.dockerTools.streamLayeredImage (
@@ -299,7 +299,7 @@ in
       }
     ) componentsWithRuntimeValues;
 
-    result.nixosImages = lib.mapAttrs (
+    result.resourceImages = lib.mapAttrs (
       name: resource:
       let
         nixosEval = forge-inputs.nixpkgs.lib.nixosSystem {
@@ -369,7 +369,7 @@ in
       }
     ) enabledResources;
 
-    result.images = config.result.processImages // config.result.nixosImages;
+    result.images = config.result.componentImages // config.result.resourceImages;
 
     result.build =
       let
