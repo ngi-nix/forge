@@ -1,5 +1,6 @@
 {
   app,
+  forgeConfig,
 
   lib,
   ...
@@ -27,5 +28,5 @@
     reverseProxy.orderCertificate = false;
   };
 
-  system.stateVersion = "25.11";
+  system.stateVersion = forgeConfig.forge.nixosStateVersion;
 }

@@ -9,6 +9,9 @@
 }:
 let
   forge-lib = (import ../lib.nix { inherit lib; }).flake.lib;
+
+  # Outside of `getTestOptions`, which takes another `config`.
+  forgeConfig = config;
 in
 {
   options.forge = lib.mkOption {
@@ -18,8 +21,7 @@ in
       # This `specialArgs` is going to be inherited down by all the submodules.
       # In particular it will provide a `pkgs` augmented with the packages from the forge.
       specialArgs = {
-        inherit system;
-        forgeConfig = config;
+        inherit system forgeConfig;
         inputs = self-inputs;
         inherit forge-inputs;
         # Avoid an infinite recursion when generating `options`
@@ -66,6 +68,7 @@ in
           lib.types.submodule (
             lib.modules.importApply ./common/test-options.nix {
               inherit config type;
+              inherit (forgeConfig.forge) nixosStateVersion;
             }
           );
       };
@@ -114,6 +117,17 @@ in
               default = false;
               description = "Whether to allow building unfree packages and apps.";
             };
+
+            nixosStateVersion = lib.mkOption {
+              type = lib.types.str;
+              internal = true;
+              readOnly = true;
+              default = "26.11";
+              description = ''
+                NixOS `system.stateVersion` used for all runtimes and deployment.
+              '';
+            };
+
           };
         }
       ];

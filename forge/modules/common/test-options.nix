@@ -1,6 +1,10 @@
 # module that contains common test options
 
-{ config, type }:
+{
+  config,
+  type,
+  nixosStateVersion,
+}:
 
 {
   lib,
@@ -126,7 +130,7 @@ in
             nodes.machine = {
               imports = [ config.nixosConfig ];
               environment.systemPackages = packages;
-              system.stateVersion = "25.11";
+              system.stateVersion = nixosStateVersion;
             };
             testScript = ''
               machine.start()

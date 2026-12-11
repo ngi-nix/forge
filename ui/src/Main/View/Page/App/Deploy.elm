@@ -335,7 +335,7 @@ viewPageAppDeployFlake model pageApp deployTarget =
             , "            ];"
             , ""
             , "            # NixOS release of the first installation, keep it unchanged after updates"
-            , "            system.stateVersion = \"25.11\";"
+            , "            system.stateVersion = \"" ++ model.model_config.config_nixosStateVersion ++ "\";"
             ]
 
         -- The recipe sets the parameters too, hence `lib.mkForce`.

@@ -3,6 +3,7 @@
 
   app,
   config,
+  forgeConfig,
   pkgs,
   ...
 }:
@@ -44,7 +45,7 @@
           ];
           # Pass entropy from host to VM to prevent slow service startup due to entropy starvation.
           virtualisation.qemu.options = [ "-device virtio-rng-pci" ];
-          system.stateVersion = "25.11";
+          system.stateVersion = forgeConfig.forge.nixosStateVersion;
           environment.systemPackages = app.programs.packages ++ config.packages;
           forge.apps.${app.name} = {
             useDefaultSecrets = true;
