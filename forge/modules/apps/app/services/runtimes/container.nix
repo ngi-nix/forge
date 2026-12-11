@@ -164,21 +164,21 @@ in
       componentImages = lib.mkOption {
         internal = true;
         readOnly = true;
-        type = with lib.types; lazyAttrsOf (attrsOf anything);
+        type = with lib.types; lazyAttrsOf raw;
         description = "OCI images of the service components, by name.";
       };
 
       resourceImages = lib.mkOption {
         internal = true;
         readOnly = true;
-        type = with lib.types; lazyAttrsOf (attrsOf anything);
+        type = with lib.types; lazyAttrsOf raw;
         description = "NixOS based OCI images of the enabled resources, by name.";
       };
 
       images = lib.mkOption {
         internal = true;
         readOnly = true;
-        type = with lib.types; lazyAttrsOf (attrsOf anything);
+        type = with lib.types; lazyAttrsOf raw;
         description = "OCI images of the service components and of the enabled resources, by name.";
       };
 

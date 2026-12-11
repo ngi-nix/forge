@@ -105,7 +105,7 @@ in
       eval = lib.mkOption {
         internal = true;
         readOnly = true;
-        type = with lib.types; lazyAttrsOf (either attrs anything);
+        type = lib.types.raw;
         description = "NixOS evaluation of the virtual machine.";
       };
 
