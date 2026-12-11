@@ -105,7 +105,7 @@ in
           requiredBy = generatedSecretsUnits;
           script = lib.concatMapStringsSep "\n" (
             { componentName, secret }:
-            import ../../lib/generateSecret.nix {
+            import ../../lib/generate-secret.nix {
               inherit secret;
               file = generatedFile componentName secret;
             }

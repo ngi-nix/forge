@@ -7,7 +7,7 @@
 }:
 { config, ... }:
 let
-  replaceRuntimeValues = import ../../lib/replaceRuntimeValues.nix {
+  replaceRuntimeValues = import ../../lib/replace-runtime-values.nix {
     inherit lib pkgs;
     values = app.services.runtimeValues {
       # Defined only if the reverse proxy is enabled.
@@ -51,7 +51,7 @@ in
         {
           Type = "simple";
           ExecStart = lib.getExe (
-            import ../../lib/mkServiceRunner.nix {
+            import ../../lib/mk-service-runner.nix {
               inherit lib pkgs service;
               name = "${app.name}-${serviceName}";
             }
