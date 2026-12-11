@@ -36,7 +36,7 @@ in
         Type of runner to execute the script.
 
         When using the `nixos` VM runner, you can pass extra configurations
-        using the `nixosModules` option.
+        using the `nixosConfig` option.
       '';
     };
 
@@ -64,7 +64,7 @@ in
         Enable the Nix sandbox when running tests through the `nixos` runner.
 
         Set to _false_ to allow internet access during tests, which may be
-        required when tests need to download additional resources 
+        required when tests need to download additional resources
         at runtime${lib.optionalString isApp ", such as container images pulled by compose files"}.
 
         When disabled, tests must be launched with Nix sandbox set to relaxed
@@ -79,7 +79,7 @@ in
       ''
       + lib.optionalString isPkg ''
         ```
-        nix build .#pkgs.<app-name>.test --option sandbox relaxed --builders ""
+        nix build .#pkgs.<package-name>.test --option sandbox relaxed --builders ""
         ```
       ''
       + ''
