@@ -85,10 +85,10 @@
 
           tests = lib.mergeAttrsList [
             (lib.optionalAttrs (hasServicesTest && runtimes.container.enable) {
-              test-services-container = test.services.result.containerBuild;
+              test-services-container = test.services.result.container;
             })
             (lib.optionalAttrs (hasServicesTest && runtimes.nixos.enable) {
-              test-services-nixos = test.services.result.build;
+              test-services-nixos = test.services.result.nixos;
             })
             (lib.optionalAttrs hasProgramsTest {
               test-programs = test.programs.derivation {

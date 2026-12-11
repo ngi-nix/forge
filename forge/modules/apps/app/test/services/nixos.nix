@@ -25,7 +25,7 @@
       description = "Python test script passed to the NixOS test driver.";
     };
 
-    result.build = lib.mkOption {
+    result.nixos = lib.mkOption {
       internal = true;
       type = lib.types.package;
       description = "NixOS test derivation.";
@@ -33,7 +33,7 @@
   };
 
   config = {
-    result.build =
+    result.nixos =
       (pkgs.testers.runNixOSTest {
         name = "${app.name}-test";
         nodes.machine = {

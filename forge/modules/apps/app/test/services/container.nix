@@ -8,7 +8,7 @@
 }:
 {
   options = {
-    result.containerBuild = lib.mkOption {
+    result.container = lib.mkOption {
       internal = true;
       type = lib.types.nullOr lib.types.package;
       default = null;
@@ -17,7 +17,7 @@
   };
 
   config = {
-    result.containerBuild = lib.mkIf app.services.runtimes.container.enable (
+    result.container = lib.mkIf app.services.runtimes.container.enable (
       let
         containerRuntime = app.services.runtimes.container;
 
@@ -34,7 +34,9 @@
         composeOverrideFile = pkgs.writeText "${app.name}-compose-test.yaml" (
           lib.generators.toYAML { } {
             services = lib.filterAttrs (_: service: service.ports != [ ]) (
-              lib.mapAttrs (_: endpoints: { ports = originalPorts endpoints; }) app.services.result.exposedEndpoints
+              lib.mapAttrs (_: endpoints: {
+                ports = originalPorts endpoints;
+              }) app.services.result.exposedEndpoints
             );
           }
         );
