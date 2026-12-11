@@ -5,14 +5,10 @@
 {
   options = {
     program = {
-      enable = lib.mkEnableOption ''
-        Program runtime
-      '';
+      enable = lib.mkEnableOption "the program runtime";
     };
     shell = {
-      enable = lib.mkEnableOption ''
-        Shell runtime
-      '';
+      enable = lib.mkEnableOption "the shell runtime";
     };
   };
 }
