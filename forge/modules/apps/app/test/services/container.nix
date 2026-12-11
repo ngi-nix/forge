@@ -10,14 +10,14 @@
   options = {
     result.container = lib.mkOption {
       internal = true;
-      type = lib.types.nullOr lib.types.package;
-      default = null;
+      readOnly = true;
+      type = lib.types.package;
       description = "NixOS test derivation for the container runtime.";
     };
   };
 
   config = {
-    result.container = lib.mkIf app.services.runtimes.container.enable (
+    result.container =
       let
         containerRuntime = app.services.runtimes.container;
 
@@ -63,7 +63,6 @@
           ''}")
         '';
       }).overrideTestDerivation
-        (_: lib.optionalAttrs (!config.sandbox) { __noChroot = true; })
-    );
+        (_: lib.optionalAttrs (!config.sandbox) { __noChroot = true; });
   };
 }
