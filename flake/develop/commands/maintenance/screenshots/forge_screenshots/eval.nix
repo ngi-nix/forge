@@ -10,7 +10,7 @@ let
     ;
 
   # The `apps` output also has other attributes, for example `system`.
-  isApp = name: apps.${name}.forge._recipeType or null == "apps";
+  isApp = name: apps.${name}.forge.recipeType or null == "apps";
   names = filter isApp (attrNames apps);
   # Only fixed-output sources, so that `forge-screenshots` downloads and does not build.
   isSource = src: isAttrs src && src ? drvPath && src ? outputHash;

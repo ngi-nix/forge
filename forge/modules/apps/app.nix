@@ -13,7 +13,7 @@
     ../common/assertions-warnings.nix
     ../common/recipe-metadata.nix
   ];
-  config._recipeType = "apps";
+  config.recipeType = "apps";
   options = {
     enable = lib.mkOption {
       type = lib.types.bool;
