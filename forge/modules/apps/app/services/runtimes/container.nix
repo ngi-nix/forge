@@ -12,13 +12,13 @@ let
   # `enabledResources` only if it is enabled.
   isReverseProxy = name: name == "reverse-proxy";
 
-  componentsWithSecrets = lib.filterAttrs (
-    _: component: component.secrets != { }
-  ) app.services.components;
-
-  # Generated secrets of a component, stored in its `<component>-secrets` volume,
-  # in the same location as in the NixOS runtime.
-  secretsDir = serviceName: "/var/lib/forge/secrets/${app.name}/${serviceName}";
+  # Generated secrets of a component are stored in its `<component>-secrets`
+  # volume, in `secretsDir` as in the NixOS runtime.
+  inherit (import ./lib/secrets.nix { inherit lib app; })
+    componentsWithSecrets
+    secretsDir
+    defaultSecretsWarning
+    ;
 
   # On container start, generate missing secrets in `secretsDir`, but only if
   # `CREDENTIALS_DIRECTORY` is set to it (see `useDefaultSecrets`).
@@ -62,6 +62,7 @@ let
     inherit
       componentsWithRuntimeValues
       componentsWithSecrets
+      defaultSecretsWarning
       isReverseProxy
       runners
       secretsDir
