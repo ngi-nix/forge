@@ -26,6 +26,7 @@ in
       Biology
       Development
     ];
+    icon = ./icon.svg;
     longDescription = ''
       VG is a toolkit for working with genome variation graphs.
 
