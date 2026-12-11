@@ -4,9 +4,9 @@
   config,
   forge-inputs,
   forge-lib,
+  forgeConfig,
   lib,
   pkgs,
-  specialArgs,
   system,
 
   app,
@@ -49,7 +49,7 @@ lib.mapAttrs (
           '';
 
           nix.enable = false;
-          system.stateVersion = specialArgs.forgeConfig.forge.nixosStateVersion;
+          system.stateVersion = forgeConfig.forge.nixosStateVersion;
         }
       ];
     };
