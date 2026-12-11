@@ -11,7 +11,7 @@ let
 in
 {
   options = {
-    enable = lib.mkEnableOption "NixOS runtime";
+    enable = lib.mkEnableOption "the NixOS runtime";
 
     setup = lib.mkOption {
       type = lib.types.lines;

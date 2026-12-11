@@ -64,7 +64,7 @@ let
 in
 {
   options = {
-    enable = lib.mkEnableOption "Container runtime";
+    enable = lib.mkEnableOption "the container runtime";
 
     useDefaultSecrets = lib.mkOption {
       type = lib.types.bool;
