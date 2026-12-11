@@ -32,7 +32,6 @@ in
 {
   options = {
     enable = lib.mkOption {
-      # Not shown in the options browser.
       internal = true;
       readOnly = true;
       type = lib.types.bool;
@@ -47,7 +46,6 @@ in
     };
 
     endpoint = lib.mkOption {
-      # Not shown in the options browser.
       internal = true;
       readOnly = true;
       type = lib.types.raw;
