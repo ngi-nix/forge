@@ -391,14 +391,13 @@ in
 
         dependsOnCondition =
           depName:
-          if lib.hasAttr depName enabledResources then
-            "service_healthy"
-          else if app.services.components.${depName}.healthcheck.enable then
+          # Resources always have a health check.
+          if enabledResources ? ${depName} || app.services.components.${depName}.healthcheck.enable then
             "service_healthy"
           else
             "service_started";
 
-        serviceComponents = lib.mapAttrs (
+        componentServices = lib.mapAttrs (
           name: service:
           {
             image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
@@ -411,22 +410,17 @@ in
               "/tmp:rw,size=64m"
               "/run:rw,size=64m"
             ];
-            volumes = [ "${name}-data:${service.process.stateDir}" ];
+            volumes = [
+              "${name}-data:${service.process.stateDir}"
+            ]
+            # Volume for generated secrets. Used only if `CREDENTIALS_DIRECTORY`
+            # is set to it, otherwise default secrets are used.
+            ++ lib.optional (service.secrets != { }) "${name}-secrets:${secretsDir name}";
             labels = [ "ngi-forge.type=component" ];
           }
-          // lib.optionalAttrs (service.secrets != { }) (
-            {
-              # Volume for generated secrets. Used only if `CREDENTIALS_DIRECTORY`
-              # is set to it, otherwise default secrets are used.
-              volumes = [
-                "${name}-data:${service.process.stateDir}"
-                "${name}-secrets:${secretsDir name}"
-              ];
-            }
-            // lib.optionalAttrs (!config.useDefaultSecrets) {
-              environment.CREDENTIALS_DIRECTORY = secretsDir name;
-            }
-          )
+          // lib.optionalAttrs (service.secrets != { } && !config.useDefaultSecrets) {
+            environment.CREDENTIALS_DIRECTORY = secretsDir name;
+          }
           // lib.optionalAttrs service.healthcheck.enable {
             healthcheck = {
               test = [ "CMD" ] ++ service.healthcheck.test;
@@ -460,7 +454,7 @@ in
           retries = 10;
         };
 
-        resourcesComponents = lib.mapAttrs (name: resource: {
+        resourceServices = lib.mapAttrs (name: resource: {
           image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
           ports = forwardedPorts name;
           # Frontend resources start after all components so that upstream
@@ -486,8 +480,8 @@ in
         composeFile = pkgs.writeText "${app.name}-compose.yaml" (
           lib.generators.toYAML { } {
             services = lib.foldl lib.recursiveUpdate { } [
-              resourcesComponents
-              serviceComponents
+              resourceServices
+              componentServices
             ];
             volumes =
               lib.genAttrs' (componentNames ++ resourceNames) (name: lib.nameValuePair "${name}-data" { })
