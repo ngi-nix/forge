@@ -24,7 +24,7 @@ let
       if [ "''${CREDENTIALS_DIRECTORY:-}" = ${secretsDir serviceName} ]; then
         ${lib.concatMapAttrsStringSep "\n" (
           secretName: secret:
-          import ./lib/generateSecret.nix {
+          import ./lib/generate-secret.nix {
             inherit secret;
             file = "${secretsDir serviceName}/${secretName}";
           }
@@ -36,7 +36,7 @@ let
   # reached on its forwarded port.
   componentsWithRuntimeValues = lib.mapAttrs (
     _:
-    import ./lib/replaceRuntimeValues.nix {
+    import ./lib/replace-runtime-values.nix {
       inherit lib pkgs;
       values = app.services.runtimeValues {
         domain = "localhost";
@@ -47,7 +47,7 @@ let
 
   runners = lib.mapAttrs (
     serviceName: service:
-    import ./lib/mkServiceRunner.nix {
+    import ./lib/mk-service-runner.nix {
       inherit lib pkgs service;
       name = "${app.name}-${serviceName}";
       setup = config.components.${serviceName}.setup or "";
