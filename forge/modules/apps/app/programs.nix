@@ -27,13 +27,13 @@
       example = lib.literalExpression "pkgs.hello";
     };
 
-    runProgram = lib.mkOption {
+    mainProgram = lib.mkOption {
       type = lib.types.str;
       internal = true;
       readOnly = true;
       default = config.mainPackage.meta.mainProgram or "";
       defaultText = lib.literalExpression ''config.mainPackage.meta.mainProgram or ""'';
-      description = "Program used to launch the `mainPackage`.";
+      description = "Name of the main program of the `mainPackage`.";
     };
   };
 }
