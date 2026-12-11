@@ -95,7 +95,7 @@ in
                   type = lib.types.lines;
                   default = "";
                   description = ''
-                    Script to run once at the container startup.
+                    Script to run once at container startup, before the service.
                     Use this option for one-off system preparation steps.
                   '';
                   example = ''
@@ -121,7 +121,7 @@ in
         }
       );
       default = { };
-      description = "Per-component container runtime configuration.";
+      description = "Container runtime configuration of the service components, by name.";
     };
 
     resources = lib.mkOption {
@@ -131,7 +131,7 @@ in
             type = lib.types.deferredModule;
             default = { };
             description = ''
-              Container runtime specific configuration.
+              NixOS configuration of the resource, specific to the container runtime.
 
               See the list of available
               [NixOS options](https://search.nixos.org/options) .
@@ -150,48 +150,48 @@ in
         }
       );
       default = { };
-      description = "Per-resource container runtime NixOS configuration.";
+      description = "Container runtime configuration of the resources, by name.";
     };
 
     result = {
-      resourceImages = lib.mkOption {
+      build = lib.mkOption {
         internal = true;
         readOnly = true;
-        type = with lib.types; lazyAttrsOf (attrsOf anything);
-        description = "NixOS based OCI images built from resource configuration.";
+        type = lib.types.package;
+        description = "Script which builds the images and runs the app in containers (`container` output).";
       };
 
       componentImages = lib.mkOption {
         internal = true;
         readOnly = true;
         type = with lib.types; lazyAttrsOf (attrsOf anything);
-        description = "Single process OCI images built from component configurations.";
+        description = "OCI images of the service components, by name.";
+      };
+
+      resourceImages = lib.mkOption {
+        internal = true;
+        readOnly = true;
+        type = with lib.types; lazyAttrsOf (attrsOf anything);
+        description = "NixOS based OCI images of the enabled resources, by name.";
       };
 
       images = lib.mkOption {
         internal = true;
         readOnly = true;
         type = with lib.types; lazyAttrsOf (attrsOf anything);
-        description = "Unified image set combining component and resource OCI images.";
-      };
-
-      build = lib.mkOption {
-        internal = true;
-        readOnly = true;
-        type = lib.types.package;
-        description = "Script which builds the images and runs the app in containers (`run-container`).";
+        description = "OCI images of the service components and of the enabled resources, by name.";
       };
 
       serviceRunners = lib.mkOption {
         internal = true;
         readOnly = true;
         type = with lib.types; lazyAttrsOf package;
-        description = "Bubblewrap-sandboxed runners of the service components, by name.";
+        description = "Bubblewrap-sandboxed runners of the service components, by name (`services` output).";
       };
 
       # HACK:
-      # Prevent toJSON from attempting to convert the images, which contain
-      # whole NixOS evaluations of the resources.
+      # Prevent toJSON from attempting to convert the results, which contain
+      # whole NixOS evaluations (`resourceImages`).
       __toString = lib.mkOption {
         internal = true;
         readOnly = true;

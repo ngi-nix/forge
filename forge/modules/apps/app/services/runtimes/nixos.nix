@@ -17,7 +17,7 @@ in
       type = lib.types.lines;
       default = "";
       description = ''
-        Script to run once at system startup.
+        Script to run once at system startup, before the services.
         Use this option for one-off system preparation steps.
       '';
       example = ''
@@ -45,7 +45,7 @@ in
       type = with lib.types; deferredModule;
       default = { };
       description = ''
-        NixOS runtime specific configuration.
+        NixOS configuration of the system, specific to the NixOS runtime.
 
         See the list of available
         [NixOS options](https://search.nixos.org/options) .
@@ -81,43 +81,43 @@ in
     };
 
     result = {
-      modules = lib.mkOption {
-        internal = true;
-        readOnly = true;
-        type = lib.types.attrsOf lib.types.deferredModule;
-        description = "NixOS modules for the application's services and extra configuration.";
-      };
-
-      eval = lib.mkOption {
-        internal = true;
-        readOnly = true;
-        type = with lib.types; lazyAttrsOf (either attrs anything);
-        description = "NixOS system evaluation.";
-      };
-
       build = lib.mkOption {
         internal = true;
         readOnly = true;
         type = lib.types.package;
         default = config.result.eval.config.system.build.vm;
-        description = "NixOS Virtual Machine.";
+        description = "NixOS virtual machine which runs the app (`vm` output).";
+      };
+
+      modules = lib.mkOption {
+        internal = true;
+        readOnly = true;
+        type = lib.types.attrsOf lib.types.deferredModule;
+        description = "NixOS modules of the virtual machine, by name.";
       };
 
       nixosModule = lib.mkOption {
         internal = true;
         readOnly = true;
         type = lib.types.deferredModule;
-        description = "Final application NixOS module exposed as packages.\${system}.apps.\${app}.nixosModules.default.";
+        description = "NixOS module of the app for deployments (`nixosModules.default` output).";
+      };
+
+      eval = lib.mkOption {
+        internal = true;
+        readOnly = true;
+        type = with lib.types; lazyAttrsOf (either attrs anything);
+        description = "NixOS evaluation of the virtual machine.";
       };
 
       # HACK:
-      # Prevent toJSON from attempting to convert the `eval` option,
-      # which won't work because it's a whole NixOS evaluation.
+      # Prevent toJSON from attempting to convert the results, which contain
+      # a whole NixOS evaluation (`eval`).
       __toString = lib.mkOption {
         internal = true;
         readOnly = true;
         type = with lib.types; functionTo str;
-        default = self: "nixos-vm-config";
+        default = self: "nixos";
       };
     };
   };
