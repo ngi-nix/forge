@@ -182,7 +182,7 @@
     handleUnfree =
       pkgs: drv:
       let
-        isApp = drv ? forge && drv.forge._recipeType == "apps";
+        isApp = drv ? forge && drv.forge.recipeType == "apps";
         isPkg = !isApp;
 
         drvName = if isPkg then "pkgs.${drv.pname}" else "apps.${drv.name}";

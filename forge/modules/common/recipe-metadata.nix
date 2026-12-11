@@ -8,14 +8,14 @@
 {
   options = {
     # This internal option allows us to share this exact same logic
-    # between apps and packages by dynamically accessing `specialArgs.forgeOptions.${config._recipeType}`
-    _recipeType = lib.mkOption {
+    # between apps and packages by dynamically accessing `specialArgs.forgeOptions.${config.recipeType}`
+    recipeType = lib.mkOption {
       type = lib.types.enum [
         "apps"
         "pkgs"
       ];
       internal = true;
-      description = "Internal type to distinguish between apps and pkgs for metadata resolution.";
+      description = "Type of the recipe, to distinguish apps and packages in metadata resolution.";
     };
 
     recipePath = lib.mkOption {
@@ -24,7 +24,7 @@
         let
           locs = map (
             def: builtins.unsafeGetAttrPos name def.value
-          ) specialArgs.forgeOptions.${config._recipeType}.definitionsWithLocations;
+          ) specialArgs.forgeOptions.${config.recipeType}.definitionsWithLocations;
           validLocs = builtins.filter (loc: loc != null) locs;
           # An app or package can have multiple files defining attributes (e.g. `screenshots.nix`),
           # but prioritize `recipe.nix` if present

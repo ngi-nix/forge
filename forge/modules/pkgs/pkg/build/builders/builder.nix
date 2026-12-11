@@ -94,7 +94,7 @@ in
                 };
 
                 forge = {
-                  _recipeType = config._recipeType;
+                  recipeType = config.recipeType;
                   broken = config.broken;
                   unfree = config.unfree;
                 };

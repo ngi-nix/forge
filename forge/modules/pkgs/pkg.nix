@@ -12,7 +12,7 @@
     ../common/recipe-metadata.nix
     pkg/build.nix
   ];
-  config._recipeType = "pkgs";
+  config.recipeType = "pkgs";
   options = {
     enable = lib.mkOption {
       type = lib.types.bool;
