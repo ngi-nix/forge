@@ -84,6 +84,29 @@ let
   };
 in
 {
+  pkgs.wax-server = {
+    maintainers = with lib.maintainers; [ themadbit ];
+    build.builders.identity = {
+      enable = true;
+      derivation = pkgs.pkgsOriginal.callPackage ../../_nixpkgs/wax-server.nix { };
+    };
+  };
+
+  pkgs.pagedjs-microservice = {
+    build.builders.identity = {
+      enable = true;
+      derivation = pkgs.pkgsOriginal.callPackage ../../_nixpkgs/pagedjs-microservice.nix { };
+    };
+  };
+
+  pkgs.wax-client = {
+    maintainers = with lib.maintainers; [ themadbit ];
+    build.builders.identity = {
+      enable = true;
+      derivation = pkgs.pkgsOriginal.callPackage ../../_nixpkgs/wax-client.nix { };
+    };
+  };
+
   apps.wax-server = {
     displayName = "Wax server";
     description = "Server for the Wax collaborative document editor.";
@@ -140,6 +163,12 @@ in
       The page templates (`vanilla`, `significa`, `bikini`) are fetched by Nix
       and seeded from those local copies, so the first boot needs no network
       access and does not depend on `gitlab.coko.foundation`.
+
+      #### Client
+
+      The editor frontend is a static bundle served by the `wax-client`
+      component on port ${toString app.parameters.clientPort};
+      there is no separate app for it.
 
       #### Limitations
 
@@ -470,9 +499,8 @@ in
         wax-client = {
           dependsOn = [ "wax-server" ];
           process = {
-            # Replicate the `wax-client` program of `apps.wax-client`:
-            # the build is copied into the writable state directory
-            # so that `env.sh` can write `env.js` next to it.
+            # The client is a static bundle: copy it into the writable state
+            # directory so that `env.sh` can write `env.js` next to it.
             command = pkgs.writeShellScriptBin "wax-client" ''
               set -eu
               rm -rf _build
@@ -563,8 +591,6 @@ in
       ];
 
       script = lib.concatStringsSep "\n" [
-        "set -euo pipefail"
-
         ''
           curl() {
             ${lib.getExe pkgs.curl} \
