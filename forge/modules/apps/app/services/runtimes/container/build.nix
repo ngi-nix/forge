@@ -8,6 +8,7 @@
 
   app,
   componentsWithSecrets,
+  defaultSecretsWarning,
   ...
 }@args:
 let
@@ -59,8 +60,7 @@ let
     ${lib.getExe run-podman} "$@"
   '';
 in
-lib.warnIf (config.useDefaultSecrets && componentsWithSecrets != { })
-  "app.${app.name} configuration is using insecure default secrets. Don't use in production!"
+lib.warnIf (config.useDefaultSecrets && componentsWithSecrets != { }) defaultSecretsWarning
   pkgs.symlinkJoin
   {
     name = "run-container";
