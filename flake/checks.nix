@@ -24,7 +24,6 @@
         "container"
         "program"
         "services"
-        "nixos"
         "nixosModules"
         "test-programs"
         "test-services-container"
