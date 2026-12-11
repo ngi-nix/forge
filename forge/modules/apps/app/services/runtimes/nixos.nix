@@ -125,6 +125,7 @@ in
   config = {
     result.modules = {
       general = import ./nixos/modules/general.nix args;
+      trial = import ./nixos/modules/trial.nix args;
       firewall = import ./nixos/modules/firewall.nix args;
       setup = import ./nixos/modules/setup.nix args;
       services = import ./nixos/modules/services.nix args;

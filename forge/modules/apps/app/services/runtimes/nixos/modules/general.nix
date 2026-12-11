@@ -20,13 +20,5 @@
     firewall.enable = lib.mkForce false;
   };
 
-  forge.apps.${app.name} = {
-    useDefaultSecrets = true;
-  }
-  // lib.optionalAttrs app.services.reverseProxy.enable {
-    # Use a self-signed certificate.
-    reverseProxy.orderCertificate = false;
-  };
-
   system.stateVersion = forgeConfig.forge.nixosStateVersion;
 }
