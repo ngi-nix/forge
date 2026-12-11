@@ -163,6 +163,7 @@ in
 
       images = lib.mkOption {
         internal = true;
+        readOnly = true;
         type = with lib.types; lazyAttrsOf (attrsOf anything);
         description = "Unified image set combining component and resource OCI images.";
       };

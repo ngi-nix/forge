@@ -27,6 +27,7 @@
 
     result.nixos = lib.mkOption {
       internal = true;
+      readOnly = true;
       type = lib.types.package;
       description = "NixOS test derivation.";
     };
