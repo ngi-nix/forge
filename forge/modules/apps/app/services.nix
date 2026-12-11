@@ -103,7 +103,7 @@ in
       '';
     };
 
-    result.endpoints = lib.mkOption {
+    result.exposedEndpoints = lib.mkOption {
       internal = true;
       readOnly = true;
       type = lib.types.raw;

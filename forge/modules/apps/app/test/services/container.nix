@@ -34,7 +34,7 @@
         composeOverrideFile = pkgs.writeText "${app.name}-compose-test.yaml" (
           lib.generators.toYAML { } {
             services = lib.filterAttrs (_: service: service.ports != [ ]) (
-              lib.mapAttrs (_: endpoints: { ports = originalPorts endpoints; }) app.services.result.endpoints
+              lib.mapAttrs (_: endpoints: { ports = originalPorts endpoints; }) app.services.result.exposedEndpoints
             );
           }
         );
