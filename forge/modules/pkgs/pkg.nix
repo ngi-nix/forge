@@ -253,7 +253,7 @@
         builderNames = map (name: "build.builders.${name}") (lib.attrNames config.build.builders);
 
         enabledBuilders = lib.filterAttrs (_: b: b.enable) config.build.builders;
-        enabledBuilderNames = map (name: "build.${name}") (lib.attrNames enabledBuilders);
+        enabledBuilderNames = map (name: "build.builders.${name}") (lib.attrNames enabledBuilders);
 
         enabledBuildersCount = lib.length enabledBuilderNames;
       in
@@ -272,14 +272,14 @@
           '';
         }
         {
-          condition = !(enabledBuildersCount != 1);
+          condition = enabledBuildersCount <= 1;
           message = ''
             Package '${config.pname}': only one builder can be enabled at a time.
             Enabled options: ${lib.concatStringsSep ", " enabledBuilderNames}.
           '';
         }
         {
-          condition = !(enabledBuildersCount == 0);
+          condition = enabledBuildersCount != 0;
           message = ''
             Package '${config.pname}': one of builder options must be enabled.
             Available options: ${lib.concatStringsSep ", " builderNames}.
