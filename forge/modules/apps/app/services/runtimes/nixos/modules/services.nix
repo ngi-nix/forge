@@ -15,22 +15,19 @@ let
       port = config.forge.apps.${app.name}.reverseProxy.publicPort;
     };
   };
+
+  # Components which run as their own user, created for them (see `process.user`).
+  componentsWithUser = lib.filterAttrs (
+    _: component: component.process.user != "prefer-dynamic"
+  ) app.services.components;
 in
 {
-  users.groups = lib.mkMerge (
-    lib.mapAttrsToList (serviceName: _: { ${serviceName} = { }; }) (
-      lib.filterAttrs (_: service: service.process.user != "prefer-dynamic") app.services.components
-    )
-  );
+  users.groups = lib.mapAttrs (_: _: { }) componentsWithUser;
 
-  users.users = lib.mkMerge (
-    lib.mapAttrsToList (serviceName: _: {
-      ${serviceName} = {
-        isSystemUser = true;
-        group = serviceName;
-      };
-    }) (lib.filterAttrs (_: service: service.process.user != "prefer-dynamic") app.services.components)
-  );
+  users.users = lib.mapAttrs (serviceName: _: {
+    isSystemUser = true;
+    group = serviceName;
+  }) componentsWithUser;
 
   systemd.services = lib.mapAttrs (
     serviceName: component:
@@ -83,7 +80,7 @@ in
             in
             lib.getExe (
               pkgs.writeShellApplication {
-                name = name;
+                inherit name;
                 runtimeInputs = [ pkgs.coreutils ] ++ hc.packages;
                 text = ''
                   sleep ${hc.startPeriod}
