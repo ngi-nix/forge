@@ -9,7 +9,7 @@
 }@args:
 let
   # The reverse proxy is a resource which depends on the components. It is in
-  # `enabledResources` only if it is enabled.
+  # `app.services.result.enabledResources` only if it is enabled.
   isReverseProxy = name: name == "reverse-proxy";
 
   # Generated secrets of a component are stored in its `<component>-secrets`
