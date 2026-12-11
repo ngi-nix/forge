@@ -63,7 +63,7 @@
         app:
         let
           appDrv = pkgs.symlinkJoin {
-            name = "${app.name}";
+            name = app.name;
             paths = app.programs.packages;
           };
         in
@@ -98,7 +98,7 @@
             })
           ];
         in
-        lib.fix (self: {
+        {
           config = app;
           forge.recipeType = app.recipeType;
           forge.broken = app.broken;
@@ -131,7 +131,7 @@
             # Evaluate and check all parameters, so we catch all invalid ones,
             # even if no app output reads them. Then, return the overwritten app.
             lib.seq checkedParameters newApp;
-        })
+        }
         // lib.optionalAttrs app.programs.runtimes.program.enable {
           program = app.programs.mainPackage;
         }
