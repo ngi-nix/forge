@@ -24,13 +24,13 @@
       modules =
         let
           phaseModule =
-            name:
+            name: file:
             ({ config, ... }: {
               options.${name} = lib.mkOption {
                 type = lib.types.submoduleWith {
                   inherit specialArgs;
                   modules = [
-                    (./phases + "/${name}.nix")
+                    file
                     {
                       options = {
                         enable = lib.mkOption {
@@ -107,15 +107,15 @@
           {
             options.result.derivationAttrs = options.result.derivationAttrs;
           }
-          (phaseModule "build")
-          (phaseModule "check")
-          (phaseModule "configure")
-          (phaseModule "dist")
-          (phaseModule "fixup")
-          (phaseModule "install")
-          (phaseModule "installCheck")
-          (phaseModule "patch")
-          (phaseModule "unpack")
+          (phaseModule "build" ./phases/build.nix)
+          (phaseModule "check" ./phases/check.nix)
+          (phaseModule "configure" ./phases/configure.nix)
+          (phaseModule "dist" ./phases/dist.nix)
+          (phaseModule "fixup" ./phases/fixup.nix)
+          (phaseModule "install" ./phases/install.nix)
+          (phaseModule "installCheck" ./phases/install-check.nix)
+          (phaseModule "patch" ./phases/patch.nix)
+          (phaseModule "unpack" ./phases/unpack.nix)
         ];
     };
   };
