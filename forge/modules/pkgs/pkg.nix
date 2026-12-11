@@ -30,8 +30,8 @@
     };
     outputName = lib.mkOption {
       type = lib.types.str;
-      default = "pkgs.${name}";
-      description = "Output name.";
+      default = "pkgs.${config.pname}";
+      description = "Flake output name of the package, as in `nix build .#pkgs.hello`.";
       example = "pkgs.hello";
       readOnly = true;
       internal = true;
@@ -102,7 +102,7 @@
     unfree = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Whether the package released under unfree software license.";
+      description = "Whether the package is released under unfree software license.";
     };
 
     # Source configuration
@@ -187,7 +187,7 @@
         modules = [ ./pkg/test.nix ];
       };
       default = { };
-      description = "Test configuration";
+      description = "Test configuration.";
     };
 
     # Development configuration
