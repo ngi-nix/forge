@@ -2,9 +2,9 @@
 # podman-compose (`run-container`).
 {
   config,
+  forgeConfig,
   lib,
   pkgs,
-  specialArgs,
 
   app,
   componentsWithSecrets,
@@ -15,7 +15,7 @@ let
   composeFile = import ./compose.nix args;
 
   cacheDir = "\${XDG_CACHE_HOME:-$HOME/.cache}/ngi-forge/${
-    lib.substring 0 8 (lib.hashString "md5" specialArgs.forgeConfig.forge.repositoryUrl)
+    lib.substring 0 8 (lib.hashString "md5" forgeConfig.forge.repositoryUrl)
   }";
 
   imageTar = name: tag: "$CACHE_DIR/${app.name}-${name}-${tag}.tar";
