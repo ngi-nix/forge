@@ -25,15 +25,15 @@
           locs = map (
             def: builtins.unsafeGetAttrPos name def.value
           ) specialArgs.forgeOptions.${config.recipeType}.definitionsWithLocations;
-          validLocs = builtins.filter (loc: loc != null) locs;
+          validLocs = lib.filter (loc: loc != null) locs;
           # An app or package can have multiple files defining attributes (e.g. `screenshots.nix`),
           # but prioritize `recipe.nix` if present
-          recipeLocs = builtins.filter (loc: builtins.baseNameOf loc.file == "recipe.nix") validLocs;
+          recipeLocs = lib.filter (loc: lib.baseNameOf loc.file == "recipe.nix") validLocs;
           absPath =
             if recipeLocs != [ ] then
-              (builtins.head recipeLocs).file
+              (lib.head recipeLocs).file
             else if validLocs != [ ] then
-              (builtins.head validLocs).file
+              (lib.head validLocs).file
             else
               "";
         in
@@ -41,9 +41,9 @@
           ""
         else
           let
-            match = builtins.match "^/nix/store/[a-z0-9]+-[^/]+/(.*)$" absPath;
+            match = lib.match "^/nix/store/[a-z0-9]+-[^/]+/(.*)$" absPath;
           in
-          if match != null then builtins.head match else absPath;
+          if match != null then lib.head match else absPath;
       internal = true;
       description = "Relative file path pointing to the recipe definition.";
     };
