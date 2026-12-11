@@ -130,7 +130,7 @@
     };
     categories = lib.mkOption {
       type = lib.types.listOf (lib.types.submodule ./app/categories.nix);
-      default = [ specialArgs.forge-lib.categories.Uncategorised ];
+      default = [ forge-lib.categories.Uncategorised ];
       defaultText = lib.literalExpression "[ forge-lib.categories.Uncategorised ]";
       example = lib.literalExpression ''
         with forge-lib.categories; [ Office Science ];
