@@ -55,10 +55,10 @@ podman rmi -f $(podman images --filter "label=ngi-forge=true" -q)
 
 ## NixOS runtime
 
-Running applications in the `nixos` runtime using `nix run
-.#apps.<name>.nixos.vm` creates a QEMU disk image, named after the app, in the
-directory the command was run from. This image holds the VM's state (and
-therefore the app's data), and persists across VM runs.
+Running applications in the `nixos` runtime using `nix run .#apps.<name>.vm`
+creates a QEMU disk image, named after the app, in the directory the command
+was run from. This image holds the VM's state (and therefore the app's data),
+and persists across VM runs.
 
 Clean-up command:
 
