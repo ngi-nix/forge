@@ -64,7 +64,7 @@
       example = lib.literalExpression ''"''${pkgs.openssl}/bin/openssl rand -base64 16"'';
     };
 
-    generateScript = lib.mkOption {
+    generatorScript = lib.mkOption {
       type = lib.types.package;
       internal = true;
       readOnly = true;
