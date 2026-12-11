@@ -170,21 +170,21 @@ in
 
       build = lib.mkOption {
         internal = true;
-        type = lib.types.nullOr lib.types.package;
-        default = null;
-        description = "Script that builds container image.";
+        readOnly = true;
+        type = lib.types.package;
+        description = "Script which builds the images and runs the app in containers (`run-container`).";
       };
 
       serviceRunners = lib.mkOption {
         internal = true;
-        type = with lib.types; lazyAttrsOf (nullOr package);
-        default = { };
+        readOnly = true;
+        type = with lib.types; lazyAttrsOf package;
         description = "Bubblewrap-sandboxed runners of the service components, by name.";
       };
 
       # HACK:
-      # Prevent toJSON conversion from attempting to convert the `eval` option,
-      # which won't work because it's a whole NixOS evaluation.
+      # Prevent toJSON from attempting to convert the images, which contain
+      # whole NixOS evaluations of the resources.
       __toString = lib.mkOption {
         internal = true;
         readOnly = true;
