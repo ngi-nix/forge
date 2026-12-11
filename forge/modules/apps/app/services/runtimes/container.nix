@@ -174,11 +174,11 @@ in
         description = "Script that builds container image.";
       };
 
-      shellRunner = lib.mkOption {
+      serviceRunners = lib.mkOption {
         internal = true;
         type = with lib.types; lazyAttrsOf (nullOr package);
         default = { };
-        description = "Per-service bubblewrap-sandboxed runner.";
+        description = "Bubblewrap-sandboxed runners of the service components, by name.";
       };
 
       # HACK:
@@ -218,7 +218,7 @@ in
       }
     ) componentsWithRuntimeValues;
 
-    result.shellRunner = lib.mapAttrs (
+    result.serviceRunners = lib.mapAttrs (
       serviceName: service:
       let
         inherit (service.process) stateDir;
