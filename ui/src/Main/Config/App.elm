@@ -172,7 +172,7 @@ type alias AppProgramsRuntimes =
 
 type alias AppPrograms =
     { appPrograms_runtimes : AppProgramsRuntimes
-    , appPrograms_runProgram : String
+    , appPrograms_mainProgram : String
     , appPrograms_packages : List Drv
     , appPrograms_mainPackage : Maybe Drv
     }
@@ -182,7 +182,7 @@ decodeAppPrograms : Decoder AppPrograms
 decodeAppPrograms =
     Decode.map4 AppPrograms
         (Decode.field "runtimes" decodeAppProgramsRuntimes)
-        (Decode.field "runProgram" Decode.string)
+        (Decode.field "mainProgram" Decode.string)
         (Decode.field "packages" (Decode.list decodeDrv))
         (Decode.field "mainPackage" (Decode.nullable decodeDrv))
 
