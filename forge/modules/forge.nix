@@ -105,7 +105,7 @@ in
             categories = lib.mkOption {
               type = lib.types.attrsOf (lib.types.submodule ./apps/app/categories.nix);
               default = forge-lib.categories;
-              description = "List of application categories.";
+              description = "Application categories, by name.";
               internal = true;
             };
 
