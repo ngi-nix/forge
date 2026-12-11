@@ -202,10 +202,10 @@ in
   };
 
   config.result = {
+    build = import ./container/build.nix containerArgs;
     componentImages = import ./container/component-images.nix containerArgs;
     resourceImages = import ./container/resource-images.nix containerArgs;
     images = config.result.componentImages // config.result.resourceImages;
     serviceRunners = import ./container/service-runners.nix containerArgs;
-    build = import ./container/build.nix containerArgs;
   };
 }

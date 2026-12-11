@@ -85,7 +85,6 @@ in
         internal = true;
         readOnly = true;
         type = lib.types.package;
-        default = config.result.eval.config.system.build.vm;
         description = "NixOS virtual machine which runs the app (`vm` output).";
       };
 
@@ -122,8 +121,10 @@ in
     };
   };
 
-  config = {
-    result.modules = {
+  config.result = {
+    build = config.result.eval.config.system.build.vm;
+
+    modules = {
       general = import ./nixos/modules/general.nix args;
       trial = import ./nixos/modules/trial.nix args;
       firewall = import ./nixos/modules/firewall.nix args;
@@ -149,7 +150,7 @@ in
       };
     };
 
-    result.nixosModule = {
+    nixosModule = {
       imports = [
         config.result.modules.firewall
         config.result.modules.setup
@@ -162,7 +163,7 @@ in
       ];
     };
 
-    result.eval = forge-inputs.nixpkgs.lib.nixosSystem {
+    eval = forge-inputs.nixpkgs.lib.nixosSystem {
       inherit system;
       modules = lib.attrValues config.result.modules;
     };
