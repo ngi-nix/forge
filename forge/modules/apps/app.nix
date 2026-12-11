@@ -324,18 +324,6 @@
       readOnly = true;
       description = "Lists of packages used by application.";
     };
-
-    result = {
-      # HACK:
-      # Prevent toJSON from attempting to convert the `eval` option,
-      # which won't work because it's a whole NixOS evaluation.
-      __toString = lib.mkOption {
-        internal = true;
-        readOnly = true;
-        type = with lib.types; functionTo str;
-        default = self: "nixos-vm-config";
-      };
-    };
   };
 
   config = {
