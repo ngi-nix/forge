@@ -17,7 +17,15 @@ python3.pkgs.buildPythonApplication (finalAttrs: {
   version = "0.0.0";
   pyproject = true;
 
-  src = ./.;
+  src = lib.fileset.toSource {
+    root = ./.;
+    fileset = lib.fileset.unions [
+      ./default.nix
+      ./forge_update
+      ./pyproject.toml
+      ./tests
+    ];
+  };
 
   makeWrapperArgs = [
     "--prefix"
@@ -33,6 +41,25 @@ python3.pkgs.buildPythonApplication (finalAttrs: {
   dependencies = with python3.pkgs; [
     colorama
   ];
+
+  optional-dependencies = {
+    dev = with python3.pkgs; [
+      pytest
+      syrupy
+    ];
+  };
+
+  pythonImportsCheck = [
+    "forge_update"
+  ];
+
+  nativeCheckInputs =
+    with python3.pkgs;
+    [
+      gitMinimal
+      pytestCheckHook
+    ]
+    ++ lib.concatAttrValues finalAttrs.passthru.optional-dependencies;
 
   meta.description = "update Forge packages to the latest upstream version";
 })
