@@ -29,8 +29,10 @@ input and defines:
   module.
 - **Application configuration** (`perSystem.forge.apps.<app-name>`) - custom
   configuration of the application, including its parameters.
-- **User access configuration** (`users.users.root.openssh.authorizedKeys.keys`)
-  public SSH key used to log in to the deployed machine.
+- **User access configuration** (`users.users.root.openssh.authorizedKeys.keys`) -
+  public SSH key used to log in to the deployed machine. The
+  `deployFlakeSshKeyCheck` module from NGI Forge fails the build if no user has
+  an SSH key set.
 - **Deployment environment** (`perSystem.devShells.default`) - tools needed
   for the deployment.
 
@@ -138,6 +140,31 @@ forge.apps.my-app = {
 ```
 
 The application recipe sets the default values too, hence `lib.mkForce`.
+
+### Reverse proxy
+
+If reverse proxy is used in the application, set domain name and accept the
+[Let's Encrypt terms](https://letsencrypt.org/repository/). A Let's Encrypt
+certificate is ordered for the domain on first boot, and renewed automatically.
+
+These options are set in the NixOS system configuration module
+(`flake.nixosConfigurations.<app-name>`), not in the application configuration
+(`perSystem.forge.apps.<app-name>`):
+
+```nix
+{
+  forge.apps.my-app.reverseProxy.domain = "my-app.example.org";
+
+  security.acme.acceptTerms = true;
+  # Optional email for certificate expiration notices
+  security.acme.defaults.email = "admin@example.org";
+}
+```
+
+Before deployment, create a DNS record of domain pointing to the IP address of
+a target machine! Proxy listens on ports 80 (HTTP, redirects to HTTPS) and 443
+(HTTPS), which must be reachable from Internet. Until the certificate is issued,
+the proxy uses a self-signed certificate as fallback.
 
 ### Test configuration
 

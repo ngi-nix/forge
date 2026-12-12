@@ -1,7 +1,7 @@
 module Main.View.Page.Recipe.Items exposing (..)
 
 import Html exposing (Html, a, code, div, h5, span, text)
-import Html.Attributes exposing (attribute, class, href, id, style)
+import Html.Attributes exposing (attribute, class, classList, href, id, style)
 import Main.Config exposing (..)
 import Main.Config.App exposing (..)
 import Main.Helpers.Html exposing (..)
@@ -34,9 +34,13 @@ viewPageRecipeOptionsItem _ page ( optionPath, option ) =
                 { routeRecipeOptions
                     | routeRecipeOptions_focus = Just <| RouteRecipeOptionsFocus_Option optionPath
                 }
+
+        readOnly =
+            option.nixModuleOption_readOnly
     in
     div
         [ class "list-item list-group-item list-group-item-action flex-column align-items-start position-relative"
+        , classList [ ( "option-read-only-border", readOnly ) ]
         , attribute "data-testid" "option-result"
         , id optionName
         , onClick (Update_Route routeItem)
@@ -55,6 +59,12 @@ viewPageRecipeOptionsItem _ page ( optionPath, option ) =
                     , attribute "draggable" "false"
                     ]
                     [ code [ class "option-name" ] [ text optionName ] ]
+                , if readOnly then
+                    span [ class "badge rounded-pill fw-normal option-read-only-badge ms-2" ]
+                        [ text "read-only" ]
+
+                  else
+                    text ""
                 ]
             ]
         , div []
