@@ -38,7 +38,7 @@ in
                       modules = [
                         builderArgs.imports
                         ../env/options.nix
-                        ../structuredAttrs/options.nix
+                        ../structured-attrs/options.nix
                       ];
                     };
                   };
@@ -94,7 +94,7 @@ in
                 };
 
                 forge = {
-                  _recipeType = config._recipeType;
+                  recipeType = config.recipeType;
                   broken = config.broken;
                   unfree = config.unfree;
                 };

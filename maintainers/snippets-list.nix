@@ -21,6 +21,7 @@
     run-shell = "[launch the shell environment](app/${app.name}#run-shell) containing `${app.name}`";
     run-container = "[launch the app in the container](app/${app.name}#run-container)";
     run-nixos = "[launch the app in the NixOS VM](app/${app.name}#run-nixos)";
+    self-signed-certificate = "The app is served over HTTPS by a reverse proxy, with a self-signed certificate. Accept the browser warning on the first visit.";
     see-docs = "For more details and examples, please see the [project documentation](${
       lib.optionalString (app.links.docs != null) app.links.docs
     }) page.";

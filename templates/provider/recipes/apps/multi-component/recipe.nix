@@ -36,7 +36,7 @@
 
       ```
       ┌─────────────────────────────────────┐
-      │ Resource: reverse-proxy (nginx:8000)│
+      │ Resource: reverse-proxy (nginx:443) │
       └──────────────┬──────────────────────┘
                      │
              ┌───────┴────────┐
@@ -58,7 +58,7 @@
       The web service returns a random greeting in one of several languages:
 
       ```bash
-      curl localhost:8000/
+      curl --insecure https://localhost:10443/
       ```
 
       ```bash
@@ -72,22 +72,22 @@
       -  List all greetings
 
       ```bash
-      curl localhost:8000/api/greetings
+      curl --insecure https://localhost:10443/api/greetings
       ```
 
       - Filter greetings by language
 
       ```bash
-      curl "localhost:8000/api/greetings?language=eq.English"
+      curl --insecure "https://localhost:10443/api/greetings?language=eq.English"
       ```
 
       - Add a new greeting
 
       ```bash
-      curl -X POST \
+      curl --insecure -X POST \
         --header "Content-Type: application/json" \
         --data '{"language":"Japanese","message":"こんにちは、世界！"}' \
-        localhost:8000/api/greetings
+        https://localhost:10443/api/greetings
       ```
     '';
 
@@ -153,6 +153,11 @@
           startPeriod = "1s";
           retries = 10;
         };
+
+        endpoints.web = {
+          port = 5000;
+          proxy.path = "/";
+        };
       };
 
       # PostgREST API component
@@ -189,6 +194,13 @@
           retries = 10;
         };
 
+        endpoints.api = {
+          port = 5001;
+          # Proxy `/api/greetings` to `/greetings`
+          proxy.path = "/api/";
+          proxy.stripPrefix = true;
+        };
+
         # Wait for `web` which runs `initdb` to create the `greetings` table.
         dependsOn = [ "web" ];
       };
@@ -197,30 +209,6 @@
       resources = {
         database.nixosConfig = {
           services.postgresql.enable = true;
-        };
-
-        reverse-proxy = {
-          role = "frontend";
-          endpoints = {
-            web = {
-              port = 8000;
-            };
-          };
-          nixosConfig = {
-            services.nginx = {
-              enable = true;
-              virtualHosts."_" = {
-                listen = [
-                  {
-                    addr = "0.0.0.0";
-                    port = 8000;
-                  }
-                ];
-                locations."/".proxyPass = "http://web:5000";
-                locations."/api/".proxyPass = "http://api:5001/";
-              };
-            };
-          };
         };
       };
 
@@ -252,9 +240,10 @@
 
     test.services = {
       script = ''
-        curl="curl --retry 10 --retry-max-time 120 --retry-all-errors"
-        $curl localhost:8000/health | grep "OK"
-        $curl "localhost:8000/api/greetings?id=eq.1" | grep "Hello, world!"
+        # Through the reverse proxy, with a self-signed certificate
+        curl="curl --insecure --retry 10 --retry-max-time 120 --retry-all-errors"
+        $curl https://localhost/health | grep "OK"
+        $curl "https://localhost/api/greetings?id=eq.1" | grep "Hello, world!"
       '';
     };
   };

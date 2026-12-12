@@ -1,0 +1,42 @@
+--- a/context.go
++++ b/context.go
+@@ -5,6 +5,7 @@
+ 	"io"
+ 	"log"
+ 	"mime/multipart"
++	"net"
+ 	"net/http"
+ 	"time"
+ 
+@@ -145,9 +146,29 @@
+ 	return nil
+ }
+ 
+-// IsTLS returns whether the request is over TLS.
++// IsTLS returns whether the request is over TLS, directly or through a trusted
++// proxy (`trusted_proxies`) which sets `X-Forwarded-Proto: https`.
+ func (c *Context) IsTLS() bool {
+-	return c.Request.TLS != nil
++	if c.Request.TLS != nil {
++		return true
++	}
++	if c.Server.RateLimiter == nil || c.Request.Header.Get("X-Forwarded-Proto") != "https" {
++		return false
++	}
++	remoteIPStr, _, err := net.SplitHostPort(c.Request.RemoteAddr)
++	if err != nil {
++		remoteIPStr = c.Request.RemoteAddr
++	}
++	remoteIP := net.ParseIP(remoteIPStr)
++	if remoteIP == nil {
++		return false
++	}
++	for _, cidr := range c.Server.RateLimiter.config.TrustedProxies {
++		if cidr.Contains(remoteIP) {
++			return true
++		}
++	}
++	return false
+ }
+ 
+ // Logger returns the server logger.

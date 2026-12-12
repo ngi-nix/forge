@@ -23,6 +23,16 @@
       inherit specialArgs;
       modules =
         let
+          # File of the phase, in kebab-case (e.g. `install-check.nix` of `installCheck`).
+          phaseFile =
+            name:
+            ./phases
+            + "/${
+              lib.concatMapStrings (char: if lib.toLower char != char then "-${lib.toLower char}" else char) (
+                lib.stringToCharacters name
+              )
+            }.nix";
+
           phaseModule =
             name:
             ({ config, ... }: {
@@ -30,7 +40,7 @@
                 type = lib.types.submoduleWith {
                   inherit specialArgs;
                   modules = [
-                    (./phases + "/${name}.nix")
+                    (phaseFile name)
                     {
                       options = {
                         enable = lib.mkOption {

@@ -13,13 +13,13 @@
 let
   cfg = config.forge.apps.${app.name};
 
-  componentsWithSecrets = lib.filterAttrs (
-    _: component: component.secrets != { }
-  ) app.services.components;
+  inherit (import ../../lib/secrets.nix { inherit lib app; })
+    componentsWithSecrets
+    secretsDir
+    defaultSecretsWarning
+    ;
 
-  secretsDir = "/var/lib/forge/secrets/${app.name}";
-
-  generatedFile = componentName: secret: "${secretsDir}/${componentName}/${secret.name}";
+  generatedFile = componentName: secret: "${secretsDir componentName}/${secret.name}";
 
   # A secret is not set if its option still points to the generated file,
   # i.e. it is not set to a secrets manager file.
@@ -61,7 +61,7 @@ in
         lib.mkOption {
           type = lib.types.externalPath;
           default = generatedFile componentName secret;
-          defaultText = lib.literalMD "`${secretsDir}/${componentName}/${secretName}`, generated on first boot";
+          defaultText = lib.literalMD "`${secretsDir componentName}/${secretName}`, generated on first boot";
           description = ''
             Absolute path to the file with the `${secretName}` secret of the `${componentName}` service.
 
@@ -87,7 +87,7 @@ in
   config = {
     warnings = lib.optional (
       cfg.useDefaultSecrets && componentsWithSecrets != { }
-    ) "app.${app.name} configuration is using insecure default secrets. Don't use in production!";
+    ) defaultSecretsWarning;
 
     systemd.services = lib.mkMerge [
       (lib.mapAttrs (componentName: component: {
@@ -105,7 +105,7 @@ in
           requiredBy = generatedSecretsUnits;
           script = lib.concatMapStringsSep "\n" (
             { componentName, secret }:
-            import ../../lib/generateSecret.nix {
+            import ../../lib/generate-secret.nix {
               inherit secret;
               file = generatedFile componentName secret;
             }

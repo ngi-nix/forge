@@ -321,19 +321,21 @@ viewPageAppDeployFlake model pageApp deployTarget =
             , "          # Boot configuration (supports legacy BIOS and UEFI machines)"
             , "          inputs.forge.lib.deployFlakeDefaultBootLoaderConfig"
             , ""
+            , "          # Check that SSH key is set"
+            , "          inputs.forge.lib.deployFlakeSshKeyCheck"
+            , ""
             , "          # System configuration"
             , "          {"
             , "            # Remote access (SSH) configuration"
             , "            services.openssh.enable = true;"
             , ""
-            , "            # TODO: Replace following line with your public SSH key, and remove `throw` line below ..."
+            , "            # TODO: Set your public SSH key"
             , "            users.users.root.openssh.authorizedKeys.keys = ["
             , "              # \"ssh-ed25519 AAAA... user@host\""
-            , "              (throw \"SSH key is not set in users.users.root.openssh.authorizedKeys.keys in flake.nix\")"
             , "            ];"
             , ""
             , "            # NixOS release of the first installation, keep it unchanged after updates"
-            , "            system.stateVersion = \"25.11\";"
+            , "            system.stateVersion = \"" ++ model.model_config.config_nixosStateVersion ++ "\";"
             ]
 
         -- The recipe sets the parameters too, hence `lib.mkForce`.
@@ -354,6 +356,19 @@ viewPageAppDeployFlake model pageApp deployTarget =
                                 )
                        )
                     ++ [ "" ]
+
+        reverseProxyConfig =
+            if pageApp.pageApp_app.app_services.appServices_reverseProxy.appReverseProxy_enable then
+                [ ""
+                , "            # Reverse proxy (HTTPS with Let's Encrypt certificate)"
+                , "            # TODO: Set domain name of the application, pointing to IP address of the machine, and accept Let's Encrypt terms"
+                , "            # forge.apps." ++ pageApp.pageApp_app.app_name ++ ".reverseProxy.domain = \"" ++ pageApp.pageApp_app.app_name ++ ".example.org\";"
+                , "            # security.acme.acceptTerms = true;"
+                , "            # security.acme.defaults.email = \"admin@example.org\";"
+                ]
+
+            else
+                []
 
         flakeAppModule =
             [ "          }"
@@ -398,7 +413,7 @@ viewPageAppDeployFlake model pageApp deployTarget =
         , style "resize" "vertical"
         ]
         [ nixCodeBlock <|
-            String.join "\n" (flakeHead ++ flakeTargetModules ++ flakeTail ++ flakeAppModule ++ parametersConfig ++ flakeAppConfig ++ devShellTargetPackages ++ flakeEnd)
+            String.join "\n" (flakeHead ++ flakeTargetModules ++ flakeTail ++ reverseProxyConfig ++ flakeAppModule ++ parametersConfig ++ flakeAppConfig ++ devShellTargetPackages ++ flakeEnd)
         ]
 
 

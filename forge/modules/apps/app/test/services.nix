@@ -43,7 +43,7 @@ in
 
     result = {
       # HACK:
-      # Prevent toJSON from attempting to convert the `build` options,
+      # Prevent toJSON from attempting to convert the `nixos` and `container` options,
       # which won't work because they are whole NixOS test evaluations.
       __toString = lib.mkOption {
         internal = true;

@@ -81,3 +81,15 @@ groupByHead pathToValue =
         |> List.groupWhile (\x y -> first x == first y)
         -- Rearrange the grouping to have a `List.Assoc`.
         |> List.map (\( x, xs ) -> ( x |> first, x :: xs |> List.map second ))
+
+
+{-| `allLeaves p tree` is `True` when `p` holds for each leaf of `tree`.
+-}
+allLeaves : (a -> Bool) -> Tree a -> Bool
+allLeaves p tree =
+    case tree |> Tree.children of
+        [] ->
+            tree |> Tree.label |> p
+
+        children ->
+            children |> List.all (allLeaves p)

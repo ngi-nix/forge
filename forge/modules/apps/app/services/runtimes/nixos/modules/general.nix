@@ -1,5 +1,6 @@
 {
   app,
+  forgeConfig,
 
   lib,
   ...
@@ -19,7 +20,5 @@
     firewall.enable = lib.mkForce false;
   };
 
-  forge.apps.${app.name}.useDefaultSecrets = true;
-
-  system.stateVersion = "25.11";
+  system.stateVersion = forgeConfig.forge.nixosStateVersion;
 }

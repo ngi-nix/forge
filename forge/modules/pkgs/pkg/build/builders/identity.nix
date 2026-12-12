@@ -46,7 +46,7 @@
                 # Keep the upstream entry point: apps assert that their
                 # `programs.mainPackage` has `meta.mainProgram`.
                 mainProgram = lib.mkDefault (drv.meta.mainProgram or "");
-                _recipeType = "pkgs";
+                recipeType = "pkgs";
                 broken = lib.mkDefault drv.meta.broken;
                 unfree = lib.mkDefault drv.meta.unfree;
               };

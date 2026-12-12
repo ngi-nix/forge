@@ -3,6 +3,7 @@
 
   app,
   config,
+  forgeConfig,
   pkgs,
   ...
 }:
@@ -25,27 +26,28 @@
       description = "Python test script passed to the NixOS test driver.";
     };
 
-    result.build = lib.mkOption {
+    result.nixos = lib.mkOption {
       internal = true;
+      readOnly = true;
       type = lib.types.package;
       description = "NixOS test derivation.";
     };
   };
 
   config = {
-    result.build =
+    result.nixos =
       (pkgs.testers.runNixOSTest {
         name = "${app.name}-test";
         nodes.machine = {
           imports = [
             app.services.runtimes.nixos.result.nixosModule
+            app.services.runtimes.nixos.result.modules.trial
             config.nixosConfig
           ];
           # Pass entropy from host to VM to prevent slow service startup due to entropy starvation.
           virtualisation.qemu.options = [ "-device virtio-rng-pci" ];
-          system.stateVersion = "25.11";
+          system.stateVersion = forgeConfig.forge.nixosStateVersion;
           environment.systemPackages = app.programs.packages ++ config.packages;
-          forge.apps.${app.name}.useDefaultSecrets = true;
         };
         inherit (config) testScript;
       }).overrideTestDerivation

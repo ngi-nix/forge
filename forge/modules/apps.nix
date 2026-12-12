@@ -63,7 +63,7 @@
         app:
         let
           appDrv = pkgs.symlinkJoin {
-            name = "${app.name}";
+            name = app.name;
             paths = app.programs.packages;
           };
         in
@@ -85,10 +85,10 @@
 
           tests = lib.mergeAttrsList [
             (lib.optionalAttrs (hasServicesTest && runtimes.container.enable) {
-              test-services-container = test.services.result.containerBuild;
+              test-services-container = test.services.result.container;
             })
             (lib.optionalAttrs (hasServicesTest && runtimes.nixos.enable) {
-              test-services-nixos = test.services.result.build;
+              test-services-nixos = test.services.result.nixos;
             })
             (lib.optionalAttrs hasProgramsTest {
               test-programs = test.programs.derivation {
@@ -98,9 +98,9 @@
             })
           ];
         in
-        lib.fix (self: {
+        {
           config = app;
-          forge._recipeType = app._recipeType;
+          forge.recipeType = app.recipeType;
           forge.broken = app.broken;
           forge.unfree = app.unfree;
           packages = app.packages;
@@ -131,21 +131,17 @@
             # Evaluate and check all parameters, so we catch all invalid ones,
             # even if no app output reads them. Then, return the overwritten app.
             lib.seq checkedParameters newApp;
-        })
+        }
         // lib.optionalAttrs app.programs.runtimes.program.enable {
           program = app.programs.mainPackage;
         }
         // lib.optionalAttrs app.services.runtimes.container.enable {
           container = app.services.runtimes.container.result.build;
-          services = app.services.runtimes.container.result.shellRunner;
+          services = app.services.runtimes.container.result.serviceRunners;
         }
         // lib.optionalAttrs app.services.runtimes.nixos.enable {
           vm = app.services.runtimes.nixos.result.build;
           nixosModules.default = app.services.runtimes.nixos.result.nixosModule;
-          nixos = {
-            modules = app.services.runtimes.nixos.result.modules;
-            vm = app.services.runtimes.nixos.result.build;
-          };
         }
         // tests
         // {

@@ -14,9 +14,9 @@
       inherit specialArgs;
       modules = [
         build/env/options.nix
-        build/structuredAttrs/options.nix
+        build/structured-attrs/options.nix
         build/env.nix
-        build/structuredAttrs.nix
+        build/structured-attrs.nix
         {
           options = {
             # Builder-specific options are defined in separate modular

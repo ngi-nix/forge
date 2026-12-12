@@ -3,21 +3,22 @@
 
   app,
   config,
+  forgeConfig,
   pkgs,
   ...
 }:
 {
   options = {
-    result.containerBuild = lib.mkOption {
+    result.container = lib.mkOption {
       internal = true;
-      type = lib.types.nullOr lib.types.package;
-      default = null;
+      readOnly = true;
+      type = lib.types.package;
       description = "NixOS test derivation for the container runtime.";
     };
   };
 
   config = {
-    result.containerBuild = lib.mkIf app.services.runtimes.container.enable (
+    result.container =
       let
         containerRuntime = app.services.runtimes.container;
 
@@ -34,7 +35,9 @@
         composeOverrideFile = pkgs.writeText "${app.name}-compose-test.yaml" (
           lib.generators.toYAML { } {
             services = lib.filterAttrs (_: service: service.ports != [ ]) (
-              lib.mapAttrs (_: endpoints: { ports = originalPorts endpoints; }) app.services.result.endpoints
+              lib.mapAttrs (_: endpoints: {
+                ports = originalPorts endpoints;
+              }) app.services.result.exposedEndpoints
             );
           }
         );
@@ -46,7 +49,7 @@
             virtualisation.podman.enable = true;
             virtualisation.containers.enable = true;
             virtualisation.diskSize = 4096;
-            system.stateVersion = "25.11";
+            system.stateVersion = forgeConfig.forge.nixosStateVersion;
             environment.systemPackages = app.programs.packages ++ config.packages ++ [ pkgs.podman-compose ];
           }
           config.nixosConfig
@@ -61,7 +64,6 @@
           ''}")
         '';
       }).overrideTestDerivation
-        (_: lib.optionalAttrs (!config.sandbox) { __noChroot = true; })
-    );
+        (_: lib.optionalAttrs (!config.sandbox) { __noChroot = true; });
   };
 }

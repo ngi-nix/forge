@@ -12,7 +12,7 @@
     ../common/recipe-metadata.nix
     pkg/build.nix
   ];
-  config._recipeType = "pkgs";
+  config.recipeType = "pkgs";
   options = {
     enable = lib.mkOption {
       type = lib.types.bool;
@@ -23,15 +23,15 @@
     pname = lib.mkOption {
       type = lib.types.strMatching "^[a-zA-Z0-9-]+$";
       default = name;
+      defaultText = lib.literalExpression ''"<name>"'';
       description = "Package name. Only letters, numbers and hyphens are allowed.";
-      example = "pkgs.hello";
+      example = "hello";
       readOnly = true;
-      internal = true;
     };
     outputName = lib.mkOption {
       type = lib.types.str;
-      default = "pkgs.${name}";
-      description = "Output name.";
+      default = "pkgs.${config.pname}";
+      description = "Flake output name of the package, as in `nix build .#pkgs.hello`.";
       example = "pkgs.hello";
       readOnly = true;
       internal = true;
@@ -102,7 +102,7 @@
     unfree = lib.mkOption {
       type = lib.types.bool;
       default = false;
-      description = "Whether the package released under unfree software license.";
+      description = "Whether the package is released under unfree software license.";
     };
 
     # Source configuration
@@ -187,7 +187,7 @@
         modules = [ ./pkg/test.nix ];
       };
       default = { };
-      description = "Test configuration";
+      description = "Test configuration.";
     };
 
     # Development configuration
@@ -253,7 +253,7 @@
         builderNames = map (name: "build.builders.${name}") (lib.attrNames config.build.builders);
 
         enabledBuilders = lib.filterAttrs (_: b: b.enable) config.build.builders;
-        enabledBuilderNames = map (name: "build.${name}") (lib.attrNames enabledBuilders);
+        enabledBuilderNames = map (name: "build.builders.${name}") (lib.attrNames enabledBuilders);
 
         enabledBuildersCount = lib.length enabledBuilderNames;
       in
@@ -272,14 +272,14 @@
           '';
         }
         {
-          condition = !(enabledBuildersCount != 1);
+          condition = enabledBuildersCount <= 1;
           message = ''
             Package '${config.pname}': only one builder can be enabled at a time.
             Enabled options: ${lib.concatStringsSep ", " enabledBuilderNames}.
           '';
         }
         {
-          condition = !(enabledBuildersCount == 0);
+          condition = enabledBuildersCount != 0;
           message = ''
             Package '${config.pname}': one of builder options must be enabled.
             Available options: ${lib.concatStringsSep ", " builderNames}.
