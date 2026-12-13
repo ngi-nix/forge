@@ -5,6 +5,13 @@
   ...
 }:
 {
+  pkgs.parula = {
+    build.builders.identity = {
+      enable = true;
+      derivation = pkgs.pkgsOriginal.parula;
+    };
+  };
+
   apps.parula = {
     displayName = "Parula";
     description = "Full-featured desktop email, chat, video conference, calendar and contacts client.";
