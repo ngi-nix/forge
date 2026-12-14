@@ -31,7 +31,7 @@ input and defines:
   configuration of the application, including its parameters.
 - **User access configuration** (`users.users.root.openssh.authorizedKeys.keys`) -
   public SSH key used to log in to the deployed machine. The
-  `deployFlakeSshKeyCheck` module from NGI Forge fails the build if no user has
+  `deploy.sshKeyCheck` module from NGI Forge fails the build if no user has
   an SSH key set.
 - **Deployment environment** (`perSystem.devShells.default`) - tools needed
   for the deployment.
@@ -41,14 +41,14 @@ input and defines:
 [disko](https://github.com/nix-community/disko) describes disk partitioning,
 formatting and mounting declaratively as a part of the NixOS configuration.
 
-The deployment configuration uses the `deployFlakeDefaultDiskoConfig` function
+The deployment configuration uses the `deploy.defaultDiskoConfig` function
 from NGI Forge, which creates a GPT partition table on the `device` disk with
 three partitions and support to boot on both legacy BIOS and UEFI machines.
 
 ```nix
 modules = [
   inputs.disko.nixosModules.disko
-  (inputs.forge.lib.deployFlakeDefaultDiskoConfig { device = "/dev/sda"; })
+  (inputs.forge.lib.deploy.defaultDiskoConfig { device = "/dev/sda"; })
   ...
 ];
 ```
@@ -97,11 +97,11 @@ disko.devices.disk.main = {
 ```
 
 The boot loader configuration matching this layout is in the
-`deployFlakeDefaultBootLoaderConfig` module from NGI Forge:
+`deploy.defaultBootLoaderConfig` module from NGI Forge:
 
 ```nix
 modules = [
-  inputs.forge.lib.deployFlakeDefaultBootLoaderConfig
+  inputs.forge.lib.deploy.defaultBootLoaderConfig
   ...
 ];
 ```
