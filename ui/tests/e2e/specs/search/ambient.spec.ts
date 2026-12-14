@@ -105,7 +105,8 @@ test.describe("Ambient Search in App page", () => {
     const searchBar = page.getByTestId("main-search-bar");
     await expect(searchBar).toBeVisible();
 
-    await page.locator("body").click();
+    // Click a non-interactive element, the page center may be a screenshot link.
+    await page.getByTestId("app-title").click();
 
     await page.keyboard.press("n");
 
@@ -132,7 +133,7 @@ test.describe("Ambient Search in App page", () => {
     const searchBar = page.getByTestId("main-search-bar");
     await expect(searchBar).toBeVisible();
 
-    await page.locator("body").click();
+    await page.getByTestId("app-title").click();
 
     await page.keyboard.press("n");
 
@@ -149,7 +150,7 @@ test.describe("Ambient Search in App page", () => {
     const searchBar = page.getByTestId("main-search-bar");
     await expect(searchBar).toBeVisible();
 
-    await page.locator("body").click();
+    await page.getByTestId("app-title").click();
 
     await page.keyboard.press("s");
 
