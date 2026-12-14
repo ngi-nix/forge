@@ -1,13 +1,14 @@
 module Main.View.Page.App.Deploy exposing (..)
 
 import Dict
-import Html exposing (Html, a, button, div, h4, h5, hr, li, p, span, text, ul)
+import Html exposing (Html, a, button, code, details, div, h4, h5, hr, li, p, span, summary, text, ul)
 import Html.Attributes exposing (attribute, class, classList, href, id, style, tabindex, target, title)
 import Html.Events exposing (stopPropagationOn)
 import Json.Decode as Decode
 import Main.Config exposing (..)
 import Main.Config.App exposing (..)
 import Main.Helpers.Html exposing (..)
+import Main.Helpers.Markdown as Markdown
 import Main.Helpers.Nix exposing (..)
 import Main.Icons exposing (..)
 import Main.Model exposing (..)
@@ -152,9 +153,10 @@ viewPageAppDeploySection sectionTitle steps =
 viewPageAppDeployConfiguration : Model -> PageApp -> DeployTarget -> Html Update
 viewPageAppDeployConfiguration model pageApp deployTarget =
     div []
-        [ viewPageAppDeployStep "Create a NixOS system configuration in flake.nix file" "Configuration"
-        , viewPageAppDeployFlake model pageApp deployTarget
-        ]
+        (viewPageAppDeployStepHtml [ text "Create a NixOS system configuration in ", code [] [ text "flake.nix" ], text " file" ] "Configuration"
+            :: viewPageAppDeployFlake model pageApp deployTarget
+            :: viewPageAppDeployOptions pageApp
+        )
 
 
 {-| The application secrets are generated on the target machine on its first start.
@@ -166,8 +168,6 @@ viewPageAppDeploySecrets pageApp =
         , bashCodeBlock <|
             "ssh root@<ip-address> grep -r . /var/lib/forge/secrets/"
                 ++ pageApp.pageApp_app.app_name
-        , div [ class "alert alert-warning mb-0", attribute "role" "alert" ]
-            [ text "Application secrets are generated on the target machine on its first start. For production, manage the secrets with a secrets management tool, such as agenix or sops-nix." ]
         ]
 
 
@@ -230,6 +230,37 @@ viewPageAppDeployCheck pageApp =
                 ++ pageApp.pageApp_app.app_name
                 ++ ".config.system.build.toplevel"
         ]
+
+
+{-| User facing NixOS options of the application module, set in the NixOS
+system configuration of flake.nix.
+-}
+viewPageAppDeployOptions : PageApp -> List (Html Update)
+viewPageAppDeployOptions pageApp =
+    case pageApp.pageApp_app.app_services.appServices_runtimes.appServicesRuntimes_nixos.deployOptions of
+        [] ->
+            []
+
+        options ->
+            [ details [ class "mt-3" ]
+                [ summary [] [ text "System configuration options" ]
+                , ul [ class "mt-2 mb-0" ]
+                    (options
+                        |> List.map
+                            (\option ->
+                                li []
+                                    [ code [] [ text option.appDeployOption_name ]
+                                    , Markdown.render option.appDeployOption_description
+                                    ]
+                            )
+                    )
+                , p [ class "mb-0 small text-secondary" ]
+                    [ text "Set these options in the NixOS system configuration "
+                    , code [] [ text ("flake.nixosConfigurations." ++ pageApp.pageApp_app.app_name) ]
+                    , text " section."
+                    ]
+                ]
+            ]
 
 
 viewPageAppDeployNixOSAnywhere : PageApp -> Html Update
@@ -420,13 +451,20 @@ viewPageAppDeployFlake model pageApp deployTarget =
 {-| The docs link points to the `docsSection` heading of the deployment manual.
 -}
 viewPageAppDeployStep : String -> String -> Html Update
-viewPageAppDeployStep stepText docsSection =
+viewPageAppDeployStep stepText =
+    viewPageAppDeployStepHtml [ text stepText ]
+
+
+{-| Like `viewPageAppDeployStep`, with HTML in the step text.
+-}
+viewPageAppDeployStepHtml : List (Html Update) -> String -> Html Update
+viewPageAppDeployStepHtml stepHtml docsSection =
     let
         docsAnchor =
             docsSection |> String.toLower |> String.replace " " "-"
     in
     div [ class "d-flex justify-content-between align-items-center mb-3" ]
-        [ p [ style "margin-bottom" "0em" ] [ text stepText ]
+        [ p [ style "margin-bottom" "0em" ] stepHtml
         , a
             [ href ("docs/manuals/user/deployment.html#" ++ docsAnchor)
             , class "d-flex align-items-center gap-1 text-decoration-none"

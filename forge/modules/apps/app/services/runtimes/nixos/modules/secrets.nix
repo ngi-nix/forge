@@ -65,8 +65,9 @@ in
           description = ''
             Absolute path to the file with the `${secretName}` secret of the `${componentName}` service.
 
-            By default, the secret is generated on first boot.
-            Set it to manage the secret yourself, for example with agenix or sops-nix.
+            > [!WARNING]
+            > Application secrets are generated on the target machine on its first start.
+            > For production, manage the secrets with a secrets management tool, such as `agenix` or `sops-nix`.
           '';
           example = "/run/agenix/${app.name}-${secretName}";
         }
