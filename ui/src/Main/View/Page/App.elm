@@ -131,13 +131,13 @@ viewPageAppHeader _ pageApp =
                       in
                       onClick (Update_RouteWithoutHistory (Route_App { route | routeApp_runShown = True }))
                     ]
-                    [ text "Run" ]
+                    [ text "Try" ]
                 , div
                     [ class "tooltip bs-tooltip-top app-btn-tooltip"
                     , attribute "role" "tooltip"
                     , attribute "data-testid" "app-run-tooltip"
                     ]
-                    [ div [ class "tooltip-inner" ] [ text "Instructions to run/try the app without installation" ]
+                    [ div [ class "tooltip-inner" ] [ text "Instructions to try the app locally without installation" ]
                     ]
                 ]
              ]
@@ -158,7 +158,7 @@ viewPageAppHeader _ pageApp =
                                 , attribute "role" "tooltip"
                                 , attribute "data-testid" "app-deploy-tooltip"
                                 ]
-                                [ div [ class "tooltip-inner" ] [ text "Instructions to deploy the app in a machine" ]
+                                [ div [ class "tooltip-inner" ] [ text "Instructions to deploy the app to a remote machine" ]
                                 ]
                             ]
                         ]

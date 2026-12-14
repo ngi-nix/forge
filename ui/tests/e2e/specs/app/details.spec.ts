@@ -184,7 +184,7 @@ test.describe("App Details Page", () => {
 
     await runBtn.hover();
     await expect(runTooltip).toBeVisible();
-    await expect(runTooltip).toHaveText("Instructions to run/try the app without installation");
+    await expect(runTooltip).toHaveText("Instructions to try the app locally without installation");
 
     const deployBtn = page.getByTestId("app-deploy-button");
     if (await deployBtn.isVisible()) {
@@ -193,7 +193,7 @@ test.describe("App Details Page", () => {
 
       await deployBtn.hover();
       await expect(deployTooltip).toBeVisible();
-      await expect(deployTooltip).toHaveText("Instructions to deploy the app in a machine");
+      await expect(deployTooltip).toHaveText("Instructions to deploy the app to a remote machine");
     }
   });
 
