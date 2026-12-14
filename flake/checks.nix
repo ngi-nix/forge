@@ -21,11 +21,13 @@
         "env"
         "test"
         # All apps passthru attributes
+        "browser"
         "container"
         "program"
         "services"
         "nixos"
         "nixosModules"
+        "test-browser"
         "test-programs"
         "test-services-container"
         "test-services-nixos"

@@ -83,6 +83,8 @@
           hasServicesTest = isRunnable test.services;
           hasProgramsTest = isRunnable test.programs;
 
+          browserRuntime = app.programs.runtimes.browser;
+
           tests = lib.mergeAttrsList [
             (lib.optionalAttrs (hasServicesTest && runtimes.container.enable) {
               test-services-container = test.services.result.containerBuild;
@@ -94,6 +96,42 @@
               test-programs = test.programs.derivation {
                 inherit pkgs finalApp;
                 inherit (app.programs) mainPackage;
+              };
+            })
+            (lib.optionalAttrs (browserRuntime.enable && browserRuntime.wasmPackage != null) {
+              # Run the example that the browser shows.
+              test-browser = pkgs.testers.runCommand {
+                name = "${app.name}-test-browser";
+                nativeBuildInputs = [
+                  pkgs.python3
+                  pkgs.wasmtime
+                ];
+                # `args` is an attribute of `derivation`.
+                exampleArgs = browserRuntime.args;
+                exampleStdin = browserRuntime.stdin;
+                passAsFile = [ "exampleStdin" ];
+                # `shlex.split` splits the arguments as the browser does.
+                script = ''
+                  # Wasmtime writes its cache to `$HOME`.
+                  export HOME=$TMPDIR
+                  mkdir work
+                  ${lib.concatStrings (
+                    lib.mapAttrsToList (name: file: ''
+                      cp ${file} work/${lib.escapeShellArg name}
+                    '') browserRuntime.files
+                  )}
+                  chmod -R u+w work
+                  cd work
+                  python3 -c '
+                  import shlex, subprocess, sys
+                  args = ["wasmtime", "run", "--dir", ".", sys.argv[1]] + shlex.split(sys.argv[2])
+                  sys.exit(subprocess.run(args).returncode)
+                  ' \
+                    ${browserRuntime.wasmPackage}/bin/${browserRuntime.wasmProgram}.wasm \
+                    "$exampleArgs" \
+                    < "$exampleStdinPath"
+                  touch $out
+                '';
               };
             })
           ];
@@ -147,6 +185,9 @@
             vm = app.services.runtimes.nixos.result.build;
           };
         }
+        // lib.optionalAttrs (browserRuntime.enable && browserRuntime.wasmPackage != null) {
+          browser = browserRuntime.wasmPackage;
+        }
         // tests
         // {
           test = pkgs.linkFarm "${app.name}-tests" (
@@ -192,6 +233,12 @@
             "apps.${appName}.program" = bundled.program;
           }
           // lib.optionalAttrs app.services.runtimes.nixos.enable { "apps.${appName}.vm" = bundled.vm; }
+          //
+            lib.optionalAttrs
+              (app.programs.runtimes.browser.enable && app.programs.runtimes.browser.wasmPackage != null)
+              {
+                "apps.${appName}.browser" = bundled.browser;
+              }
         ) enabledApps;
     };
 }
