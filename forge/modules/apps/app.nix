@@ -139,7 +139,7 @@
       description = ''
         A list of categories this application belongs to.
 
-        Categories must be defined in `maintainers/categories-list.nix` file.
+        Categories must be defined in `forge/lib/categories.nix` file.
       '';
     };
     maintainers = lib.mkOption {
