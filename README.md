@@ -100,7 +100,7 @@ application recipes.
 Get a list of packages maintained in Nixpkgs
 
 ```bash
-nix eval --json -f maintainers/list-nixpkgs.nix packages
+nix eval --json -f flake/develop/commands/maintenance/nixpkgs/list-nixpkgs.nix packages
 ```
 
 ## Credits

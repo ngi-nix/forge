@@ -32,7 +32,7 @@ jobs:
 
       - name: Generate packages file
         run: >
-          nix eval --json --file maintainers/list-nixpkgs.nix packages --arg showBroken false
+          nix eval --json --file flake/develop/commands/maintenance/nixpkgs/list-nixpkgs.nix packages --arg showBroken false
           > packages.json
 
       - name: Check build status
