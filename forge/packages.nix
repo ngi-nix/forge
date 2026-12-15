@@ -115,49 +115,9 @@ let
 
     docs = pkgs.callPackage ./packages/docs.nix { };
 
-    report =
-      let
-        reports = import ../maintainers/mk-report.nix { inherit forgeApps pkgs lib; };
-      in
-      pkgs.writeShellApplication {
-        name = "report-packaging";
-        passthru = reports;
-        text = ''
-          cat <<EOF
-          To generate a packaging report, use:
+    report = import ./packages/report.nix { inherit forgeApps pkgs lib; };
 
-          \`\`\`
-          nix run .#_forge.report.all      # all grants
-          nix run .#_forge.report.<GRANT>  # single grant
-          \`\`\`
-
-          Available grants:
-          ${lib.concatMapStringsSep "\n" (g: "- " + g) [
-            "Commons"
-            "Core"
-            "Entrust"
-            "Review"
-          ]}
-          EOF
-        '';
-      };
-
-    announcement = pkgs.writeShellApplication {
-      name = "announce-projects";
-      passthru = import ../maintainers/mk-announcement.nix { inherit forgeApps pkgs lib; };
-      text = ''
-        cat <<EOF
-        To generate project announcement, use:
-
-        \`\`\`
-        nix run .#_forge.announcement.<APP_NAME>
-        \`\`\`
-
-        Available apps:
-        ${lib.concatMapStringsSep "\n" (app: "- " + app.name) (lib.attrValues forgeApps)}
-        EOF
-      '';
-    };
+    announcement = import ./packages/announcement.nix { inherit forgeApps pkgs lib; };
   };
   packagesWithNamespace = pkgs.callPackage (forge-lib.flakePackagesWithNamespace {
     namespace = "_forge";
