@@ -1,3 +1,5 @@
+# Packaging reports of the apps, for all grants (`all`) or for one grant
+# (e.g. `Commons`), with a help message (`nix run .#_forge.report`).
 {
   forgeApps,
   pkgs,
@@ -7,9 +9,11 @@
 let
   # Read the list of grants from grants option
   grants = lib.attrNames (
-    (lib.evalModules {
-      modules = [ ../forge/modules/apps/app/ngi/grants.nix ];
-    }).options
+    lib.removeAttrs
+      (lib.evalModules {
+        modules = [ ../modules/apps/app/ngi/grants.nix ];
+      }).options
+      [ "_module" ]
   );
 
   mkReport =
@@ -74,5 +78,25 @@ let
       name = "report-packaging";
       text = "cat ${report}";
     };
+
+  reports = lib.listToAttrs (map (g: lib.nameValuePair g (mkReport g)) grants) // {
+    all = mkReport null;
+  };
 in
-lib.listToAttrs (map (g: lib.nameValuePair g (mkReport g)) grants) // { all = mkReport null; }
+pkgs.writeShellApplication {
+  name = "report-packaging";
+  passthru = reports;
+  text = ''
+    cat <<EOF
+    To generate a packaging report, use:
+
+    \`\`\`
+    nix run .#_forge.report.all      # all grants
+    nix run .#_forge.report.<GRANT>  # single grant
+    \`\`\`
+
+    Available grants:
+    ${lib.concatMapStringsSep "\n" (g: "- " + g) grants}
+    EOF
+  '';
+}
