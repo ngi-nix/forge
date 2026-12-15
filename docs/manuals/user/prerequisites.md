@@ -1,7 +1,7 @@
 # Prerequisites
 
-Linux is currently the only supported operating system for NGI Forge and
-requires the following tools to be installed.
+NGI Forge runs on Linux and requires the following tools to be installed.
+On Windows, use [WSL](#windows-wsl).
 
 ## Nix
 
@@ -71,3 +71,53 @@ ensure the KVM kernel modules are loaded:
 sudo modprobe kvm_intel   # Intel CPUs
 sudo modprobe kvm_amd     # AMD CPUs
 ```
+
+## Windows (WSL)
+
+On Windows 10 (build 19041 or later) and Windows 11, run NGI Forge applications
+in [NixOS-WSL](https://github.com/nix-community/NixOS-WSL), a NixOS distribution
+for the [Windows Subsystem for Linux](https://learn.microsoft.com/en-us/windows/wsl/).
+[WSLg](https://github.com/microsoft/wslg) shows GUI programs as Windows windows.
+The CPU must support hardware virtualization and it must be enabled in the
+BIOS/UEFI settings.
+
+1. Install WSL in PowerShell as administrator, then restart Windows:
+
+```powershell
+wsl --install --no-distribution
+```
+
+2. Download `nixos.wsl` from the
+   [latest NixOS-WSL release](https://github.com/nix-community/NixOS-WSL/releases/latest)
+   and double-click it to install it, or run:
+
+```powershell
+wsl --install --from-file nixos.wsl
+```
+
+3. Open NixOS:
+
+```powershell
+wsl -d NixOS
+```
+
+4. Add these settings to `/etc/nixos/configuration.nix`:
+
+```nix
+nix.settings = {
+  experimental-features = [ "nix-command" "flakes" ];
+  accept-flake-config = true;
+};
+hardware.graphics.enable = true;
+wsl.useWindowsDriver = true;
+```
+
+5. Apply the settings:
+
+```bash
+sudo nixos-rebuild switch
+```
+
+Run the **Program** and **Shell** commands in the NixOS shell. For the
+**Container** runtime, also follow the [Podman](#podman) instructions for NixOS.
+The **NixOS VM** runtime is not supported in WSL.
