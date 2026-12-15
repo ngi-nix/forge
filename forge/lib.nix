@@ -217,9 +217,7 @@
         );
 
     # Application categories (eg. `forge-lib.categories.Development`).
-    categories = lib.listToAttrs (
-      map (c: lib.nameValuePair c.name c) (import ../maintainers/categories-list.nix)
-    );
+    categories = lib.listToAttrs (map (c: lib.nameValuePair c.name c) (import ./lib/categories.nix));
 
     # Re-usable snippets in Markdown format (eg. `forge-lib.snippets.usage app`).
     snippets = import ./lib/snippets.nix { inherit lib; };
