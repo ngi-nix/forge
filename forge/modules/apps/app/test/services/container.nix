@@ -3,6 +3,7 @@
 
   app,
   config,
+  forgeConfig,
   pkgs,
   ...
 }:
@@ -48,7 +49,7 @@
             virtualisation.podman.enable = true;
             virtualisation.containers.enable = true;
             virtualisation.diskSize = 4096;
-            system.stateVersion = "25.11";
+            system.stateVersion = forgeConfig.forge.nixosStateVersion;
             environment.systemPackages = app.programs.packages ++ config.packages ++ [ pkgs.podman-compose ];
           }
           config.nixosConfig

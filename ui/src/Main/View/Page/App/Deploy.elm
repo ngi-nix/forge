@@ -364,9 +364,6 @@ viewPageAppDeployFlake model pageApp deployTarget =
             , "            users.users.root.openssh.authorizedKeys.keys = ["
             , "              # \"ssh-ed25519 AAAA... user@host\""
             , "            ];"
-            , ""
-            , "            # NixOS release of the first installation, keep it unchanged after updates"
-            , "            system.stateVersion = \"25.11\";"
             ]
 
         -- The recipe sets the parameters too, hence `lib.mkForce`.
@@ -402,7 +399,10 @@ viewPageAppDeployFlake model pageApp deployTarget =
                 []
 
         flakeAppModule =
-            [ "          }"
+            [ ""
+            , "            # NixOS release of the first installation, keep it unchanged after updates"
+            , "            system.stateVersion = \"" ++ model.model_config.config_nixosStateVersion ++ "\";"
+            , "          }"
             , ""
             , "          # Application module"
             , "          self.packages.x86_64-linux.apps." ++ pageApp.pageApp_app.app_name ++ ".nixosModules.default"
