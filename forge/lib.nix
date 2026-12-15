@@ -222,7 +222,7 @@
     );
 
     # Re-usable snippets in Markdown format (eg. `forge-lib.snippets.usage app`).
-    snippets = import ../maintainers/snippets-list.nix { inherit lib; };
+    snippets = import ./lib/snippets.nix { inherit lib; };
 
     # Check that the app `appName` declares the `parameters` in `declaredParameters`,
     # with the same types.
