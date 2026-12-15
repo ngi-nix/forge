@@ -335,7 +335,7 @@ in
               '';
 
               nix.enable = false;
-              system.stateVersion = "26.05";
+              system.stateVersion = specialArgs.forgeConfig.forge.nixosStateVersion;
             }
           ];
         };

@@ -38,6 +38,7 @@ type alias Config =
     , config_apps : Dict AppName App
     , config_pkgs : Dict PkgName Pkg
     , config_categories : Dict String Category
+    , config_nixosStateVersion : String
     }
 
 
@@ -47,6 +48,7 @@ initConfig =
     , config_apps = Dict.empty
     , config_pkgs = Dict.empty
     , config_categories = Dict.empty
+    , config_nixosStateVersion = ""
     }
 
 
@@ -59,11 +61,12 @@ decodeCategory =
 
 decodeConfig : Decoder Config
 decodeConfig =
-    Decode.map4 Config
+    Decode.map5 Config
         (Decode.field "repositoryUrl" Decode.string)
         (Decode.field "apps" (Decode.dict Config.decodeApp))
         (Decode.field "pkgs" (Decode.dict Config.decodePkg))
         (Decode.field "categories" (Decode.dict decodeCategory))
+        (Decode.field "nixosStateVersion" Decode.string)
 
 
 categoryMatchesSearch : String -> Dict String Category -> String -> Bool

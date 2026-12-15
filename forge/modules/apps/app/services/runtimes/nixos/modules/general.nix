@@ -1,5 +1,6 @@
 {
   app,
+  forgeConfig,
 
   lib,
   ...
@@ -24,5 +25,5 @@
     reverseProxy.publicPort = app.services.reverseProxy.endpoint.forwardedPort;
   };
 
-  system.stateVersion = "25.11";
+  system.stateVersion = forgeConfig.forge.nixosStateVersion;
 }
