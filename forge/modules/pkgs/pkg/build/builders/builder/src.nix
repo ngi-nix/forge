@@ -8,6 +8,16 @@ let
   fetchers = {
     path = pkg: pkg.source.path;
 
+    # A package using the `identity` builder has no source of its own:
+    # it wraps an existing derivation, and the `src` of that derivation
+    # is the source of the package.
+    identity =
+      pkg:
+      let
+        src = pkg.build.builders.identity.derivation.src or null;
+      in
+      if src == null then "" else src;
+
     git =
       let
         forges = {
@@ -100,7 +110,9 @@ let
   # Determine which source type is used
   sourceType =
     pkg:
-    if pkg.source.path != null then
+    if pkg.build.builders.identity.enable then
+      "identity"
+    else if pkg.source.path != null then
       "path"
     else if pkg.source.git != null then
       "git"
