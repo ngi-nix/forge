@@ -1,7 +1,7 @@
 # List nixpkgs packages maintained by a team.
 #
 # USAGE:
-# nix eval --json -f maintainers/list-nixpkgs.nix packages
+# nix eval --json -f flake/develop/commands/maintenance/nixpkgs/list-nixpkgs.nix packages
 
 {
   pkgs ? import (fetchTarball "https://github.com/NixOS/nixpkgs/archive/master.tar.gz") {

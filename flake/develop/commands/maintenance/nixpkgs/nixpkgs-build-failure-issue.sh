@@ -1,9 +1,9 @@
-#!/usr/bin/env nix-shell
-#! nix-shell -i bash -p bash gh
 #shellcheck shell=bash
-set -euo pipefail
 
-# Usage: ./maintainers/mk-nixpkgs-build-failure-issue.sh <package-name> <hydra-build-job-url> <ngi-project-issue-url>
+# Create a Nixpkgs issue of a build failure of an NGI package, as a sub-issue
+# of the NGI project tracking issue, and add it to the NGI board.
+#
+# Usage: nixpkgs-build-failure-issue <package-name> <hydra-build-job-url> <ngi-project-issue-url>
 #
 # Options:
 #   package-name:           full attribute name of failing package.
@@ -16,7 +16,7 @@ set -euo pipefail
 #                           Example: https://github.com/ngi-nix/projects/issues/103
 
 if [[ $# -ne 3 ]]; then
-	echo "Usage: $0 <package-name> <hydra-build-job-url> <ngi-project-issue-url>" >&2
+	echo "Usage: nixpkgs-build-failure-issue <package-name> <hydra-build-job-url> <ngi-project-issue-url>" >&2
 	exit 1
 fi
 
