@@ -438,13 +438,14 @@ viewPageAppDeployFlake model pageApp deployTarget =
             ]
     in
     div
-        [ style "height" "200px"
+        [ style "height" "300px"
         , style "min-height" "100px"
         , style "overflow-y" "auto"
         , style "resize" "vertical"
         ]
         [ nixCodeBlock <|
             String.join "\n" (flakeHead ++ flakeTargetModules ++ flakeTail ++ reverseProxyConfig ++ flakeAppModule ++ parametersConfig ++ flakeAppConfig ++ devShellTargetPackages ++ flakeEnd)
+        , div [ class "scroll-fade" ] []
         ]
 
 

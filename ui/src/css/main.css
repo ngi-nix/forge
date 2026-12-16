@@ -89,6 +89,16 @@ highlightjs-code pre {
   max-width: 100%;
 }
 
+/* Fades the content at the bottom of a scrolled container into the background.
+   Put it after the content: when scrolled to the end, it is below the content. */
+.scroll-fade {
+  position: sticky;
+  bottom: 0;
+  height: 3em;
+  pointer-events: none;
+  background: linear-gradient(to bottom, transparent, var(--bs-body-bg));
+}
+
 .button.copy:after {
   content: "Copy";
 }
