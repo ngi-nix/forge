@@ -425,8 +425,13 @@ viewPageAppRunSecrets pageApp =
                                 )
                             ]
                         ]
-                    , p [ class "text-body-secondary small mb-0" ]
-                        [ text "Default secrets are insecure and used only for evaluation. "
+                    , div [ class ("mt-3 markdown-alert " ++ gfmAlertClass NoteAlert) ]
+                        [ p [ class "markdown-alert-title" ]
+                            [ gfmAlertIcon NoteAlert
+                            , text (gfmAlertTitle NoteAlert)
+                            ]
+                        , p [ class "mb-1" ]
+                            [ text "Default secrets are insecure and used only for evaluation." ]
                         ]
                     ]
                 ]
