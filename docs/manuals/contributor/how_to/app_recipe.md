@@ -777,9 +777,11 @@ nix run .#apps.<app-name>.container.load
 podman inspect localhost/<app-name>-<service-name>:latest
 ```
 
-Run a container without compose:
+Run a container without compose. The `usage` label of the image shows the
+command, with the published ports, and lists the parameters and secrets:
 
 ```bash
+podman image inspect localhost/<app-name>-<service-name>:latest --format '{{index .Labels "usage"}}'
 podman run --tmpfs /tmp --tmpfs /run localhost/<app-name>-<service-name>:latest
 ```
 
