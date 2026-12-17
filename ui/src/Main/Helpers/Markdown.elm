@@ -121,17 +121,7 @@ renderer =
             \startingIndex items ->
                 case intToGfmAlert startingIndex of
                     Just alertType ->
-                        let
-                            children =
-                                List.concat items
-
-                            alertTitle =
-                                Html.p [ class "markdown-alert-title" ]
-                                    [ gfmAlertIcon alertType
-                                    , Html.text (gfmAlertTitle alertType)
-                                    ]
-                        in
-                        div [ class ("markdown-alert " ++ gfmAlertClass alertType) ] (alertTitle :: children)
+                        viewGfmAlert alertType (List.concat items)
 
                     Nothing ->
                         Html.ol
