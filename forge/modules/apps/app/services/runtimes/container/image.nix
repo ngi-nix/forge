@@ -31,7 +31,7 @@ let
   );
 
   # Parameters which are set when the app is built, with their values.
-  buildTimeParameters = lib.removeAttrs app.parameters (lib.attrNames app.runtimeParameters);
+  buildTimeParameters = app.parameters;
 
   # Directory of the secret files of the component, where they are generated on
   # the first start if `CREDENTIALS_DIRECTORY` is set to it (see `container.nix`).

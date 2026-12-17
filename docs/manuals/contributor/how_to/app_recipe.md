@@ -290,15 +290,17 @@ FORGE_PARAMETER_DB_NAME=example nix run .#apps.my-app.container
 Runtime parameters configure the application, not its infrastructure: ports,
 endpoints, health checks, resources and `usage` are configured when the
 application is built, with `app.parameters.<name>`. Don't set `runtime = true`
-in parameters used there (eg. ports), and use only
-`app.runtimeParameters.<name>` for the parameters with `runtime = true`.
-`app.runtimeParameters` has no other parameters, and a health check which uses
-it is an error.
+in parameters used there (eg. ports): a parameter with `runtime = true` is only
+in `app.runtimeParameters`, and the other parameters are only in
+`app.parameters`. A health check which uses `app.runtimeParameters` is an error.
+To use the default value of a runtime parameter in the recipe, eg. in `usage` or
+in a test, put it in a `let` binding, and use it as the `value` too.
 
 #### When parameters are substituted
 
-`app.parameters.<name>` is substituted when the application is built, and
-`app.runtimeParameters.<name>` when the service starts.
+Each parameter is substituted in one phase only: `app.parameters.<name>` when
+the application is built, and `app.runtimeParameters.<name>` (with
+`runtime = true`) when the service starts.
 
 **`runtime = false`** (default): Nix puts the value of the parameter wherever the
 recipe uses `app.parameters.<name>`, eg. in `process.argv`,
@@ -334,9 +336,7 @@ Users set the variables in the runtimes:
 A container keeps its environment, hence a service restarted in the same
 container keeps the value. `override` and `forge --set` also work with runtime
 parameters: they rebuild the application with another default value, which a
-value set at runtime replaces. A parameter with `runtime = true` which is also
-used through `app.parameters.<name>` has the build time value there, which a
-runtime change doesn't change.
+value set at runtime replaces.
 
 ## Programs
 

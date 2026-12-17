@@ -170,12 +170,19 @@ in
       );
       default = { };
       # Recipes read the values directly, for example `app.parameters.port`.
-      apply = lib.mapAttrs (_: parameter: parameter.value);
+      # Parameters with `runtime = true` are only in `runtimeParameters`, so that
+      # they are substituted only when the services start.
+      apply =
+        parameters:
+        lib.mapAttrs (_: parameter: parameter.value) (
+          lib.filterAttrs (_: parameter: !parameter.runtime) parameters
+        );
       description = ''
         Parameters of the application, to use in the recipe.
 
         In the application configuration, each parameter is its value, for
-        example `config.apps.<name>.parameters.port`.
+        example `config.apps.<name>.parameters.port`. Parameters with
+        `runtime = true` are not here, they are in `runtimeParameters`.
 
         Users can change the values with the `override` function of the
         application output, for example `apps.<name>.override { port = 9090; }`.
@@ -205,8 +212,8 @@ in
       description = ''
         References to the values of the parameters with `runtime = true` at
         runtime, for example `app.runtimeParameters.dbName` is
-        `"''${FORGE_PARAMETER_DB_NAME}"`. Other parameters are not available
-        here, use `app.parameters` for them.
+        `"''${FORGE_PARAMETER_DB_NAME}"`. These parameters are not in
+        `app.parameters`, and the other parameters are only there.
 
         Use them to configure the application in `process.argv` and
         `process.environment`, and in the `configData` files with
@@ -234,11 +241,23 @@ in
       type = lib.types.attrsOf lib.types.str;
       default = lib.mapAttrs' (
         name: value: lib.nameValuePair (forge-lib.parameterEnvName name) (forge-lib.parameterToText value)
-      ) (lib.getAttrs runtimeParameterNames config.parameters);
+      ) (lib.getAttrs runtimeParameterNames config.parameterValues);
       defaultText = lib.literalMD "`FORGE_PARAMETER_<NAME>` and the value of each parameter with `runtime = true`";
       description = ''
         Environment variables of the parameters at runtime, with the values of
         the parameters as defaults (see `runtimeParameters`).
+      '';
+      readOnly = true;
+      internal = true;
+    };
+    parameterValues = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = lib.mapAttrs (_: parameter: parameter.value) declaredParameters;
+      defaultText = lib.literalMD "the `value` of each parameter";
+      description = ''
+        Values of all parameters, with the default values of the parameters with
+        `runtime = true`, for the `override` function, the `forge` command and
+        the UI. Recipes use `parameters` and `runtimeParameters`.
       '';
       readOnly = true;
       internal = true;

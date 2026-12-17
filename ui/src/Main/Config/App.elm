@@ -82,7 +82,7 @@ type alias AppParameter =
     }
 
 
-{-| The values of the parameters are in `parameters`,
+{-| The values of the parameters are in `parameterValues` (`parameters` has no runtime parameters),
 their descriptions in `parameterDescriptions`,
 and the references to the runtime parameters (eg. `${FORGE_PARAMETER_DB_NAME}`)
 in `runtimeParameters`.
@@ -106,7 +106,7 @@ decodeAppParameters =
                             (Dict.get name runtimeReferences |> Maybe.map variableName)
                     )
         )
-        (Decode.field "parameters" (Decode.dict decodeAppParameterValue))
+        (Decode.field "parameterValues" (Decode.dict decodeAppParameterValue))
         (Decode.field "parameterDescriptions" (Decode.dict Decode.string))
         (Decode.oneOf
             [ Decode.field "runtimeParameters" (Decode.dict Decode.string)

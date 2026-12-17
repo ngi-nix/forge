@@ -25,9 +25,10 @@
         Whether the parameter can be changed at runtime, without a rebuild (see
         `apps.<name>.runtimeParameters`).
 
-        Set it only if the recipe uses the parameter to configure the
-        application through `app.runtimeParameters`, not in its infrastructure,
-        like ports, endpoints, health checks or resources.
+        The parameter is then only in `app.runtimeParameters`, not in
+        `app.parameters`. Set it only for parameters which configure the
+        application, not its infrastructure, like ports, endpoints, health
+        checks or resources.
       '';
       example = true;
     };

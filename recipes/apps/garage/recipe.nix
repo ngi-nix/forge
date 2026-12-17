@@ -17,6 +17,10 @@ let
   rpcSecret = secrets.rpc-secret.value;
   accessKey = secrets.default-access-key.value;
   secretKey = secrets.default-secret-key.value;
+
+  # The default value of the `defaultBucket` runtime parameter, for the usage and
+  # the test (`app.parameters` has no runtime parameters).
+  defaultBucket = "garage";
 in
 {
   pkgs.garage = {
@@ -53,13 +57,13 @@ in
 
       By default, Garage runs as a single node cluster, with its layout made
       automatically, and makes an S3 API key with access to the
-      `${app.parameters.defaultBucket}` bucket. The key is `${accessKey}` and its
+      `${defaultBucket}` bucket. The key is `${accessKey}` and its
       secret is `${secretKey}` (generated in NixOS deployments). The region is
       `garage`:
 
       ```
       curl --aws-sigv4 aws:amz:garage:s3 --user ${accessKey}:${secretKey} \
-        -T file.txt http://localhost:${toString app.parameters.s3ApiPort}/${app.parameters.defaultBucket}/file.txt
+        -T file.txt http://localhost:${toString app.parameters.s3ApiPort}/${defaultBucket}/file.txt
       ```
 
       #### Example
@@ -139,7 +143,7 @@ in
         description = "Run as a single node with a default key and bucket.";
       };
       defaultBucket = {
-        value = "garage";
+        value = defaultBucket;
         description = "Name of the default bucket.";
         runtime = true;
       };
@@ -223,9 +227,9 @@ in
       fi
 
       # The single node layout, the default key and the default bucket.
-      $EXEC garage -c ${configFile} bucket list | grep ${app.parameters.defaultBucket}
+      $EXEC garage -c ${configFile} bucket list | grep ${defaultBucket}
 
-      S3="http://localhost:${toString app.parameters.s3ApiPort}/${app.parameters.defaultBucket}/hello.txt"
+      S3="http://localhost:${toString app.parameters.s3ApiPort}/${defaultBucket}/hello.txt"
       echo "hello garage" > /tmp/hello.txt
       curl -s -f --aws-sigv4 aws:amz:garage:s3 --user ${accessKey}:${secretKey} -T /tmp/hello.txt "$S3"
       curl -s -f --aws-sigv4 aws:amz:garage:s3 --user ${accessKey}:${secretKey} "$S3" | grep "hello garage"

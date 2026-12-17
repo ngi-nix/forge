@@ -26,17 +26,18 @@
           );
           unknownSecrets = lib.subtractLists config.secrets secretPlaceholders;
 
-          unknownParameters = lib.filter (parameter: !app.parameters ? ${parameter}) (
+          unknownParameters = lib.filter (parameter: !app.parameterValues ? ${parameter}) (
             config.parameters ++ config.runtimeParameters
           );
 
-          # Parameters which can't be changed at runtime (without `runtime = true`).
-          buildTimeParameters = lib.filter (
-            parameter: app.parameters ? ${parameter} && !app.runtimeParameters ? ${parameter}
+          # Each parameter is substituted only when the app is built, or only when
+          # the service starts (with `runtime = true`).
+          runtimeParametersInParameters = lib.filter (
+            parameter: app.runtimeParameters ? ${parameter}
+          ) config.parameters;
+          buildTimeParametersInRuntimeParameters = lib.filter (
+            parameter: app.parameters ? ${parameter}
           ) config.runtimeParameters;
-
-          # Parameters in both lists, which would get only their runtime value.
-          duplicateParameters = lib.intersectLists config.parameters config.runtimeParameters;
 
           # Values of the placeholders: the values of `parameters`, and the
           # references to the values of `runtimeParameters`, which the runtimes
@@ -91,11 +92,11 @@
             readOnly = true;
             default =
               assert lib.assertMsg (unknownParameters == [ ])
-                "`configData.${config.path}` uses unknown parameters of the app `${app.name}`: ${lib.concatStringsSep ", " unknownParameters}. Available parameters: ${lib.concatStringsSep ", " (lib.attrNames app.parameters)}.";
-              assert lib.assertMsg (buildTimeParameters == [ ])
-                "`configData.${config.path}.runtimeParameters` uses parameters of the app `${app.name}` without `runtime = true`: ${lib.concatStringsSep ", " buildTimeParameters}. Set `runtime = true` in the parameters, or list them in `parameters`.";
-              assert lib.assertMsg (duplicateParameters == [ ])
-                "`configData.${config.path}` lists parameters in both `parameters` and `runtimeParameters`: ${lib.concatStringsSep ", " duplicateParameters}.";
+                "`configData.${config.path}` uses unknown parameters of the app `${app.name}`: ${lib.concatStringsSep ", " unknownParameters}. Available parameters: ${lib.concatStringsSep ", " (lib.attrNames app.parameterValues)}.";
+              assert lib.assertMsg (runtimeParametersInParameters == [ ])
+                "`configData.${config.path}.parameters` uses parameters of the app `${app.name}` with `runtime = true`: ${lib.concatStringsSep ", " runtimeParametersInParameters}. List them in `runtimeParameters`.";
+              assert lib.assertMsg (buildTimeParametersInRuntimeParameters == [ ])
+                "`configData.${config.path}.runtimeParameters` uses parameters of the app `${app.name}` without `runtime = true`: ${lib.concatStringsSep ", " buildTimeParametersInRuntimeParameters}. Set `runtime = true` in the parameters, or list them in `parameters`.";
               assert lib.assertMsg (lib.all (secret: component.secrets ? ${secret}) config.secrets)
                 "`configData.${config.path}.secrets` uses an unknown secret of the component `${component.name}`, available secrets: ${lib.concatStringsSep ", " (lib.attrNames component.secrets)}.";
               assert lib.assertMsg (unknownSecrets == [ ])
