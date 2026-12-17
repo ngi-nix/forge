@@ -26,17 +26,26 @@
     system.stateVersion = forgeConfig.forge.nixosStateVersion;
     environment.systemPackages = app.programs.packages ++ test.packages;
   };
-  testScript = ''
-    machine.start()
-    machine.wait_for_unit("multi-user.target")
-    ${lib.concatMapAttrsStringSep "\n" (
-      name: _: "machine.wait_for_unit(\"${name}.service\")"
-    ) app.services.components}
-    machine.succeed("${pkgs.writeShellScript "${app.name}-test-script" ''
-      set -euo pipefail
-      export FORGE_RUNTIME=nixos
-      ${test.script}
-    ''}")
-  '';
+  testScript =
+    { nodes, ... }:
+    ''
+      machine.start()
+      machine.wait_for_unit("multi-user.target")
+      ${lib.concatMapAttrsStringSep "\n" (
+        name: _: "machine.wait_for_unit(\"${name}.service\")"
+      ) app.services.components}
+    ''
+    # A string is a shell script, which the machine runs,
+    # whereas a function is a Python script for the test driver.
+    + lib.optionalString (builtins.isString test.script) ''
+      machine.succeed("${pkgs.writeShellScript "${app.name}-test-script" ''
+        set -euo pipefail
+        export FORGE_RUNTIME=nixos
+        ${test.script}
+      ''}")
+    ''
+    + lib.optionalString (lib.isFunction test.script) (
+      test.script (lib.intersectAttrs (lib.functionArgs test.script) { inherit nodes; })
+    );
 }).overrideTestDerivation
   (_: lib.optionalAttrs (!test.sandbox) { __noChroot = true; })
