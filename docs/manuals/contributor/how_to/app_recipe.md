@@ -769,13 +769,20 @@ Inspect compose file:
 podman-compose -f ./build-container/<app-name>/compose.yaml config
 ```
 
-Inspect container image:
+Inspect container image, loaded into podman with the `latest` tag, without
+starting the containers:
 
 ```bash
-./build-container/bin/build-oci-images
+nix run .#apps.<app-name>.container.load
+podman inspect localhost/<app-name>-<service-name>:latest
+```
 
-podman load < <service-name>.tar
-podman inspect localhost/<service-name>
+Run a container without compose. The `usage` label of the image shows the
+command, with the published ports, and lists the parameters and secrets:
+
+```bash
+podman image inspect localhost/<app-name>-<service-name>:latest --format '{{index .Labels "usage"}}'
+podman run --tmpfs /tmp --tmpfs /run localhost/<app-name>-<service-name>:latest
 ```
 
 Inspect a running container:
