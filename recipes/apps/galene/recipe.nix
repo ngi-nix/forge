@@ -13,21 +13,23 @@ let
     port
     turnPort
     turnAddress
-    operatorPassword
     ;
+
+  # The default password of the `demo` operator (in containers, in the NixOS VM and in tests).
+  operatorPassword = app.services.components.galene.secrets.operator-password.value;
 
   galene = pkgs.pkgsOriginal.galene;
 
   webUrl = "https://localhost:${toString endpoints.https.forwardedPort}";
 
-  # Directory with the group definitions.
-  # Galene reads one JSON file for each group.
-  groupsDir = pkgs.writeTextDir "demo.json" (
+  # Definition of the `demo` group. Galene reads one JSON file for each group.
+  # The service puts the operator password into the placeholder when it starts.
+  demoGroup = pkgs.writeText "demo.json" (
     builtins.toJSON {
       description = "Demo group";
       public = true;
       users.demo = {
-        password = operatorPassword;
+        password = "__operator-password__";
         permissions = "op";
       };
     }
@@ -57,7 +59,7 @@ in
 
       The web browsers send audio and video through the built-in TURN server on the address `${turnAddress}` and the port `${toString endpoints.turn.forwardedPort}` (UDP and TCP).
 
-      This configuration is for evaluation only. Before you use Galene in production, change the `operatorPassword` parameter, set the `turnAddress` parameter to the public IPv4 address of the server and configure a TLS certificate.
+      This configuration is for evaluation only. Before you use Galene in production, set the `turnAddress` parameter to the public IPv4 address of the server and configure a TLS certificate.
     '';
 
     categories = with forge-lib.categories; [ VideoConference ];
@@ -76,10 +78,6 @@ in
       turnAddress = {
         value = "127.0.0.1";
         description = "Public IPv4 address of the built-in TURN server. The web browsers send audio and video to this address.";
-      };
-      operatorPassword = {
-        value = "demo";
-        description = "Password of the `demo` operator user in the `demo` group.";
       };
     };
 
@@ -108,7 +106,7 @@ in
             "-data"
             "${stateDir}/data"
             "-groups"
-            "${groupsDir}"
+            "$XDG_CONFIG_HOME/galene/groups"
             "-recordings"
             "${stateDir}/recordings"
             "-static"
@@ -118,6 +116,16 @@ in
             mkdir --parents ${stateDir}/data ${stateDir}/recordings
           '';
           packages = [ pkgs.coreutils ];
+          configData."galene/groups/demo.json" = {
+            source = demoGroup;
+            path = "galene/groups/demo.json";
+            secrets = [ "operator-password" ];
+          };
+        };
+        secrets.operator-password = {
+          value = "demo";
+          # The password is put into a JSON string without escapes.
+          description = "Password of the `demo` operator user in the `demo` group. Do not use `\"` or `\\` characters.";
         };
         endpoints = {
           https = {
@@ -164,6 +172,19 @@ in
       $curl $url/ | grep "<title>Gal" >/dev/null
       $curl $url/public-groups.json | grep '"demo"' >/dev/null
       $curl $url/group/demo/.status | grep '"name":"demo"' >/dev/null
+
+      # The group definition of the running service contains the operator password.
+      # Read it through `/proc`, which works for the NixOS service and for the container.
+      for proc in /proc/[0-9]*; do
+        if [ "$(cat $proc/comm 2>/dev/null)" = galene ]; then
+          config_home=$(tr '\0' '\n' <$proc/environ | grep '^XDG_CONFIG_HOME=' | cut --delimiter = --fields 2-)
+          group_file=$proc/root$config_home/galene/groups/demo.json
+        fi
+      done
+      grep --fixed-strings ${lib.escapeShellArg ''"password":${builtins.toJSON operatorPassword}''} "$group_file" >/dev/null
+      if grep --fixed-strings "__operator-password__" "$group_file"; then
+        exit 1
+      fi
 
       # The built-in TURN server listens on the TCP port.
       curl --silent --max-time 5 telnet://localhost:${toString turnPort} </dev/null || [ $? -eq 28 ]
