@@ -6,6 +6,9 @@
   ...
 }:
 
+let
+  app = config.apps.multi-component;
+in
 {
   apps.multi-component = {
     displayName = "Advanced Example";
@@ -106,6 +109,23 @@
       ];
     };
 
+    # Parameters with `runtime = true`, used through `app.runtimeParameters` and
+    # `configData.<file>.runtimeParameters`, can be changed when the services
+    # start, without a rebuild, e.g.
+    # `FORGE_PARAMETER_DB_NAME=greetings nix run .#apps.multi-component.container`.
+    parameters = {
+      dbEnable = {
+        value = true;
+        description = "Whether the web service stores the greetings in the database.";
+        runtime = true;
+      };
+      dbName = {
+        value = "postgres";
+        description = "Name of the database with the greetings.";
+        runtime = true;
+      };
+    };
+
     programs = {
       packages = [ pkgs.hello-web ];
       mainPackage = pkgs.hello-web;
@@ -134,9 +154,9 @@
             postgresql
           ];
           environment = {
-            DB_ENABLE = "true";
+            DB_ENABLE = app.runtimeParameters.dbEnable;
             DB_HOST = "database";
-            DB_NAME = "postgres";
+            DB_NAME = app.runtimeParameters.dbName;
             DB_USER = "postgres";
           };
         };
@@ -165,13 +185,14 @@
         process = {
           configData."postgrest.conf" = {
             text = ''
-              db-uri = "postgresql://postgres@database/postgres"
+              db-uri = "postgresql://postgres@database/@dbName@"
               db-schemas = "public"
               db-anon-role = "postgres"
               server-host = "0.0.0.0"
               server-port = 5001
             '';
             path = "postgrest.conf";
+            runtimeParameters = [ "dbName" ];
           };
           command = pkgs.postgrest;
           argv = [ "$XDG_CONFIG_HOME/postgrest.conf" ];
@@ -244,6 +265,15 @@
         curl="curl --insecure --retry 10 --retry-max-time 120 --retry-all-errors"
         $curl https://localhost/health | grep "OK"
         $curl "https://localhost/api/greetings?id=eq.1" | grep "Hello, world!"
+
+        # Runtime parameter changed without a rebuild (NixOS runtime, which has
+        # the parameters file).
+        parameters=/etc/forge/multi-component/parameters.env
+        if [ -f "$parameters" ]; then
+          echo "FORGE_PARAMETER_DB_ENABLE=false" >> "$parameters"
+          systemctl restart web
+          journalctl -u web | grep "DB_ENABLE=false, skipping"
+        fi
       '';
     };
   };

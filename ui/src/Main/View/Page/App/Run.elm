@@ -1,12 +1,13 @@
 module Main.View.Page.App.Run exposing (..)
 
 import Dict
-import Html exposing (Html, a, br, button, code, details, div, h5, hr, li, p, small, span, summary, text, ul)
-import Html.Attributes exposing (attribute, class, href, id, style, tabindex, target, title)
+import Html exposing (Html, a, br, button, code, col, colgroup, details, div, h5, hr, li, p, small, span, summary, table, tbody, td, text, th, thead, tr, ul)
+import Html.Attributes exposing (attribute, class, href, id, scope, style, tabindex, target, title)
 import Html.Events exposing (stopPropagationOn)
 import Json.Decode as Decode
 import Main.Config exposing (..)
 import Main.Config.App exposing (..)
+import Main.Helpers.GfmAlert exposing (..)
 import Main.Helpers.Html exposing (..)
 import Main.Helpers.Nix exposing (..)
 import Main.Icons exposing (..)
@@ -241,6 +242,20 @@ viewPageAppRunParameters model pageApp command output =
     let
         app =
             pageApp.pageApp_app
+
+        -- Runtime parameters apply to the services only.
+        hasServices =
+            output == "container" || output == "vm"
+
+        -- The environment variables and the default values of the runtime parameters.
+        runtimeParameters =
+            app.app_parameters
+                |> Dict.values
+                |> List.filterMap
+                    (\parameter ->
+                        parameter.appParameter_runtimeVariable
+                            |> Maybe.map (\variable -> ( variable, parameter.appParameter_value ))
+                    )
     in
     if Dict.isEmpty app.app_parameters then
         text ""
@@ -271,21 +286,104 @@ viewPageAppRunParameters model pageApp command output =
                                     |> List.map (\( name, parameter ) -> "--set " ++ shellQuote (name ++ "=" ++ parameter.appParameter_value))
                                )
                 , p [ class "mt-3 mb-1" ] [ text "Parameters:" ]
-                , ul []
-                    (app.app_parameters
-                        |> Dict.toList
-                        |> List.map
-                            (\( name, parameter ) ->
-                                li []
-                                    [ code [] [ text name ]
-                                    , text (" – " ++ parameter.appParameter_description ++ " (default: ")
-                                    , code [] [ text parameter.appParameter_value ]
-                                    , text ")"
-                                    ]
+                , div [ class "table-responsive" ]
+                    [ table [ class "table table-sm align-middle mb-0", style "table-layout" "fixed" ]
+                        [ viewNameDescriptionDefaultColumns
+                        , thead []
+                            [ tr []
+                                [ th [ scope "col" ] [ text "Name" ]
+                                , th [ scope "col" ] [ text "Description" ]
+                                , th [ scope "col" ] [ text "Default" ]
+                                ]
+                            ]
+                        , tbody []
+                            (app.app_parameters
+                                |> Dict.toList
+                                |> List.map
+                                    (\( name, parameter ) ->
+                                        tr []
+                                            [ td [ class "text-break" ] [ code [] [ text name ] ]
+                                            , td []
+                                                [ text parameter.appParameter_description
+                                                , if hasServices then
+                                                    span [ class "ms-2" ] [ viewParameterBadge parameter ]
+
+                                                  else
+                                                    text ""
+                                                ]
+                                            , td [] [ code [] [ text parameter.appParameter_value ] ]
+                                            ]
+                                    )
                             )
-                    )
+                        ]
+                    ]
+                , if hasServices && not (List.isEmpty runtimeParameters) then
+                    viewPageAppRunRuntimeParameters model pageApp output runtimeParameters
+
+                  else
+                    text ""
                 ]
             ]
+
+
+{-| Badge telling whether the parameter can be changed at runtime.
+-}
+viewParameterBadge : AppParameter -> Html Update
+viewParameterBadge parameter =
+    if parameter.appParameter_runtimeVariable /= Nothing then
+        viewStatusBadge
+            "bg-warning-subtle text-warning-emphasis border-warning-subtle"
+            "run time"
+            "Can be changed when the services start, without a rebuild."
+
+    else
+        viewStatusBadge
+            "bg-primary-subtle text-primary-emphasis border-primary-subtle"
+            "build time"
+            "Changing it rebuilds the application."
+
+
+{-| Note on changing the runtime parameters without a rebuild.
+-}
+viewPageAppRunRuntimeParameters : Model -> PageApp -> String -> List ( String, String ) -> Html Update
+viewPageAppRunRuntimeParameters model pageApp output runtimeParameters =
+    div [ class ("mt-3 markdown-alert " ++ gfmAlertClass NoteAlert) ]
+        [ p [ class "markdown-alert-title" ]
+            [ gfmAlertIcon NoteAlert
+            , text (gfmAlertTitle NoteAlert)
+            ]
+        , p [ class "mb-1" ]
+            [ text "Runtime parameters can be changed during runtime, without a rebuild, with the "
+            , code [] [ text "FORGE_PARAMETER_<NAME>" ]
+            , text " environment variables set"
+            , if output == "vm" then
+                span []
+                    [ text " in the "
+                    , code [] [ text ("/etc/forge/" ++ pageApp.pageApp_app.app_name ++ "/parameters.env") ]
+                    , text " file of the NixOS system, followed by a restart of the services."
+                    ]
+
+              else
+                text ":"
+            ]
+        , if output == "container" then
+            bashCodeBlock <|
+                String.join " " <|
+                    (runtimeParameters
+                        |> List.map (\( variable, value ) -> variable ++ "=" ++ shellQuote value)
+                    )
+                        ++ [ String.concat
+                                [ "nix run "
+                                , showForgeInputFlakes model
+                                , "#"
+                                , pageApp.pageApp_app.app_outputName
+                                , ".container"
+                                ]
+                           ]
+
+          else
+            text ""
+        ]
 
 
 {-| The secrets of the app with their insecure default values,
@@ -302,20 +400,38 @@ viewPageAppRunSecrets pageApp =
                 [ hr [] []
                 , details []
                     [ summary [] [ text "Secrets" ]
-                    , ul []
-                        (secrets
-                            |> List.map
-                                (\( componentName, secretName, secret ) ->
-                                    li []
-                                        [ code [] [ text (componentName ++ "." ++ secretName) ]
-                                        , text (" – " ++ secret.appSecret_description ++ " (default: ")
-                                        , code [] [ text secret.appSecret_value ]
-                                        , text ")"
-                                        ]
+                    , div [ class "table-responsive mt-2" ]
+                        [ table [ class "table table-sm align-middle", style "table-layout" "fixed" ]
+                            [ viewNameDescriptionDefaultColumns
+                            , thead []
+                                [ tr []
+                                    [ th [ scope "col" ] [ text "Name" ]
+                                    , th [ scope "col" ] [ text "Description" ]
+                                    , th [ scope "col" ] [ text "Default" ]
+                                    ]
+                                ]
+                            , tbody []
+                                (secrets
+                                    |> List.map
+                                        (\( componentName, secretName, secret ) ->
+                                            tr []
+                                                [ td [ class "text-break" ] [ code [] [ text (componentName ++ "." ++ secretName) ] ]
+                                                , td [] [ text secret.appSecret_description ]
+
+                                                -- Default secrets can be long (eg. 64 hex characters).
+                                                , td [ class "text-break" ] [ code [] [ text secret.appSecret_value ] ]
+                                                ]
+                                        )
                                 )
-                        )
-                    , p [ class "text-body-secondary small mb-0" ]
-                        [ text "Default secrets are insecure and used only for evaluation. "
+                            ]
+                        ]
+                    , div [ class ("mt-3 markdown-alert " ++ gfmAlertClass NoteAlert) ]
+                        [ p [ class "markdown-alert-title" ]
+                            [ gfmAlertIcon NoteAlert
+                            , text (gfmAlertTitle NoteAlert)
+                            ]
+                        , p [ class "mb-1" ]
+                            [ text "Default secrets are insecure and used only for evaluation." ]
                         ]
                     ]
                 ]
@@ -378,4 +494,16 @@ showForgeInputFlakesLatest model =
     String.concat
         [ model.model_config.config_repository
         , "/master"
+        ]
+
+
+{-| Widths of the columns of the tables of the parameters and of the secrets,
+which are the same, so that the tables are aligned.
+-}
+viewNameDescriptionDefaultColumns : Html Update
+viewNameDescriptionDefaultColumns =
+    colgroup []
+        [ col [ style "width" "28%" ] []
+        , col [ style "width" "54%" ] []
+        , col [ style "width" "18%" ] []
         ]

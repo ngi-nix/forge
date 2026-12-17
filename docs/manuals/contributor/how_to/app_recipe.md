@@ -236,6 +236,108 @@ nix run .#forge -- shell my-app --set port=9090
 nix run github:ngi-nix/forge#forge -- run my-app.container --set port=9090
 ```
 
+### Runtime parameters
+
+The `override` function and the `forge` command rebuild the application. To let
+users change a parameter without a rebuild, set `runtime = true` in the
+parameter, and use its value at runtime, `app.runtimeParameters.<name>`. Each is
+a reference to an environment variable, eg. `${FORGE_PARAMETER_DB_NAME}` for the
+`dbName` parameter:
+
+- in `process.argv` and `process.environment`, where it is expanded when the
+  service starts
+- in `process.configData` files, as `@<name>@` with the parameter listed in
+  `runtimeParameters` of the file
+- in scripts of the service, like `process.preStart`, as the environment
+  variable itself (eg. `"$FORGE_PARAMETER_DB_NAME"`)
+
+```nix
+parameters = {
+  dbName = {
+    value = "my-app";
+    description = "Name of the database.";
+    runtime = true;
+  };
+  debug = {
+    value = false;
+    description = "Enable debug logging.";
+    runtime = true;
+  };
+};
+
+services.components.my-app = {
+  process.argv = [ "--database" app.runtimeParameters.dbName ];
+  process.environment.MY_APP_DEBUG = app.runtimeParameters.debug;
+  process.configData."my-app.toml" = {
+    text = ''
+      database = "@dbName@"
+    '';
+    path = "my-app.toml";
+    runtimeParameters = [ "dbName" ];
+  };
+};
+```
+
+If the variable is not set when the service starts, the value of the parameter
+is used. Users set the variables in the environment of the container runtime,
+or in the `/etc/forge/<app-name>/parameters.env` file of the NixOS runtime (see
+[deployment](../../user/deployment.md)):
+
+```bash
+FORGE_PARAMETER_DB_NAME=example nix run .#apps.my-app.container
+```
+
+Runtime parameters configure the application, not its infrastructure: ports,
+endpoints, health checks, resources and `usage` are configured when the
+application is built, with `app.parameters.<name>`. Don't set `runtime = true`
+in parameters used there (eg. ports): a parameter with `runtime = true` is only
+in `app.runtimeParameters`, and the other parameters are only in
+`app.parameters`. A health check which uses `app.runtimeParameters` is an error.
+To use the default value of a runtime parameter in the recipe, eg. in `usage` or
+in a test, put it in a `let` binding, and use it as the `value` too.
+
+#### When parameters are substituted
+
+Each parameter is substituted in one phase only: `app.parameters.<name>` when
+the application is built, and `app.runtimeParameters.<name>` (with
+`runtime = true`) when the service starts.
+
+**`runtime = false`** (default): Nix puts the value of the parameter wherever the
+recipe uses `app.parameters.<name>`, eg. in `process.argv`,
+`process.environment`, endpoints and health checks. In the `configData` files
+with the parameter in `parameters`, `@<name>@` is replaced with the value, and
+the file is in the Nix store. Changing the value rebuilds the application
+(`override`, `forge --set` or `lib.mkForce` in a NixOS configuration). The
+parameter has no environment variable.
+
+**`runtime = true`**: when the application is built, Nix puts the reference to
+the environment variable (eg. `${FORGE_PARAMETER_DB_NAME}`) wherever the recipe
+uses `app.runtimeParameters.<name>`, and in the `configData` files with the
+parameter in `runtimeParameters`. The value of the parameter is the default value
+of the variable. Each time the service starts:
+
+1. If the variable is not set, it is set to its default value.
+1. The references in `process.argv` are expanded.
+1. The variables of `process.environment` with references are set with the
+   references expanded.
+1. The `configData` files with `runtimeParameters` are copied, readable only by
+   the service, and the references in them are replaced with the values. Then,
+   the secrets are put into them.
+1. Scripts of the service, like `process.preStart`, read the variable itself.
+
+Users set the variables in the runtimes:
+
+| Runtime             | Where                                           | Applied                         |
+| ------------------- | ----------------------------------------------- | ------------------------------- |
+| container (compose) | environment of `nix run .#apps.<app>.container` | the containers are recreated    |
+| container (podman)  | `podman run -e FORGE_PARAMETER_<NAME>=value`    | in a new container              |
+| NixOS               | `/etc/forge/<app>/parameters.env`               | `systemctl restart <component>` |
+
+A container keeps its environment, hence a service restarted in the same
+container keeps the value. `override` and `forge --set` also work with runtime
+parameters: they rebuild the application with another default value, which a
+value set at runtime replaces.
+
 ## Programs
 
 Add a `programs` block if the application provides GUI or CLI programs.

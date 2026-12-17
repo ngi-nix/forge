@@ -58,6 +58,7 @@ let
       setup = config.components.${serviceName}.setup or "";
       generateSecrets = generateSecrets serviceName service;
       supervise = true;
+      parameters = app.parameterEnvironment;
     }
   ) componentsWithRuntimeValues;
 in
@@ -290,8 +291,16 @@ in
         name = "${runner.name}-sandbox";
         runtimeInputs = [ pkgs.bubblewrap ];
         text = ''
+          # Pass the parameters set in the environment (see `apps.<name>.runtimeParameters`).
+          parameters=()
+          ${lib.concatMapStringsSep "\n" (env: ''
+            if [ -n "''${${env}+set}" ]; then
+              parameters+=(--setenv ${env} "''$${env}")
+            fi
+          '') (lib.attrNames app.parameterEnvironment)}
           exec bwrap \
             ${lib.escapeShellArgs flags} \
+            "''${parameters[@]}" \
             -- ${lib.getExe runner} "$@"
         '';
         meta.badPlatforms = lib.platforms.darwin; # bubblewrap is not available on macOS
@@ -397,8 +406,20 @@ in
           else
             "service_started";
 
+        environment =
+          name: service:
+          # Parameters passed from the environment of the compose command if they
+          # are set there (`null` value). Otherwise, the runner sets the defaults.
+          lib.mapAttrs (_: _: null) app.parameterEnvironment
+          // lib.optionalAttrs (service.secrets != { } && !config.useDefaultSecrets) {
+            CREDENTIALS_DIRECTORY = secretsDir name;
+          };
+
         serviceComponents = lib.mapAttrs (
           name: service:
+          let
+            serviceEnvironment = environment name service;
+          in
           {
             image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
             ports = forwardedPorts name;
@@ -413,19 +434,17 @@ in
             volumes = [ "${name}-data:${service.process.stateDir}" ];
             labels = [ "ngi-forge.type=component" ];
           }
-          // lib.optionalAttrs (service.secrets != { }) (
-            {
-              # Volume for generated secrets. Used only if `CREDENTIALS_DIRECTORY`
-              # is set to it, otherwise default secrets are used.
-              volumes = [
-                "${name}-data:${service.process.stateDir}"
-                "${name}-secrets:${secretsDir name}"
-              ];
-            }
-            // lib.optionalAttrs (!config.useDefaultSecrets) {
-              environment.CREDENTIALS_DIRECTORY = secretsDir name;
-            }
-          )
+          // lib.optionalAttrs (serviceEnvironment != { }) {
+            environment = serviceEnvironment;
+          }
+          // lib.optionalAttrs (service.secrets != { }) {
+            # Volume for generated secrets. Used only if `CREDENTIALS_DIRECTORY`
+            # is set to it, otherwise default secrets are used.
+            volumes = [
+              "${name}-data:${service.process.stateDir}"
+              "${name}-secrets:${secretsDir name}"
+            ];
+          }
           // lib.optionalAttrs service.healthcheck.enable {
             healthcheck = {
               test = [ "CMD" ] ++ service.healthcheck.test;
@@ -523,7 +542,9 @@ in
           install -D ${composeFile} $out/${app.name}/compose.yaml
         '';
 
-        run-podman = pkgs.writeShellScriptBin "run-podman" ''
+        # Load the images into podman, also with the `latest` tag, so that they
+        # can be run without compose (`podman run localhost/<app>-<component>:latest`).
+        load-oci-images = pkgs.writeShellScriptBin "load-oci-images" ''
           CACHE_DIR="${cacheDir}"
           ${lib.getExe build-oci-images}
 
@@ -531,6 +552,10 @@ in
             podman load --quiet < "${imageTar name image.tag}"
             podman tag ${app.name}-${name}:${image.tag} ${app.name}-${name}:latest
           '') config.result.images}
+        '';
+
+        run-podman = pkgs.writeShellScriptBin "run-podman" ''
+          ${lib.getExe load-oci-images}
 
           ${lib.getExe pkgs.podman-compose} \
             -f ${compose-file}/${app.name}/compose.yaml \
@@ -550,10 +575,14 @@ in
           paths = [
             build-oci-images
             compose-file
+            load-oci-images
             run-podman
             run-container
           ];
           meta.mainProgram = "run-container";
+          # `nix run .#apps.<app>.container.load` loads the images, without
+          # starting the containers.
+          passthru.load = load-oci-images;
         };
   };
 }

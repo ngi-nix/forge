@@ -12,8 +12,15 @@ let
     inherit (app.parameters) rpcPort s3ApiPort adminApiPort;
   };
 
-  # The default value of the RPC secret (in containers, in the NixOS VM and in tests).
-  rpcSecret = app.services.components.garage.secrets.rpc-secret.value;
+  # The default values of the secrets (in containers, in the NixOS VM and in tests).
+  inherit (app.services.components.garage) secrets;
+  rpcSecret = secrets.rpc-secret.value;
+  accessKey = secrets.default-access-key.value;
+  secretKey = secrets.default-secret-key.value;
+
+  # The default value of the `defaultBucket` runtime parameter, for the usage and
+  # the test (`app.parameters` has no runtime parameters).
+  defaultBucket = "garage";
 in
 {
   pkgs.garage = {
@@ -44,6 +51,19 @@ in
 
       ```
       export GARAGE_RPC_SECRET=${rpcSecret}
+      ```
+
+      #### Default bucket
+
+      By default, Garage runs as a single node cluster, with its layout made
+      automatically, and makes an S3 API key with access to the
+      `${defaultBucket}` bucket. The key is `${accessKey}` and its
+      secret is `${secretKey}` (generated in NixOS deployments). The region is
+      `garage`:
+
+      ```
+      curl --aws-sigv4 aws:amz:garage:s3 --user ${accessKey}:${secretKey} \
+        -T file.txt http://localhost:${toString app.parameters.s3ApiPort}/${defaultBucket}/file.txt
       ```
 
       #### Example
@@ -108,15 +128,24 @@ in
     parameters = {
       rpcPort = {
         value = 3900;
-        description = "Port of the Garage RPC, for the nodes of the cluster.";
+        description = "Port of the cluster RPC.";
       };
       s3ApiPort = {
         value = 3901;
-        description = "Port of the Garage S3 API.";
+        description = "Port of the S3 API.";
       };
       adminApiPort = {
         value = 3902;
-        description = "Port of the Garage admin API.";
+        description = "Port of the admin API.";
+      };
+      singleNode = {
+        value = true;
+        description = "Run as a single node with a default key and bucket.";
+      };
+      defaultBucket = {
+        value = defaultBucket;
+        description = "Name of the default bucket.";
+        runtime = true;
       };
     };
 
@@ -130,11 +159,30 @@ in
           "-c"
           "${configFile}"
           "server"
+        ]
+        ++ lib.optionals app.parameters.singleNode [
+          "--single-node"
+          # Also makes the default key.
+          "--default-bucket"
         ];
+        process.environment = lib.optionalAttrs app.parameters.singleNode {
+          GARAGE_DEFAULT_BUCKET = app.runtimeParameters.defaultBucket;
+        };
         secrets.rpc-secret = {
           value = "1799bccfd7411eddcf9ebd316bc1f5287ad12a68094e1c6ac6abde7e6feae1ec";
           description = "Secret shared by the nodes of the cluster, 32 bytes hex encoded.";
           environment = "GARAGE_RPC_SECRET";
+        };
+        secrets.default-access-key = {
+          value = "GK0123456789abcdef01234567";
+          description = "ID of the default S3 API key (with `singleNode`), `GK` and 12 bytes hex encoded.";
+          environment = "GARAGE_DEFAULT_ACCESS_KEY";
+          generator = "printf 'GK%s' \"$(${pkgs.openssl}/bin/openssl rand -hex 12)\"";
+        };
+        secrets.default-secret-key = {
+          value = "f7a1c23ce7ca1e7cd2b4b8d4ad0fce4e2b1e9e1d6f4c3b2a1908f7e6d5c4b3a2";
+          description = "Secret of the default S3 API key (with `singleNode`), 32 bytes hex encoded.";
+          environment = "GARAGE_DEFAULT_SECRET_KEY";
         };
         endpoints = {
           rpc = {
@@ -178,9 +226,13 @@ in
         EXEC="env GARAGE_RPC_SECRET=${rpcSecret}"
       fi
 
-      node_id=$($EXEC garage -c ${configFile} status | awk '/^[0-9a-f]{16}/ {print $1}')
-      $EXEC garage -c ${configFile} layout assign -z dc1 -c 1G "$node_id"
-      $EXEC garage -c ${configFile} layout apply --version 1
+      # The single node layout, the default key and the default bucket.
+      $EXEC garage -c ${configFile} bucket list | grep ${defaultBucket}
+
+      S3="http://localhost:${toString app.parameters.s3ApiPort}/${defaultBucket}/hello.txt"
+      echo "hello garage" > /tmp/hello.txt
+      curl -s -f --aws-sigv4 aws:amz:garage:s3 --user ${accessKey}:${secretKey} -T /tmp/hello.txt "$S3"
+      curl -s -f --aws-sigv4 aws:amz:garage:s3 --user ${accessKey}:${secretKey} "$S3" | grep "hello garage"
 
       $EXEC garage -c ${configFile} bucket create test-bucket
       $EXEC garage -c ${configFile} bucket list | grep test-bucket
