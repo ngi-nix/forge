@@ -75,24 +75,44 @@ type alias AppParameter =
     -- Value as it is written in Nix (eg. `"hello"`).
     , appParameter_nixValue : String
     , appParameter_description : String
+
+    -- Environment variable of the parameter at runtime (eg. `FORGE_PARAMETER_DB_NAME`),
+    -- if it can be changed at runtime, without a rebuild.
+    , appParameter_runtimeVariable : Maybe String
     }
 
 
 {-| The values of the parameters are in `parameters`,
-and their descriptions in `parameterDescriptions`.
+their descriptions in `parameterDescriptions`,
+and the references to the runtime parameters (eg. `${FORGE_PARAMETER_DB_NAME}`)
+in `runtimeParameters`.
 -}
 decodeAppParameters : Decoder (Dict String AppParameter)
 decodeAppParameters =
-    Decode.map2
-        (\values descriptions ->
+    let
+        variableName reference =
+            reference
+                |> String.replace "${" ""
+                |> String.replace "}" ""
+    in
+    Decode.map3
+        (\values descriptions runtimeReferences ->
             values
                 |> Dict.map
                     (\name ( value, nixValue ) ->
-                        AppParameter value nixValue (Dict.get name descriptions |> Maybe.withDefault "")
+                        AppParameter value
+                            nixValue
+                            (Dict.get name descriptions |> Maybe.withDefault "")
+                            (Dict.get name runtimeReferences |> Maybe.map variableName)
                     )
         )
         (Decode.field "parameters" (Decode.dict decodeAppParameterValue))
         (Decode.field "parameterDescriptions" (Decode.dict Decode.string))
+        (Decode.oneOf
+            [ Decode.field "runtimeParameters" (Decode.dict Decode.string)
+            , Decode.succeed Dict.empty
+            ]
+        )
 
 
 {-| Value of a parameter, as it is written on the command line and in Nix.

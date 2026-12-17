@@ -3,6 +3,7 @@
   config,
   app,
   forge-inputs,
+  forge-lib,
   pkgs,
 
   lib,
@@ -24,7 +25,12 @@
     process = lib.mkOption {
       type = lib.types.submodule (
         lib.modules.importApply ./components/process.nix {
-          inherit app forge-inputs pkgs;
+          inherit
+            app
+            forge-inputs
+            forge-lib
+            pkgs
+            ;
           component = config;
         }
       );

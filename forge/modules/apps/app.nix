@@ -8,6 +8,15 @@
   pkgs,
   ...
 }:
+let
+  # The `parameters` before `apply`, which keeps only their values.
+  declaredParameters = options.parameters.type.merge options.parameters.loc options.parameters.definitionsWithLocations;
+
+  # Names of the parameters which can be changed at runtime.
+  runtimeParameterNames = lib.attrNames (
+    lib.filterAttrs (_: parameter: parameter.runtime) declaredParameters
+  );
+in
 {
   imports = [
     ../common/assertions-warnings.nix
@@ -188,12 +197,55 @@
         }
       '';
     };
+    runtimeParameters = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = lib.genAttrs runtimeParameterNames (name: "\${${forge-lib.parameterEnvName name}}");
+      defaultText = lib.literalExpression ''"''${FORGE_PARAMETER_<NAME>}" for each parameter with `runtime = true`'';
+      readOnly = true;
+      description = ''
+        References to the values of the parameters with `runtime = true` at
+        runtime, for example `app.runtimeParameters.dbName` is
+        `"''${FORGE_PARAMETER_DB_NAME}"`. Other parameters are not available
+        here, use `app.parameters` for them.
+
+        Use them to configure the application in `process.argv` and
+        `process.environment`, and in the `configData` files with
+        `configData.<file>.runtimeParameters`. Scripts of the service, like
+        `process.preStart`, can read the environment variables directly.
+
+        When the service starts, each variable is the value set in the runtime,
+        or the value of the parameter:
+
+        - container: in the environment of the command, eg.
+          `FORGE_PARAMETER_DB_NAME=example nix run .#apps.<name>.container`
+        - NixOS: in the `/etc/forge/<name>/parameters.env` file, then restart the
+          services
+
+        Ports, endpoints, health checks and resources are configured when the
+        app is built, use `app.parameters` there.
+      '';
+      example = lib.literalExpression ''
+        {
+          dbName = "''${FORGE_PARAMETER_DB_NAME}";
+        }
+      '';
+    };
+    parameterEnvironment = lib.mkOption {
+      type = lib.types.attrsOf lib.types.str;
+      default = lib.mapAttrs' (
+        name: value: lib.nameValuePair (forge-lib.parameterEnvName name) (forge-lib.parameterToText value)
+      ) (lib.getAttrs runtimeParameterNames config.parameters);
+      defaultText = lib.literalMD "`FORGE_PARAMETER_<NAME>` and the value of each parameter with `runtime = true`";
+      description = ''
+        Environment variables of the parameters at runtime, with the values of
+        the parameters as defaults (see `runtimeParameters`).
+      '';
+      readOnly = true;
+      internal = true;
+    };
     parameterDescriptions = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
-      # The `parameters` before `apply`, which keeps only their values.
-      default = lib.mapAttrs (_: parameter: parameter.description) (
-        options.parameters.type.merge options.parameters.loc options.parameters.definitionsWithLocations
-      );
+      default = lib.mapAttrs (_: parameter: parameter.description) declaredParameters;
       defaultText = lib.literalMD "the `description` of each parameter";
       description = "Descriptions of the parameters, for the UI.";
       readOnly = true;
@@ -456,6 +508,22 @@
 
         clashingProxyPaths = duplicates (endpoint: endpoint.proxy.path) proxiedEndpoints;
 
+        runtimeParameterHealthchecks = lib.attrNames (
+          lib.filterAttrs (
+            _: component: lib.any (lib.hasInfix "\${FORGE_PARAMETER_") component.healthcheck.test
+          ) components
+        );
+
+        # Runtime parameters are environment variables, hence their names must
+        # make valid and unique variable names (`dbName` and `db-name` would both
+        # be `FORGE_PARAMETER_DB_NAME`).
+        invalidRuntimeParameterNames = lib.filter (
+          name: builtins.match "[a-z][A-Za-z0-9_-]*" name == null
+        ) runtimeParameterNames;
+        clashingRuntimeParameterNames = duplicates forge-lib.parameterEnvName (
+          lib.genAttrs runtimeParameterNames lib.id
+        );
+
         # Nginx replaces `proxy.path` with `/`, hence `/api` would make `//items`
         # from `/api/items`.
         invalidStripPrefixEndpoints = lib.attrNames (
@@ -530,6 +598,25 @@
           condition = invalidStripPrefixEndpoints == [ ];
           message = ''
             App '${config.name}': services endpoints with `proxy.stripPrefix` must have `proxy.path` ending with `/`: ${prettyPrint invalidStripPrefixEndpoints}.
+          '';
+        }
+        {
+          # The health checks are not run by a shell, references are not expanded.
+          condition = runtimeParameterHealthchecks == [ ];
+          message = ''
+            App '${config.name}': services.components.<name>.healthcheck.test can't use `runtimeParameters`, use `parameters` instead: ${prettyPrint runtimeParameterHealthchecks}.
+          '';
+        }
+        {
+          condition = invalidRuntimeParameterNames == [ ];
+          message = ''
+            App '${config.name}': names of parameters with `runtime = true` must start with a lowercase letter and contain only letters, digits, `_` and `-`: ${prettyPrint invalidRuntimeParameterNames}.
+          '';
+        }
+        {
+          condition = clashingRuntimeParameterNames == [ ];
+          message = ''
+            App '${config.name}': parameters with `runtime = true` have the same environment variable name: ${prettyPrint clashingRuntimeParameterNames}.
           '';
         }
         {

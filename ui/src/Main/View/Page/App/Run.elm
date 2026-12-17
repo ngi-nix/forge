@@ -7,6 +7,7 @@ import Html.Events exposing (stopPropagationOn)
 import Json.Decode as Decode
 import Main.Config exposing (..)
 import Main.Config.App exposing (..)
+import Main.Helpers.GfmAlert exposing (..)
 import Main.Helpers.Html exposing (..)
 import Main.Helpers.Nix exposing (..)
 import Main.Icons exposing (..)
@@ -241,6 +242,20 @@ viewPageAppRunParameters model pageApp command output =
     let
         app =
             pageApp.pageApp_app
+
+        -- Runtime parameters apply to the services only.
+        hasServices =
+            output == "container" || output == "vm"
+
+        -- The environment variables and the default values of the runtime parameters.
+        runtimeParameters =
+            app.app_parameters
+                |> Dict.values
+                |> List.filterMap
+                    (\parameter ->
+                        parameter.appParameter_runtimeVariable
+                            |> Maybe.map (\variable -> ( variable, parameter.appParameter_value ))
+                    )
     in
     if Dict.isEmpty app.app_parameters then
         text ""
@@ -278,14 +293,84 @@ viewPageAppRunParameters model pageApp command output =
                             (\( name, parameter ) ->
                                 li []
                                     [ code [] [ text name ]
+                                    , if hasServices then
+                                        span [ class "ms-2" ] [ viewParameterBadge parameter ]
+
+                                      else
+                                        text ""
                                     , text (" – " ++ parameter.appParameter_description ++ " (default: ")
                                     , code [] [ text parameter.appParameter_value ]
                                     , text ")"
                                     ]
                             )
                     )
+                , if hasServices && not (List.isEmpty runtimeParameters) then
+                    viewPageAppRunRuntimeParameters model pageApp output runtimeParameters
+
+                  else
+                    text ""
                 ]
             ]
+
+
+{-| Badge telling whether the parameter can be changed at runtime.
+-}
+viewParameterBadge : AppParameter -> Html Update
+viewParameterBadge parameter =
+    if parameter.appParameter_runtimeVariable /= Nothing then
+        viewStatusBadge
+            "bg-warning-subtle text-warning-emphasis border-warning-subtle"
+            "runtime"
+            "Can be changed when the services start, without a rebuild."
+
+    else
+        viewStatusBadge
+            "bg-primary-subtle text-primary-emphasis border-primary-subtle"
+            "build time"
+            "Changing it rebuilds the application."
+
+
+{-| Note on changing the runtime parameters without a rebuild.
+-}
+viewPageAppRunRuntimeParameters : Model -> PageApp -> String -> List ( String, String ) -> Html Update
+viewPageAppRunRuntimeParameters model pageApp output runtimeParameters =
+    div [ class ("mt-3 markdown-alert " ++ gfmAlertClass NoteAlert) ]
+        [ p [ class "markdown-alert-title" ]
+            [ gfmAlertIcon NoteAlert
+            , text (gfmAlertTitle NoteAlert)
+            ]
+        , p [ class "mb-1" ]
+            [ text "Runtime parameters can be changed during runtime, without a rebuild, with the "
+            , code [] [ text "FORGE_PARAMETER_<NAME>" ]
+            , text " environment variables set"
+            , if output == "vm" then
+                span []
+                    [ text " in the "
+                    , code [] [ text ("/etc/forge/" ++ pageApp.pageApp_app.app_name ++ "/parameters.env") ]
+                    , text " file of the NixOS system, followed by a restart of the services."
+                    ]
+
+              else
+                text ":"
+            ]
+        , if output == "container" then
+            bashCodeBlock <|
+                String.join " " <|
+                    (runtimeParameters
+                        |> List.map (\( variable, value ) -> variable ++ "=" ++ shellQuote value)
+                    )
+                        ++ [ String.concat
+                                [ "nix run "
+                                , showForgeInputFlakes model
+                                , "#"
+                                , pageApp.pageApp_app.app_outputName
+                                , ".container"
+                                ]
+                           ]
+
+          else
+            text ""
+        ]
 
 
 {-| The secrets of the app with their insecure default values,

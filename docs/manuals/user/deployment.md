@@ -141,6 +141,19 @@ forge.apps.my-app = {
 
 The application recipe sets the default values too, hence `lib.mkForce`.
 
+Runtime parameters (with `runtime = true` in the application recipe) can also be
+changed on the deployed system, without a rebuild. Set them as
+`FORGE_PARAMETER_<NAME>` variables (eg. `FORGE_PARAMETER_DB_NAME` for the
+`dbName` parameter) in the `/etc/forge/<app-name>/parameters.env` file, and
+restart the services of the application (named after its components). The file
+is created on boot with the runtime parameters and their default values
+commented out, and it is kept after rebuilds:
+
+```bash
+sudo sed -i 's/^# FORGE_PARAMETER_DB_NAME=.*/FORGE_PARAMETER_DB_NAME=example/' /etc/forge/my-app/parameters.env
+sudo systemctl restart my-service
+```
+
 ### Reverse proxy
 
 If reverse proxy is used in the application, set domain name and accept the
@@ -568,6 +581,14 @@ Print a generated secret:
 
 ```bash
 podman cp my-app_my-service_1:/var/lib/forge/secrets/my-app/my-service/secret-key - | tar -xO; echo
+```
+
+Runtime parameters (with `runtime = true` in the application recipe) can be
+changed when the containers start, without a rebuild, with the
+`FORGE_PARAMETER_<NAME>` environment variables:
+
+```bash
+FORGE_PARAMETER_DB_NAME=example nix run .#apps.my-app.container
 ```
 
 The service user in the container must be able to read mounted secret files. With rootless podman, set a file owner or mode which allows it, or

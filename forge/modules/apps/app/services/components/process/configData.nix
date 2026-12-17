@@ -3,6 +3,7 @@
 {
   app,
   component,
+  forge-lib,
   pkgs,
 }:
 { lib, ... }:
@@ -12,9 +13,6 @@
       lib.types.submodule (
         { config, ... }:
         let
-          # Parameter value as text in the file (`toString true` would be "1").
-          toText = value: if lib.isBool value then lib.boolToString value else toString value;
-
           # Names of `__<secret-name>__` placeholders in the file. Read only if the
           # file has secrets, to not read data files.
           secretPlaceholders = lib.optionals (config.secrets != [ ]) (
@@ -27,6 +25,25 @@
             ]
           );
           unknownSecrets = lib.subtractLists config.secrets secretPlaceholders;
+
+          unknownParameters = lib.filter (parameter: !app.parameters ? ${parameter}) (
+            config.parameters ++ config.runtimeParameters
+          );
+
+          # Parameters which can't be changed at runtime (without `runtime = true`).
+          buildTimeParameters = lib.filter (
+            parameter: app.parameters ? ${parameter} && !app.runtimeParameters ? ${parameter}
+          ) config.runtimeParameters;
+
+          # Parameters in both lists, which would get only their runtime value.
+          duplicateParameters = lib.intersectLists config.parameters config.runtimeParameters;
+
+          # Values of the placeholders: the values of `parameters`, and the
+          # references to the values of `runtimeParameters`, which the runtimes
+          # replace when the service starts.
+          placeholders =
+            lib.genAttrs config.parameters (parameter: forge-lib.parameterToText app.parameters.${parameter})
+            // lib.genAttrs config.runtimeParameters (parameter: app.runtimeParameters.${parameter});
         in
         {
           options.parameters = lib.mkOption {
@@ -38,6 +55,20 @@
               app is built.
             '';
             example = [ "port" ];
+          };
+
+          options.runtimeParameters = lib.mkOption {
+            type = lib.types.listOf lib.types.str;
+            default = [ ];
+            description = ''
+              Names of app parameters with `runtime = true` to put into the file with
+              their values at runtime (see `apps.<name>.runtimeParameters`). Each
+              `@<parameter>@` placeholder in the file is replaced when the service
+              starts.
+
+              The file is then copied instead of linked.
+            '';
+            example = [ "dbName" ];
           };
 
           options.secrets = lib.mkOption {
@@ -59,20 +90,19 @@
             internal = true;
             readOnly = true;
             default =
-              assert lib.assertMsg (lib.all (parameter: app.parameters ? ${parameter}) config.parameters)
-                "`configData.${config.path}.parameters` uses an unknown parameter of the app `${app.name}`, available parameters: ${lib.concatStringsSep ", " (lib.attrNames app.parameters)}.";
+              assert lib.assertMsg (unknownParameters == [ ])
+                "`configData.${config.path}` uses unknown parameters of the app `${app.name}`: ${lib.concatStringsSep ", " unknownParameters}. Available parameters: ${lib.concatStringsSep ", " (lib.attrNames app.parameters)}.";
+              assert lib.assertMsg (buildTimeParameters == [ ])
+                "`configData.${config.path}.runtimeParameters` uses parameters of the app `${app.name}` without `runtime = true`: ${lib.concatStringsSep ", " buildTimeParameters}. Set `runtime = true` in the parameters, or list them in `parameters`.";
+              assert lib.assertMsg (duplicateParameters == [ ])
+                "`configData.${config.path}` lists parameters in both `parameters` and `runtimeParameters`: ${lib.concatStringsSep ", " duplicateParameters}.";
               assert lib.assertMsg (lib.all (secret: component.secrets ? ${secret}) config.secrets)
                 "`configData.${config.path}.secrets` uses an unknown secret of the component `${component.name}`, available secrets: ${lib.concatStringsSep ", " (lib.attrNames component.secrets)}.";
               assert lib.assertMsg (unknownSecrets == [ ])
                 "`configData.${config.path}` contains secrets placeholders which are not substituted: ${lib.concatStringsSep ", " unknownSecrets}.";
-              if config.parameters == [ ] then
-                config.source
-              else
-                pkgs.replaceVars config.source (
-                  lib.genAttrs config.parameters (parameter: toText app.parameters.${parameter})
-                );
-            defaultText = lib.literalMD "`source` with the `parameters` put into it";
-            description = "Source file with the `parameters` put into it.";
+              if placeholders == { } then config.source else pkgs.replaceVars config.source placeholders;
+            defaultText = lib.literalMD "`source` with the `parameters` and `runtimeParameters` put into it";
+            description = "Source file with the `parameters` and the references to the `runtimeParameters` put into it.";
           };
         }
       )

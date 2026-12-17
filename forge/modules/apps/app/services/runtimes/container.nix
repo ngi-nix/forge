@@ -58,6 +58,7 @@ let
       setup = config.components.${serviceName}.setup or "";
       generateSecrets = generateSecrets serviceName service;
       supervise = true;
+      parameters = app.parameterEnvironment;
     }
   ) componentsWithRuntimeValues;
 in
@@ -290,8 +291,16 @@ in
         name = "${runner.name}-sandbox";
         runtimeInputs = [ pkgs.bubblewrap ];
         text = ''
+          # Pass the parameters set in the environment (see `apps.<name>.runtimeParameters`).
+          parameters=()
+          ${lib.concatMapStringsSep "\n" (env: ''
+            if [ -n "''${${env}+set}" ]; then
+              parameters+=(--setenv ${env} "''$${env}")
+            fi
+          '') (lib.attrNames app.parameterEnvironment)}
           exec bwrap \
             ${lib.escapeShellArgs flags} \
+            "''${parameters[@]}" \
             -- ${lib.getExe runner} "$@"
         '';
         meta.badPlatforms = lib.platforms.darwin; # bubblewrap is not available on macOS
@@ -397,8 +406,20 @@ in
           else
             "service_started";
 
+        environment =
+          name: service:
+          # Parameters passed from the environment of the compose command if they
+          # are set there (`null` value). Otherwise, the runner sets the defaults.
+          lib.mapAttrs (_: _: null) app.parameterEnvironment
+          // lib.optionalAttrs (service.secrets != { } && !config.useDefaultSecrets) {
+            CREDENTIALS_DIRECTORY = secretsDir name;
+          };
+
         serviceComponents = lib.mapAttrs (
           name: service:
+          let
+            serviceEnvironment = environment name service;
+          in
           {
             image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
             ports = forwardedPorts name;
@@ -413,19 +434,17 @@ in
             volumes = [ "${name}-data:${service.process.stateDir}" ];
             labels = [ "ngi-forge.type=component" ];
           }
-          // lib.optionalAttrs (service.secrets != { }) (
-            {
-              # Volume for generated secrets. Used only if `CREDENTIALS_DIRECTORY`
-              # is set to it, otherwise default secrets are used.
-              volumes = [
-                "${name}-data:${service.process.stateDir}"
-                "${name}-secrets:${secretsDir name}"
-              ];
-            }
-            // lib.optionalAttrs (!config.useDefaultSecrets) {
-              environment.CREDENTIALS_DIRECTORY = secretsDir name;
-            }
-          )
+          // lib.optionalAttrs (serviceEnvironment != { }) {
+            environment = serviceEnvironment;
+          }
+          // lib.optionalAttrs (service.secrets != { }) {
+            # Volume for generated secrets. Used only if `CREDENTIALS_DIRECTORY`
+            # is set to it, otherwise default secrets are used.
+            volumes = [
+              "${name}-data:${service.process.stateDir}"
+              "${name}-secrets:${secretsDir name}"
+            ];
+          }
           // lib.optionalAttrs service.healthcheck.enable {
             healthcheck = {
               test = [ "CMD" ] ++ service.healthcheck.test;

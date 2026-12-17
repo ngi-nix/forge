@@ -22,6 +22,12 @@
   # restarts the service after a failure and forwards termination signals to the
   # service. It also collects orphaned processes when it runs as PID 1.
   supervise ? false,
+  # Environment variables of the app parameters at runtime, with their defaults
+  # (see `apps.<name>.runtimeParameters`). Each variable which is not set is set
+  # to its default. References to the variables are expanded in
+  # `process.environment` and replaced in the `configData` files with
+  # `runtimeParameters`.
+  parameters ? { },
 }:
 # Only the supervisor runs `generateSecrets`, it would be silently ignored otherwise.
 assert lib.assertMsg (
@@ -70,21 +76,55 @@ let
     ) service.secrets}
   '';
 
-  configFilesWithSecrets = lib.filter (file: file.secrets != [ ]) enabledConfigFiles;
+  # Set the parameters which are not set in the environment to their defaults.
+  exportParameters = lib.concatMapAttrsStringSep "\n" (env: default: ''
+    if [ -z "''${${env}+set}" ]; then
+      ${env}=${esc default}
+    fi
+    export ${env}
+  '') parameters;
 
-  # Replace the linked file with a copy readable only by the service, and replace
-  # each `__<secret-name>__` in it with the secret. `replace-secret` reads each
-  # secret from its file, so the secret is not in a command line.
-  replaceConfigSecrets = file: ''
-    install -m 600 ${esc "${file.finalSource}"} "$XDG_CONFIG_HOME"/${esc file.path} || exit 1
-    ${lib.concatMapStrings (secret: ''
-      ${pkgs.replace-secret}/bin/replace-secret ${esc "__${secret}__"} "$CREDENTIALS_DIRECTORY"/${esc secret} "$XDG_CONFIG_HOME"/${esc file.path} || exit 1
-    '') file.secrets}
-  '';
+  # Environment variables with references to the parameters, expanded as
+  # `process.argv`.
+  exportParameterEnvironment = lib.concatMapAttrsStringSep "\n" (
+    name: value: "export ${name}=${quoteArg value}"
+  ) (lib.filterAttrs (_: lib.hasInfix "\${FORGE_PARAMETER_") process.environment);
+
+  configFilesToCopy = lib.filter (
+    file: file.secrets != [ ] || file.runtimeParameters != [ ]
+  ) enabledConfigFiles;
+
+  # Replace the linked file with a copy readable only by the service.
+  #
+  # Replace each reference to a parameter (`${FORGE_PARAMETER_<NAME>}`) in it
+  # with its value, literally.
+  #
+  # Replace each `__<secret-name>__` in it with the secret. `replace-secret`
+  # reads each secret from its file, so the secret is not in a command line.
+  copyConfigFile =
+    file:
+    let
+      target = ''"$XDG_CONFIG_HOME"/${esc file.path}'';
+    in
+    ''
+      install -m 600 ${esc "${file.finalSource}"} ${target} || exit 1
+      ${lib.optionalString (file.runtimeParameters != [ ]) ''
+        content=$(cat ${target}; printf x) || exit 1
+        content=''${content%x}
+        ${lib.concatMapStrings (env: ''
+          content=''${content//${esc "\${${env}}"}/"''$${env}"}
+        '') (lib.attrNames parameters)}
+        printf '%s' "$content" > ${target} || exit 1
+      ''}
+      ${lib.concatMapStrings (secret: ''
+        ${pkgs.replace-secret}/bin/replace-secret ${esc "__${secret}__"} "$CREDENTIALS_DIRECTORY"/${esc secret} ${target} || exit 1
+      '') file.secrets}
+    '';
 
   startScript = pkgs.writeShellScript "${name}-start" ''
     ${exportSecrets}
-    ${lib.concatMapStrings replaceConfigSecrets configFilesWithSecrets}
+    ${exportParameterEnvironment}
+    ${lib.concatMapStrings copyConfigFile configFilesToCopy}
     command=${esc (if lib.isDerivation command then lib.getExe command else command)}
     args=(${lib.concatMapStringsSep " " quoteArg process.argv})
 
@@ -155,6 +195,7 @@ pkgs.writeShellApplication {
   text = ''
     XDG_CONFIG_HOME=''${XDG_CONFIG_HOME:-$(mktemp --directory)}
     export XDG_CONFIG_HOME
+    ${exportParameters}
     ${lib.concatMapStrings linkConfigFile enabledConfigFiles}
     ${if supervise then runSupervisor else "exec ${startScript}"}
   '';

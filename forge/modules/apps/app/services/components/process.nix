@@ -3,6 +3,7 @@
   app,
   component,
   forge-inputs,
+  forge-lib,
   pkgs,
 }:
 { lib, ... }:
@@ -11,7 +12,14 @@
     (lib.modules.importApply (forge-inputs.nixpkgs + "/lib/services/config-data.nix") {
       inherit pkgs;
     })
-    (lib.modules.importApply ./process/configData.nix { inherit app component pkgs; })
+    (lib.modules.importApply ./process/configData.nix {
+      inherit
+        app
+        component
+        forge-lib
+        pkgs
+        ;
+    })
   ];
 
   options = {
