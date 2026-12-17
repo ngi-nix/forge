@@ -1,6 +1,7 @@
 module Main.Helpers.GfmAlert exposing (..)
 
-import Html exposing (Html)
+import Html exposing (Html, div, p, text)
+import Html.Attributes exposing (class)
 import Main.Icons exposing (iconChatLeftExclamation, iconExclamationOctagon, iconExclamationTriangle, iconInfoCircle, iconLightbulb)
 
 
@@ -129,3 +130,17 @@ findGfmAlert text =
     allGfmAlerts
         |> List.filter (\alert -> String.startsWith (gfmAlertPrefix alert) text)
         |> List.head
+
+
+{-| Box of `alert` (eg. a warning) with its icon and title, followed by
+`children`.
+-}
+viewGfmAlert : GfmAlert -> List (Html msg) -> Html msg
+viewGfmAlert alert children =
+    div [ class ("markdown-alert " ++ gfmAlertClass alert) ]
+        (p [ class "markdown-alert-title" ]
+            [ gfmAlertIcon alert
+            , text (gfmAlertTitle alert)
+            ]
+            :: children
+        )
