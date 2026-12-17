@@ -53,7 +53,7 @@ lib.mapAttrs (
       MATRIX_URL = "https://matrix.to/#/#ngi-forge:matrix.org";
       TEAM_URL = "https://nixos.org/community/teams/ngi";
       NIX_URL = "https://nix.dev";
-      SURVEY_URL = "https://cryptpad.ngi.nixos.org/form/#/2/form/view/3X1lzb3+XxsLUq-TygwGn-R3aHcvwuNo3L7Ya8Z1VWo/";
+      SURVEY_URL = "https://forms.ngi.nixos.org/feedback";
       MASTODON_URL = "https://mastodon.social/@ngiforge";
     };
 

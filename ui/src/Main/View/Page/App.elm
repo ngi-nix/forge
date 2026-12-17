@@ -182,7 +182,7 @@ viewPageAppFeedback model =
             ]
             [ text "Tried this app? We'd love to "
             , a
-                [ href "https://cryptpad.ngi.nixos.org/form/#/2/form/view/3X1lzb3+XxsLUq-TygwGn-R3aHcvwuNo3L7Ya8Z1VWo/"
+                [ href "https://forms.ngi.nixos.org/feedback"
                 , target "_blank"
                 , rel "noopener"
                 , class "alert-link"
