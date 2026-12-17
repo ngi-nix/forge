@@ -70,24 +70,31 @@
           }
           config.nixosConfig
         ];
-        testScript = ''
-          machine.start()
-          machine.wait_for_unit("multi-user.target")
-          machine.succeed("COMPOSE_OVERRIDE_FILE=${composeOverrideFile} ${lib.getExe containerRuntime.result.build} --detach")
-          ${lib.concatMapStringsSep "\n" (port: ''
-            machine.wait_for_open_port(${toString port})
-          '') publishedPorts}
-          ${lib.concatMapAttrsStringSep "\n" (
-            componentName: component:
-            lib.optionalString component.healthcheck.enable ''
-              machine.wait_until_succeeds("podman ps --quiet --filter label=com.docker.compose.service=${componentName} --filter health=healthy | grep -q .")
-            ''
-          ) app.services.components}
-          machine.succeed("${pkgs.writeShellScript "${app.name}-container-test-script" ''
-            set -euo pipefail
-            ${config.script}
-          ''}")
-        '';
+        testScript =
+          { nodes, ... }:
+          ''
+            machine.start()
+            machine.wait_for_unit("multi-user.target")
+            machine.succeed("COMPOSE_OVERRIDE_FILE=${composeOverrideFile} ${lib.getExe containerRuntime.result.build} --detach")
+            ${lib.concatMapStringsSep "\n" (port: ''
+              machine.wait_for_open_port(${toString port})
+            '') publishedPorts}
+            ${lib.concatMapAttrsStringSep "\n" (
+              componentName: component:
+              lib.optionalString component.healthcheck.enable ''
+                machine.wait_until_succeeds("podman ps --quiet --filter label=com.docker.compose.service=${componentName} --filter health=healthy | grep -q .")
+              ''
+            ) app.services.components}
+          ''
+          + lib.optionalString (builtins.isString config.script) ''
+            machine.succeed("${pkgs.writeShellScript "${app.name}-container-test-script" ''
+              set -euo pipefail
+              ${config.script}
+            ''}")
+          ''
+          + lib.optionalString (lib.isFunction config.script) (
+            config.script (lib.intersectAttrs (lib.functionArgs config.script) { inherit nodes; })
+          );
       }).overrideTestDerivation
         (_: lib.optionalAttrs (!config.sandbox) { __noChroot = true; })
     );

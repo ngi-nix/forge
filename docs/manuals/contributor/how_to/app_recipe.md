@@ -885,6 +885,29 @@ Run all tests:
 nix build .#apps.<app-name>.test --print-build-logs
 ```
 
+A test can also be written in Python, in the driver of the test, with its `machine` in scope:
+the type of `test.services.script` chooses:
+a string is considered to be a shell script that runs inside the `machine`,
+and a function is considered to be Python in the driver:
+
+```nix
+test.services = {
+  script =
+    { nodes, ... }:
+    ''
+      journal = machine.succeed("journalctl --unit my-service.service")
+      assert "Successfully loaded plugin" in journal
+      machine.wait_until_succeeds("curl --fail --silent http://localhost:8080/health")
+    '';
+};
+```
+
+The Python utilities available in the driver
+are documented [in the NixOS manual](https://nixos.org/manual/nixos/stable/#ssec-test-script).
+
+The function is given an attrset containing `nodes.machine`
+to introspect on the NixOS configuration of the `machine`.
+
 Run program test:
 
 ```bash

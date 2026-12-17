@@ -10,18 +10,30 @@
   options = {
     testScript = lib.mkOption {
       internal = true;
-      type = lib.types.str;
-      default = ''
-        machine.start()
-        machine.wait_for_unit("multi-user.target")
-        ${lib.concatMapAttrsStringSep "\n" (
-          name: _: "machine.wait_for_unit(\"${name}.service\")"
-        ) app.services.components}
-        machine.succeed("${pkgs.writeShellScript "${app.name}-test-script" ''
-          set -euo pipefail
-          ${config.script}
-        ''}")
-      '';
+      # A function of the nodes, which the driver calls with them: the Python of the test is
+      # applied to the same nodes, so it can read the configuration of the machine that the
+      # test evaluates, and one that ignores them is called with the arguments it takes.
+      type = lib.types.functionTo lib.types.lines;
+      default =
+        { nodes, ... }:
+        ''
+          machine.start()
+          machine.wait_for_unit("multi-user.target")
+          ${lib.concatMapAttrsStringSep "\n" (
+            name: _: "machine.wait_for_unit(\"${name}.service\")"
+          ) app.services.components}
+        ''
+        # A string is a shell script, which the machine runs; a function is Python of the
+        # driver, appended at its top level, where an indented line would not be valid code.
+        + lib.optionalString (builtins.isString config.script) ''
+          machine.succeed("${pkgs.writeShellScript "${app.name}-test-script" ''
+            set -euo pipefail
+            ${config.script}
+          ''}")
+        ''
+        + lib.optionalString (lib.isFunction config.script) (
+          config.script (lib.intersectAttrs (lib.functionArgs config.script) { inherit nodes; })
+        );
       description = "Python test script passed to the NixOS test driver.";
     };
 
