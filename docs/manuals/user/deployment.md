@@ -591,6 +591,14 @@ changed when the containers start, without a rebuild, with the
 FORGE_PARAMETER_DB_NAME=example nix run .#apps.my-app.container
 ```
 
+To run the containers without compose, load the images into podman with the
+`latest` tag, and see their runtime parameters in the image labels:
+
+```bash
+nix run .#apps.my-app.container.load
+podman image inspect localhost/my-app-my-service:latest
+```
+
 The service user in the container must be able to read mounted secret files. With rootless podman, set a file owner or mode which allows it, or
 run podman as `root`.
 
