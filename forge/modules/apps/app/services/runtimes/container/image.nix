@@ -8,10 +8,28 @@
   runtimeConfig ? {
     packages = [ ];
   },
+  forge-lib,
   pkgs,
   lib,
   ...
 }:
+let
+  # Runtime parameters of the app, by environment variable (see
+  # `apps.<name>.runtimeParameters`), for the users of the image.
+  runtimeParameters = lib.listToAttrs (
+    map (
+      name:
+      let
+        variable = forge-lib.parameterEnvName name;
+      in
+      lib.nameValuePair variable {
+        parameter = name;
+        description = app.parameterDescriptions.${name};
+        default = app.parameterEnvironment.${variable};
+      }
+    ) (lib.attrNames app.runtimeParameters)
+  );
+in
 {
   name = "${app.name}-${serviceName}";
 
@@ -63,6 +81,17 @@
     Labels = {
       ngi-forge = "true";
       "ngi-forge.type" = "component";
+    }
+    // lib.optionalAttrs (runtimeParameters != { }) {
+      "ngi-forge.parameters" = builtins.toJSON runtimeParameters;
+    }
+    # https://github.com/opencontainers/image-spec/blob/main/annotations.md
+    // lib.filterAttrs (_: value: value != null && value != "") {
+      "org.opencontainers.image.title" = app.displayName;
+      "org.opencontainers.image.description" = app.description;
+      "org.opencontainers.image.url" = app.links.website;
+      "org.opencontainers.image.source" = app.links.source;
+      "org.opencontainers.image.documentation" = app.links.docs;
     };
   };
 }
