@@ -523,7 +523,9 @@ in
           install -D ${composeFile} $out/${app.name}/compose.yaml
         '';
 
-        run-podman = pkgs.writeShellScriptBin "run-podman" ''
+        # Load the images into podman, also with the `latest` tag, so that they
+        # can be run without compose (`podman run localhost/<app>-<component>:latest`).
+        load-oci-images = pkgs.writeShellScriptBin "load-oci-images" ''
           CACHE_DIR="${cacheDir}"
           ${lib.getExe build-oci-images}
 
@@ -531,6 +533,10 @@ in
             podman load --quiet < "${imageTar name image.tag}"
             podman tag ${app.name}-${name}:${image.tag} ${app.name}-${name}:latest
           '') config.result.images}
+        '';
+
+        run-podman = pkgs.writeShellScriptBin "run-podman" ''
+          ${lib.getExe load-oci-images}
 
           ${lib.getExe pkgs.podman-compose} \
             -f ${compose-file}/${app.name}/compose.yaml \
@@ -550,10 +556,14 @@ in
           paths = [
             build-oci-images
             compose-file
+            load-oci-images
             run-podman
             run-container
           ];
           meta.mainProgram = "run-container";
+          # `nix run .#apps.<app>.container.load` loads the images, without
+          # starting the containers.
+          passthru.load = load-oci-images;
         };
   };
 }
