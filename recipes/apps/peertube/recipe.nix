@@ -7,13 +7,13 @@
 }:
 let
   app = config.apps.peertube;
-  endpoints = app.services.components.peertube.endpoints;
+  component = app.services.components.peertube;
+  inherit (component) endpoints;
   stateDir = "/var/lib/peertube";
 
   inherit (app.parameters)
     port
     hostname
-    adminPassword
     smtpHostname
     smtpPort
     ;
@@ -23,7 +23,15 @@ let
     else
       app.parameters.smtpFromAddress;
 
+  adminPassword = component.secrets.admin-password.value;
+
   peertube = pkgs.pkgsOriginal.peertube;
+
+  # The `config` library reads these settings from environment variables.
+  # The service exports the secrets in these variables.
+  environmentConfigFile = (pkgs.formats.json { }).generate "custom-environment-variables.json" {
+    secrets.peertube = component.secrets.secret.environment;
+  };
 
   # Settings as in the NixOS module `services.peertube`.
   configFile = (pkgs.formats.json { }).generate "production.json" {
@@ -57,9 +65,6 @@ let
       tls = smtpPort == 465;
       from_address = smtpFromAddress;
     };
-    # For evaluation only: this secret is in the world-readable Nix store.
-    # In production, use a secret that is not in the Nix store.
-    secrets.peertube = "demo-secret-do-not-use-in-production";
     storage = lib.genAttrs' [
       "tmp"
       "tmp_persistent"
@@ -104,7 +109,7 @@ in
       The web interface is available on [http://${hostname}:${toString endpoints.web.forwardedPort}](http://${hostname}:${toString endpoints.web.forwardedPort}).
       Log in with the user `root` and the password `${adminPassword}`.
 
-      This configuration is for evaluation only. Before you use PeerTube in production, change the `adminPassword` and `hostname` parameters, replace the `secrets.peertube` value and configure TLS and a reverse proxy.
+      Before you use PeerTube in production, change the `hostname` parameter and configure TLS and a reverse proxy.
       To send emails, set the `smtpHostname`, `smtpPort` and `smtpFromAddress` parameters. If the SMTP server requires a login, give it in the `NODE_CONFIG` environment variable of the `peertube` service component, for example `{"smtp":{"username":"...","password":"..."}}`. Do not put the SMTP password in a parameter, because parameters are stored in the Nix store.
     '';
 
@@ -120,10 +125,6 @@ in
       hostname = {
         value = "localhost";
         description = "Host name of the server. PeerTube uses it to make the URLs of the instance.";
-      };
-      adminPassword = {
-        value = "peertube";
-        description = "Initial password of the `root` user. PeerTube uses it only when it creates the `root` user.";
       };
       smtpHostname = {
         value = "";
@@ -178,6 +179,7 @@ in
             mkdir --parents ${stateDir}/config
             ln --symbolic --force ${peertube}/config/default.yaml ${stateDir}/config/default.yaml
             ln --symbolic --force ${configFile} ${stateDir}/config/production.json
+            ln --symbolic --force ${environmentConfigFile} ${stateDir}/config/custom-environment-variables.json
 
             cd ${peertube}
             exec node dist/server
@@ -191,9 +193,17 @@ in
             NPM_CONFIG_CACHE = "${stateDir}/cache/npm";
             NPM_CONFIG_PREFIX = "${peertube}";
             HF_HOME = "${stateDir}/cache/huggingface";
-            # PeerTube uses it only when it creates the `root` user.
-            PT_INITIAL_ROOT_PASSWORD = adminPassword;
           };
+        };
+        secrets.secret = {
+          value = "insecure-default-secret";
+          description = "Secret of the instance (`secrets.peertube` in the PeerTube configuration), for example to encrypt the two-factor authentication secrets.";
+          environment = "PEERTUBE_SECRET";
+        };
+        secrets.admin-password = {
+          value = "peertube";
+          description = "Initial password of the `root` user. PeerTube uses it only when it creates the `root` user.";
+          environment = "PT_INITIAL_ROOT_PASSWORD";
         };
         endpoints.web.port = port;
         healthcheck = {
