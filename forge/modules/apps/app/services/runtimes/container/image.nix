@@ -30,8 +30,16 @@ let
     ) (lib.attrNames app.runtimeParameters)
   );
 
+  # Parameters which are set when the app is built, with their values.
+  buildTimeParameters = lib.removeAttrs app.parameters (lib.attrNames app.runtimeParameters);
+
+  # Directory of the secret files of the component, where they are generated on
+  # the first start if `CREDENTIALS_DIRECTORY` is set to it (see `container.nix`).
+  secretsDir = "/var/lib/forge/secrets/${app.name}/${serviceName}";
+
   # How to run the image without compose (see `container.load`), with the
-  # `tmpfs` mounts and the published ports of compose.
+  # `tmpfs` mounts and the published ports of compose, and the parameters and
+  # secrets of the app.
   usage =
     let
       ports = map (
@@ -47,17 +55,45 @@ let
         ++ [ "localhost/${app.name}-${serviceName}:latest" ]
       );
 
-      describeParameter =
+      section =
+        title: lines:
+        lib.optionals (lines != [ ]) (
+          [
+            ""
+            title
+          ]
+          ++ lines
+        );
+
+      describeRuntimeParameter =
         variable: parameter: "  ${variable}: ${parameter.description} Default: ${parameter.default}";
+
+      describeBuildTimeParameter =
+        name: value:
+        "  ${name}: ${app.parameterDescriptions.${name}} Value: ${forge-lib.parameterToText value}";
+
+      # A secret is a file named after it, read from `CREDENTIALS_DIRECTORY` (the
+      # runner sets `secret.environment` from the file, not from the environment
+      # of the container).
+      describeSecret = name: secret: "  ${name}: ${secret.description}";
     in
     lib.concatStringsSep "\n" (
       [ command ]
-      ++ lib.optionals (runtimeParameters != { }) (
-        [
+      ++ section "Runtime parameters (set with -e):" (
+        lib.mapAttrsToList describeRuntimeParameter runtimeParameters
+      )
+      ++ section "Build-time parameters (changed with a rebuild):" (
+        lib.mapAttrsToList describeBuildTimeParameter buildTimeParameters
+      )
+      ++ section "Secrets (files in CREDENTIALS_DIRECTORY):" (
+        lib.mapAttrsToList describeSecret service.secrets
+        ++ lib.optionals (service.secrets != { }) [
           ""
-          "Runtime parameters:"
+          "  Without CREDENTIALS_DIRECTORY, insecure default secrets are used, for"
+          "  evaluation only. To generate the secrets on the first start, or to use"
+          "  own secret files, set it to a directory in a volume:"
+          "  -e CREDENTIALS_DIRECTORY=${secretsDir} -v ${app.name}-${serviceName}-secrets:${secretsDir}"
         ]
-        ++ lib.mapAttrsToList describeParameter runtimeParameters
       )
     );
 in
