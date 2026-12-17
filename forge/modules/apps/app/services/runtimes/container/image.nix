@@ -29,6 +29,37 @@ let
       }
     ) (lib.attrNames app.runtimeParameters)
   );
+
+  # How to run the image without compose (see `container.load`), with the
+  # `tmpfs` mounts and the published ports of compose.
+  usage =
+    let
+      ports = map (
+        endpoint:
+        "-p ${toString endpoint.forwardedPort}:${toString endpoint.port}"
+        + lib.optionalString (endpoint.protocol == "udp") "/udp"
+      ) (lib.attrValues service.endpoints);
+
+      command = lib.concatStringsSep " " (
+        [ "podman run --tmpfs /tmp --tmpfs /run" ]
+        ++ ports
+        ++ lib.optional (runtimeParameters != { }) "[-e FORGE_PARAMETER_<NAME>=value ...]"
+        ++ [ "localhost/${app.name}-${serviceName}:latest" ]
+      );
+
+      describeParameter =
+        variable: parameter: "  ${variable}: ${parameter.description} Default: ${parameter.default}";
+    in
+    lib.concatStringsSep "\n" (
+      [ command ]
+      ++ lib.optionals (runtimeParameters != { }) (
+        [
+          ""
+          "Runtime parameters:"
+        ]
+        ++ lib.mapAttrsToList describeParameter runtimeParameters
+      )
+    );
 in
 {
   name = "${app.name}-${serviceName}";
@@ -81,6 +112,8 @@ in
     Labels = {
       ngi-forge = "true";
       "ngi-forge.type" = "component";
+      # Conventional label, shown by `podman image inspect`.
+      inherit usage;
     }
     // lib.optionalAttrs (runtimeParameters != { }) {
       "ngi-forge.parameters" = builtins.toJSON runtimeParameters;
