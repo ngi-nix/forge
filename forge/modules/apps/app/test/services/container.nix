@@ -31,6 +31,18 @@
             + lib.optionalString (endpoint.protocol == "udp") "/udp"
           ) (lib.filter (endpoint: endpoint.forwardedPort != endpoint.port) endpoints);
 
+        # The TCP ports that the endpoints publishes on the machine,
+        # and therefore the ones to wait for.
+        publishedPorts = lib.unique (
+          lib.concatLists (
+            lib.mapAttrsToList (
+              name: endpoints:
+              # `wait_for_open_port` speaks TCP, so the endpoints of that protocol only.
+              lib.concatMap (endpoint: lib.optional (endpoint.protocol == "tcp") endpoint.port) endpoints
+            ) app.services.result.endpoints
+          )
+        );
+
         composeOverrideFile = pkgs.writeText "${app.name}-compose-test.yaml" (
           lib.generators.toYAML { } {
             services = lib.filterAttrs (_: service: service.ports != [ ]) (
@@ -47,7 +59,14 @@
             virtualisation.containers.enable = true;
             virtualisation.diskSize = 4096;
             system.stateVersion = "25.11";
-            environment.systemPackages = app.programs.packages ++ config.packages ++ [ pkgs.podman-compose ];
+            environment.systemPackages =
+              app.programs.packages
+              ++ config.packages
+              ++ [
+                pkgs.podman-compose
+                # `wait_for_open_port` runs `nc -z` in the machine.
+                pkgs.netcat-openbsd
+              ];
           }
           config.nixosConfig
         ];
@@ -55,6 +74,15 @@
           machine.start()
           machine.wait_for_unit("multi-user.target")
           machine.succeed("COMPOSE_OVERRIDE_FILE=${composeOverrideFile} ${lib.getExe containerRuntime.result.build} --detach")
+          ${lib.concatMapStringsSep "\n" (port: ''
+            machine.wait_for_open_port(${toString port})
+          '') publishedPorts}
+          ${lib.concatMapAttrsStringSep "\n" (
+            componentName: component:
+            lib.optionalString component.healthcheck.enable ''
+              machine.wait_until_succeeds("podman ps --quiet --filter label=com.docker.compose.service=${componentName} --filter health=healthy | grep -q .")
+            ''
+          ) app.services.components}
           machine.succeed("${pkgs.writeShellScript "${app.name}-container-test-script" ''
             set -euo pipefail
             ${config.script}
