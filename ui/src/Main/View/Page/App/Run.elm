@@ -1,12 +1,13 @@
 module Main.View.Page.App.Run exposing (..)
 
 import Dict
-import Html exposing (Html, a, br, button, code, details, div, h5, hr, li, p, small, span, summary, text, ul)
-import Html.Attributes exposing (attribute, class, href, id, style, tabindex, target, title)
+import Html exposing (Html, a, br, button, code, col, colgroup, details, div, h5, hr, li, p, small, span, summary, table, tbody, td, text, th, thead, tr, ul)
+import Html.Attributes exposing (attribute, class, href, id, scope, style, tabindex, target, title)
 import Html.Events exposing (stopPropagationOn)
 import Json.Decode as Decode
 import Main.Config exposing (..)
 import Main.Config.App exposing (..)
+import Main.Helpers.GfmAlert exposing (..)
 import Main.Helpers.Html exposing (..)
 import Main.Helpers.Nix exposing (..)
 import Main.Icons exposing (..)
@@ -271,17 +272,15 @@ viewPageAppRunParameters model pageApp command output =
                                     |> List.map (\( name, parameter ) -> "--set " ++ shellQuote (name ++ "=" ++ parameter.appParameter_value))
                                )
                 , p [ class "mt-3 mb-1" ] [ text "Parameters:" ]
-                , ul []
+                , viewNameDescriptionDefaultTable "mb-0"
                     (app.app_parameters
                         |> Dict.toList
                         |> List.map
                             (\( name, parameter ) ->
-                                li []
-                                    [ code [] [ text name ]
-                                    , text (" – " ++ parameter.appParameter_description ++ " (default: ")
-                                    , code [] [ text parameter.appParameter_value ]
-                                    , text ")"
-                                    ]
+                                { name = name
+                                , description = parameter.appParameter_description
+                                , default = parameter.appParameter_value
+                                }
                             )
                     )
                 ]
@@ -302,20 +301,25 @@ viewPageAppRunSecrets pageApp =
                 [ hr [] []
                 , details []
                     [ summary [] [ text "Secrets" ]
-                    , ul []
-                        (secrets
-                            |> List.map
-                                (\( componentName, secretName, secret ) ->
-                                    li []
-                                        [ code [] [ text (componentName ++ "." ++ secretName) ]
-                                        , text (" – " ++ secret.appSecret_description ++ " (default: ")
-                                        , code [] [ text secret.appSecret_value ]
-                                        , text ")"
-                                        ]
-                                )
-                        )
-                    , p [ class "text-body-secondary small mb-0" ]
-                        [ text "Default secrets are insecure and used only for evaluation. "
+                    , div [ class "mt-2" ]
+                        [ viewNameDescriptionDefaultTable ""
+                            (secrets
+                                |> List.map
+                                    (\( componentName, secretName, secret ) ->
+                                        { name = componentName ++ "." ++ secretName
+                                        , description = secret.appSecret_description
+                                        , default = secret.appSecret_value
+                                        }
+                                    )
+                            )
+                        ]
+                    , div [ class ("mt-3 markdown-alert " ++ gfmAlertClass NoteAlert) ]
+                        [ p [ class "markdown-alert-title" ]
+                            [ gfmAlertIcon NoteAlert
+                            , text (gfmAlertTitle NoteAlert)
+                            ]
+                        , p [ class "mb-1" ]
+                            [ text "Default secrets are insecure and used only for evaluation." ]
                         ]
                     ]
                 ]
@@ -378,4 +382,50 @@ showForgeInputFlakesLatest model =
     String.concat
         [ model.model_config.config_repository
         , "/master"
+        ]
+
+
+{-| Table of names, descriptions and default values, of the parameters or of the
+secrets. Both tables have the same column widths, so that they are aligned.
+-}
+viewNameDescriptionDefaultTable : String -> List { name : String, description : String, default : String } -> Html Update
+viewNameDescriptionDefaultTable tableClass rows =
+    div [ class "table-responsive" ]
+        [ table [ class ("table table-sm align-middle " ++ tableClass), style "table-layout" "fixed" ]
+            [ colgroup []
+                [ col [ style "width" "28%" ] []
+                , col [ style "width" "54%" ] []
+                , col [ style "width" "18%" ] []
+                ]
+            , thead []
+                [ tr []
+                    [ th [ scope "col" ] [ text "Name" ]
+                    , th [ scope "col" ] [ text "Description" ]
+                    , th [ scope "col" ] [ text "Default" ]
+                    ]
+                ]
+            , tbody []
+                (rows
+                    |> List.indexedMap
+                        (\index row ->
+                            let
+                                -- Without the bottom border of the last row, which would be
+                                -- a second line above the separator of the next section.
+                                cellClass =
+                                    if index == List.length rows - 1 then
+                                        " border-bottom-0"
+
+                                    else
+                                        ""
+                            in
+                            tr []
+                                [ td [ class ("text-break" ++ cellClass) ] [ code [] [ text row.name ] ]
+                                , td [ class cellClass ] [ text row.description ]
+
+                                -- Default values can be long (eg. secrets of 64 hex characters).
+                                , td [ class ("text-break" ++ cellClass) ] [ code [] [ text row.default ] ]
+                                ]
+                        )
+                )
+            ]
         ]
