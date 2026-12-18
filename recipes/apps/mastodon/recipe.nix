@@ -13,10 +13,12 @@ let
     port
     domain
     adminEmail
-    adminPassword
     smtpServer
     smtpPort
     ;
+
+  # The default administrator password (in containers, in the NixOS VM and in tests).
+  adminPassword = app.services.components.web.secrets.admin-password.value;
   smtpFromAddress =
     if app.parameters.smtpFromAddress == "" then
       "mastodon@${domain}"
@@ -50,6 +52,8 @@ let
 
   # Object storage for the media files. All components use the same storage.
   # Credentials for evaluation only. Do not use these values in production.
+  # These credentials are not application secrets, because the `garage` resource imports the key and resources cannot read component secrets.
+  # Garage is only on the internal network.
   s3 = {
     bucket = "mastodon";
     region = "garage";
@@ -85,25 +89,75 @@ let
     AWS_ACCESS_KEY_ID = s3.keyId;
     AWS_SECRET_ACCESS_KEY = s3.secretKey;
     ES_ENABLED = "false";
+  };
 
-    # Secrets for evaluation only. All components must use the same values.
-    # Do not use these values in production.
-    SECRET_KEY_BASE = "8d872132f869ff60ef746e36cde7de30b7c1949aa4ead89b7afdda2a88d4fcebd06e8c0c861a3cd8e0e063b997e97a806c7417572a2ecbda52e1f503c1d303f7";
-    ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY = "jjzdzcUaoIuvznnlsxbISBIztzfPPfjP";
-    ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT = "2iNk5RyhDSMtqmX0X4e0l5nXznNLRmQa";
-    ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY = "kvbGru1JvBq8EVuTkXQh2jwqJrLwm3JK";
-    VAPID_PUBLIC_KEY = "BJRLvUnvJaxajd2JgMgCyvpvPfTIq1JOTg-oM5qQgM88-QFQI64amEgh8uaR7sLZQhVEk02r5LwsSWlnJRS4PUw=";
-    VAPID_PRIVATE_KEY = "5h2jZOskmoqXU3wHo9LynuYBD84JvqNbULhw6uVBIzw=";
+  # Secrets of the Rails application. The `web` and the `sidekiq` components must use the same values.
+  # Containers use the default values. In NixOS deployments, `sidekiq` reads the secret files of `web` (see `runtimes.nixos.nixosConfig`).
+  railsSecrets = {
+    secret-key-base = {
+      value = "8d872132f869ff60ef746e36cde7de30b7c1949aa4ead89b7afdda2a88d4fcebd06e8c0c861a3cd8e0e063b997e97a806c7417572a2ecbda52e1f503c1d303f7";
+      description = "Secret key which signs the sessions and the cookies, 64 bytes hex encoded.";
+      environment = "SECRET_KEY_BASE";
+      generator = "${pkgs.openssl}/bin/openssl rand -hex 64";
+    };
+    active-record-encryption-deterministic-key = {
+      value = "jjzdzcUaoIuvznnlsxbISBIztzfPPfjP";
+      description = "Key which encrypts database columns with deterministic encryption.";
+      environment = "ACTIVE_RECORD_ENCRYPTION_DETERMINISTIC_KEY";
+    };
+    active-record-encryption-key-derivation-salt = {
+      value = "2iNk5RyhDSMtqmX0X4e0l5nXznNLRmQa";
+      description = "Salt which derives the encryption keys of database columns.";
+      environment = "ACTIVE_RECORD_ENCRYPTION_KEY_DERIVATION_SALT";
+    };
+    active-record-encryption-primary-key = {
+      value = "kvbGru1JvBq8EVuTkXQh2jwqJrLwm3JK";
+      description = "Key which encrypts database columns, for example the two-factor authentication secrets.";
+      environment = "ACTIVE_RECORD_ENCRYPTION_PRIMARY_KEY";
+    };
+    # The private key and the public key must agree, thus they are in one secret.
+    vapid-keys = {
+      value = ''
+        VAPID_PRIVATE_KEY=5h2jZOskmoqXU3wHo9LynuYBD84JvqNbULhw6uVBIzw=
+        VAPID_PUBLIC_KEY=BJRLvUnvJaxajd2JgMgCyvpvPfTIq1JOTg-oM5qQgM88-QFQI64amEgh8uaR7sLZQhVEk02r5LwsSWlnJRS4PUw='';
+      description = "Key pair for Web Push notifications: a `VAPID_PRIVATE_KEY=<key>` line and a `VAPID_PUBLIC_KEY=<key>` line, as `rake mastodon:webpush:generate_vapid_key` prints them.";
+      # A P-256 key pair. The keys are the raw private key (32 bytes) and the uncompressed public key (65 bytes), URL-safe base64 encoded.
+      generator = toString (
+        pkgs.writeShellScript "mastodon-generate-vapid-keys" ''
+          set -eo pipefail
+          export PATH=${
+            lib.makeBinPath [
+              pkgs.openssl
+              pkgs.coreutils
+            ]
+          }
+          key=$(openssl ecparam -name prime256v1 -genkey -noout)
+          # The DER private key has 7 bytes before the raw private key.
+          private=$(openssl ec -outform DER <<< "$key" 2>/dev/null | tail -c +8 | head -c 32 | basenc --base64url --wrap=0)
+          # The uncompressed public key is at the end of the DER public key.
+          public=$(openssl ec -pubout -outform DER <<< "$key" 2>/dev/null | tail -c 65 | basenc --base64url --wrap=0)
+          printf 'VAPID_PRIVATE_KEY=%s\nVAPID_PUBLIC_KEY=%s\n' "$private" "$public"
+        ''
+      );
+    };
   };
 
   # Make a start script that runs in the Mastodon package directory.
   # The script sets `PATH`, because the container runtime does not set it.
+  # If the component has the `vapid-keys` secret, the script exports the keys.
   mkCommand =
     name: packages: script:
     pkgs.writeShellScriptBin "mastodon-${name}" ''
       set -e
       export PATH=${lib.makeBinPath ([ mastodon ] ++ packages)}''${PATH:+:$PATH}
       export LD_PRELOAD=${pkgs.jemalloc}/lib/libjemalloc.so
+      if [ -n "''${CREDENTIALS_DIRECTORY:-}" ] && [ -e "$CREDENTIALS_DIRECTORY/vapid-keys" ]; then
+        while IFS= read -r line || [ -n "$line" ]; do
+          case "$line" in
+            VAPID_PRIVATE_KEY=* | VAPID_PUBLIC_KEY=*) export "$line" ;;
+          esac
+        done < "$CREDENTIALS_DIRECTORY/vapid-keys"
+      fi
       cd ${mastodon}
       ${script}
     '';
@@ -166,10 +220,9 @@ in
       This account has the `Owner` role.
 
       This configuration is for evaluation only. It uses plain HTTP, thus live updates over WebSocket do not operate and the server cannot federate with other servers.
-      It also uses fixed secret keys, which are public.
       The uploaded media files are in a Garage object storage, which uses a fixed access key.
       The default configuration does not have an SMTP server, thus Mastodon cannot send emails.
-      Before you use Mastodon in production, change the `domain`, `publicUrl`, `adminEmail` and `adminPassword` parameters, and configure TLS and new secret keys.
+      Before you use Mastodon in production, change the `domain`, `publicUrl` and `adminEmail` parameters, and configure TLS.
       To send emails, set the `smtpServer`, `smtpPort` and `smtpFromAddress` parameters. If the SMTP server requires a login, set the `SMTP_LOGIN` and `SMTP_PASSWORD` environment variables of the service components. Do not put the SMTP password in a parameter, because parameters are stored in the Nix store.
     '';
 
@@ -197,10 +250,6 @@ in
       adminEmail = {
         value = "admin@localhost";
         description = "Email address of the administrator account. The first start creates this account.";
-      };
-      adminPassword = {
-        value = "mastodon-admin";
-        description = "Password of the administrator account. The first start sets this password.";
       };
       smtpServer = {
         value = "localhost";
@@ -259,7 +308,7 @@ in
                 EMAIL_DOMAIN_ALLOWLIST=${lib.escapeShellArg adminEmailDomain} tootctl accounts create admin \
                   --email ${lib.escapeShellArg adminEmail} --confirmed --approve --role Owner \
                   || echo "The demo administrator account exists"
-                ADMIN_EMAIL=${lib.escapeShellArg adminEmail} ADMIN_PASSWORD=${lib.escapeShellArg adminPassword} rails runner \
+                ADMIN_EMAIL=${lib.escapeShellArg adminEmail} ADMIN_PASSWORD="$(< "$CREDENTIALS_DIRECTORY"/admin-password)" rails runner \
                   "User.find_by!(email: ENV['ADMIN_EMAIL']).update!(password: ENV['ADMIN_PASSWORD'])"
                 touch /var/lib/mastodon/.demo-admin
               fi
@@ -267,6 +316,12 @@ in
           );
           user = "non-privileged";
           stateDir = "/var/lib/mastodon";
+        };
+        secrets = railsSecrets // {
+          admin-password = {
+            value = "mastodon-admin";
+            description = "Password of the administrator account (at least 8 characters). The first start sets this password.";
+          };
         };
         healthcheck = healthcheck ports.web "/health";
       };
@@ -306,6 +361,7 @@ in
           user = "non-privileged";
           stateDir = "/var/lib/mastodon-sidekiq";
         };
+        secrets = railsSecrets;
         dependsOn = [ "web" ];
       };
 
@@ -466,12 +522,22 @@ in
         nixos = {
           enable = true;
           vm.memorySize = 4096;
-          nixosConfig = {
-            services.postgresql.authentication = ''
-              host all all 127.0.0.1/32 trust
-              host all all ::1/128 trust
-            '';
-          };
+          nixosConfig =
+            { config, ... }:
+            let
+              cfg = config.forge.apps.mastodon;
+            in
+            {
+              services.postgresql.authentication = ''
+                host all all 127.0.0.1/32 trust
+                host all all ::1/128 trust
+              '';
+              # NixOS deployments generate the secrets of each component separately.
+              # Thus `sidekiq` reads the secret files of `web`, unless a secrets manager sets them.
+              forge.apps.mastodon.secrets.sidekiq = lib.mkIf (!cfg.useDefaultSecrets) (
+                lib.mapAttrs (name: _: lib.mkDefault cfg.secrets.web.${name}) railsSecrets
+              );
+            };
         };
       };
     };
