@@ -40,6 +40,9 @@ updateRouteApps route =
                                 app_description =
                                     String.toLower app.app_description
 
+                                app_longDescription =
+                                    String.toLower app.app_longDescription
+
                                 app_grants =
                                     app.app_ngi.ngi_grants
                                         |> Dict.values
@@ -53,10 +56,13 @@ updateRouteApps route =
                                 desc_matches =
                                     String.contains search app_description
 
+                                longDesc_matches =
+                                    String.contains search app_longDescription
+
                                 grants_matches =
                                     String.contains search app_grants
                             in
-                            (name_matches || desc_matches || grants_matches) && appInCategory route.routeApps_category app
+                            (name_matches || desc_matches || longDesc_matches || grants_matches) && appInCategory route.routeApps_category app
                         )
 
                 availableItems =
