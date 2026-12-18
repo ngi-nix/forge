@@ -115,7 +115,7 @@ viewPageAppHeader _ pageApp =
                 ]
             ]
         , div [ class "d-flex gap-2" ]
-            ([ div [ class "has-tooltip d-inline-block" ]
+            (div [ class "has-tooltip d-inline-block" ]
                 [ button
                     [ class "btn"
                     , attribute "data-testid" "app-run-button"
@@ -131,17 +131,16 @@ viewPageAppHeader _ pageApp =
                       in
                       onClick (Update_RouteWithoutHistory (Route_App { route | routeApp_runShown = True }))
                     ]
-                    [ text "Try" ]
+                    [ text "Try it" ]
                 , div
                     [ class "tooltip bs-tooltip-top app-btn-tooltip"
                     , attribute "role" "tooltip"
                     , attribute "data-testid" "app-run-tooltip"
                     ]
-                    [ div [ class "tooltip-inner" ] [ text "Instructions to try the app locally without installation" ]
+                    [ div [ class "tooltip-inner" ] [ text "Instructions to try the app locally without permanent installation" ]
                     ]
                 ]
-             ]
-                ++ (if pageApp.pageApp_app.app_services.appServices_runtimes.appServicesRuntimes_nixos.enable then
+                :: (if pageApp.pageApp_app.app_services.appServices_runtimes.appServicesRuntimes_nixos.enable then
                         [ div [ class "has-tooltip d-inline-block" ]
                             [ button
                                 [ class "btn btn-success"
