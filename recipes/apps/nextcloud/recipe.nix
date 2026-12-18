@@ -7,11 +7,9 @@
 }:
 let
   app = config.apps.nextcloud;
-  endpoint = app.services.resources.nginx.endpoints.web;
 
   inherit (app.parameters)
     port
-    domain
     adminUser
     smtpHost
     smtpPort
@@ -21,23 +19,32 @@ let
   # The default administrator password (in containers, in the NixOS VM and in tests).
   adminPassword = app.services.components.nextcloud.secrets.admin-password.value;
 
-  smtpFromAddress =
+  inherit (app.services) reverseProxy;
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # Nextcloud is served by the reverse proxy.
+  nextcloudUrl = reverseProxy.localUrl;
+
+  # The user name and the domain of the sender address.
+  smtpFrom =
     if app.parameters.smtpFromAddress == "" then
-      "nextcloud@${domain}"
+      [
+        "nextcloud"
+        reverseProxy.publicDomain
+      ]
     else
-      app.parameters.smtpFromAddress;
+      lib.splitString "@" app.parameters.smtpFromAddress;
 
-  # An empty `publicUrl` parameter gives an address with the domain and the forwarded port.
-  # Thus a changed `domain` or `port` parameter also changes the address.
-  publicUrl =
-    if app.parameters.publicUrl == "" then
-      "http://${domain}:${toString endpoint.forwardedPort}"
-    else
-      app.parameters.publicUrl;
-
-  # The scheme and the host of the public address, for example `http` and `localhost:8080`.
-  publicScheme = lib.head (lib.splitString "://" publicUrl);
-  publicHost = lib.head (lib.splitString "/" (lib.last (lib.splitString "://" publicUrl)));
+  # Files can be large. The web server of Nextcloud has its own limit.
+  # Send uploads to Nextcloud directly, without a copy in the proxy.
+  proxyConfig =
+    { config, ... }:
+    {
+      services.nginx.virtualHosts.${config.forge.apps.nextcloud.reverseProxy.domain}.extraConfig = ''
+        client_max_body_size 0;
+        proxy_request_buffering off;
+      '';
+    };
 
   nextcloud = pkgs.pkgsOriginal.nextcloud35;
 
@@ -105,11 +112,18 @@ let
     ];
     # The apps directory is in the Nix store, thus the app store cannot install apps.
     appstoreenabled = false;
-    trusted_domains = lib.unique [
-      domain
-      publicHost
+    trusted_domains = [ reverseProxy.publicDomain ];
+    # Use the address of the client from the reverse proxy.
+    trusted_proxies = [
+      "127.0.0.0/8"
+      "10.0.0.0/8"
+      "172.16.0.0/12"
+      "192.168.0.0/16"
+      "::1/128"
+      "fc00::/7"
     ];
-    "overwrite.cli.url" = publicUrl;
+    overwriteprotocol = "https";
+    "overwrite.cli.url" = reverseProxy.publicUrl;
     tempdirectory = "${stateDir}/tmp";
     "memcache.local" = "\\OC\\Memcache\\APCu";
     "memcache.locking" = "\\OC\\Memcache\\Redis";
@@ -123,17 +137,9 @@ let
     mail_smtpport = smtpPort;
     mail_smtpauth = smtpUser != "";
     mail_smtpname = smtpUser;
-    mail_from_address = lib.head (lib.splitString "@" smtpFromAddress);
-    mail_domain = lib.last (lib.splitString "@" smtpFromAddress);
-  }
-  // lib.optionalAttrs (publicScheme == "https") {
-    overwriteprotocol = "https";
+    mail_from_address = lib.head smtpFrom;
+    mail_domain = lib.last smtpFrom;
   };
-
-  configFile = pkgs.writeText "nix.config.php" ''
-    <?php
-    $CONFIG = ${toPhp settings};
-  '';
 
   # php-fpm must open `error_log` at start, but on the nixos runtime stderr is
   # a socket that it cannot open by path. Thus `--force-stderr` sends the log
@@ -207,19 +213,20 @@ in
       Office
     ];
     usage = ''
-      The web interface is available on [${publicUrl}](${publicUrl}) (host port `${toString endpoint.forwardedPort}`).
+      The web interface is available on [${nextcloudUrl}](${nextcloudUrl}).
       The first start prepares the database. This can take some minutes.
       Log in with the administrator account, created on the first start:
 
       - User name: `${adminUser}`
       - Password: `${adminPassword}`
 
-      The WebDAV address of the files is `${publicUrl}/remote.php/dav/files/${adminUser}/`.
+      The WebDAV address of the files is `${nextcloudUrl}/remote.php/dav/files/${adminUser}/`.
 
-      This configuration is for evaluation only. It uses plain HTTP and the app store is disabled, because the apps are in the Nix store.
+      ${usageSnippets.self-signed-certificate}
+
+      The app store is disabled, because the apps are in the Nix store.
       A background job runs the Nextcloud maintenance tasks each 5 minutes.
       The default configuration does not have an SMTP server, thus Nextcloud cannot send emails.
-      Before you use Nextcloud in production, change the `domain` and `publicUrl` parameters, and configure TLS.
       To send emails, set the `smtpHost`, `smtpPort` and `smtpFromAddress` parameters. If the SMTP server requires a login, also set the `smtpUser` parameter and the `smtp-password` secret.
 
       > [!CAUTION]
@@ -240,15 +247,7 @@ in
     parameters = {
       port = {
         value = 8080;
-        description = "Port of the Nextcloud web interface.";
-      };
-      domain = {
-        value = "localhost";
-        description = "Domain name of the server. Nextcloud accepts requests for this domain and for the host of the public address.";
-      };
-      publicUrl = {
-        value = "";
-        description = "Public address of the web interface, for example the address of a reverse proxy. The links in emails and in background jobs use this address. If empty, it is `http://` with the domain and the port of the web interface.";
+        description = "Internal port of the Nextcloud web interface, served by the reverse proxy.";
       };
       adminUser = {
         value = "admin";
@@ -268,7 +267,7 @@ in
       };
       smtpFromAddress = {
         value = "";
-        description = "Sender address of the emails. If empty, it is `nextcloud@` with the domain.";
+        description = "Sender address of the emails. If empty, it is `nextcloud@` with the domain of the reverse proxy.";
       };
     };
 
@@ -295,6 +294,13 @@ in
             ) &
             exec php-fpm --nodaemonize --force-stderr --fpm-config ${fpmConfig}
           '';
+          configData."nix.config.php" = {
+            path = "nix.config.php";
+            text = ''
+              <?php
+              $CONFIG = ${toPhp settings};
+            '';
+          };
           environment = {
             NEXTCLOUD_CONFIG_DIR = "${stateDir}/config";
           };
@@ -304,7 +310,7 @@ in
             mkCommand "setup" [ pkgs.coreutils pkgs.gnugrep ] ''
               mkdir -p ${stateDir}/config ${stateDir}/data ${stateDir}/tmp
               chmod 0770 ${stateDir}/data
-              ln -sf ${configFile} ${stateDir}/config/nix.config.php
+              ln -sf "$(readlink -f "$XDG_CONFIG_HOME"/nix.config.php)" ${stateDir}/config/nix.config.php
 
               status=$(${occ} status --output=json)
               if ! echo "$status" | grep -q '"installed":true'; then
@@ -373,13 +379,16 @@ in
       # The configuration is equivalent to the NixOS module `services.nextcloud`.
       resources.nginx = {
         role = "frontend";
-        endpoints.web.port = port;
+        endpoints.web = {
+          inherit port;
+          proxy.path = "/";
+        };
         nixosConfig =
           { config, ... }:
           {
             services.nginx = {
               enable = true;
-              virtualHosts.localhost = {
+              virtualHosts.nextcloud = {
                 listen = [
                   {
                     addr = "0.0.0.0";
@@ -445,7 +454,7 @@ in
                       try_files $fastcgi_script_name =404;
                       fastcgi_param PATH_INFO $path_info;
                       fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
-                      fastcgi_param HTTPS ${if publicScheme == "https" then "on" else "off"};
+                      fastcgi_param HTTPS on;
                       fastcgi_param modHeadersAvailable true;
                       fastcgi_param front_controller_active true;
                       fastcgi_pass nextcloud:${toString fpmPort};
@@ -521,11 +530,13 @@ in
               settings.protected-mode = "no";
             };
           };
+          resources.reverse-proxy.nixosConfig = proxyConfig;
         };
         nixos = {
           enable = true;
           vm.memorySize = 2048;
           nixosConfig = {
+            imports = [ proxyConfig ];
             services.postgresql.authentication = ''
               host all all 127.0.0.1/32 trust
               host all all ::1/128 trust
@@ -541,8 +552,13 @@ in
       diskSize = lib.mkForce 10240;
     };
     test.services.script = ''
-      curl="curl --retry 60 --retry-max-time 600 --retry-all-errors --fail --silent --show-error"
-      base=localhost:${toString port}
+      # Through the reverse proxy, with a self-signed certificate
+      curl="curl --insecure --retry 60 --retry-max-time 600 --retry-all-errors --fail --silent --show-error"
+      base=https://localhost
+      # In containers, the public address has the forwarded port.
+      if command -v podman >/dev/null; then
+        base=${nextcloudUrl}
+      fi
 
       $curl $base/status.php | grep '"installed":true' >/dev/null
 
@@ -553,25 +569,29 @@ in
       token=$($curl --cookie "$jar" --cookie-jar "$jar" $base/csrftoken \
         | grep -o '"token":"[^"]*"' | sed 's/.*:"//; s/"$//; s|\\/|/|g')
       location=$($curl --cookie "$jar" --cookie-jar "$jar" --output /dev/null --write-out "%{redirect_url}" \
-        -H "Origin: http://$base" $base/login \
+        -H "Origin: $base" $base/login \
         --data-urlencode user=${lib.escapeShellArg adminUser} \
         --data-urlencode password=${lib.escapeShellArg adminPassword} \
         --data-urlencode requesttoken="$token")
       echo "Login redirect: $location"
       case "$location" in
         *login*|"") echo "Login failed"; exit 1 ;;
+        # The redirects use the public address.
+        "$base"/*) ;;
+        *) echo "Unexpected address"; exit 1 ;;
       esac
       $curl --cookie "$jar" -H "OCS-APIRequest: true" "$base/ocs/v2.php/cloud/user?format=json" \
         | grep '"id":"${adminUser}"' >/dev/null
 
       # Upload a file over WebDAV, then download it.
+      # The file is larger than the default limit of the proxy.
       dav=$base/remote.php/dav/files/${adminUser}
       auth=${lib.escapeShellArg "${adminUser}:${adminPassword}"}
       dir=$(mktemp -d)
-      echo "Nextcloud test file" > "$dir/upload.txt"
-      $curl -u "$auth" -T "$dir/upload.txt" $dav/test.txt
-      $curl -u "$auth" $dav/test.txt > "$dir/download.txt"
-      cmp "$dir/upload.txt" "$dir/download.txt"
+      head -c 12000000 /dev/urandom > "$dir/upload.bin"
+      $curl -u "$auth" -T "$dir/upload.bin" $dav/test.bin
+      $curl -u "$auth" $dav/test.bin > "$dir/download.bin"
+      cmp "$dir/upload.bin" "$dir/download.bin"
     '';
   };
 }
