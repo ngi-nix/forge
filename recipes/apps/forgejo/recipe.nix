@@ -15,20 +15,28 @@ let
   inherit (app.parameters)
     httpPort
     sshPort
-    hostname
     adminUser
     ;
 
   # The default password of the administrator (in containers, in the NixOS VM and in tests).
   adminPassword = component.secrets.admin-password.value;
 
-  # An empty `publicUrl` parameter gives an address with the host name and the forwarded port.
-  # Thus a changed `hostname` or `httpPort` parameter also changes the address.
-  publicUrl =
-    if app.parameters.publicUrl == "" then
-      "http://${hostname}:${toString endpoints.web.forwardedPort}/"
-    else
-      app.parameters.publicUrl;
+  inherit (app.services) reverseProxy;
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # Forgejo is served by the reverse proxy.
+  forgejoUrl = reverseProxy.localUrl;
+
+  # Git pushes, LFS objects and packages can be large. Forgejo has its own limits.
+  # Send uploads to Forgejo directly, without a copy in the proxy.
+  proxyConfig =
+    { config, ... }:
+    {
+      services.nginx.virtualHosts.${config.forge.apps.forgejo.reverseProxy.domain}.extraConfig = ''
+        client_max_body_size 0;
+        proxy_request_buffering off;
+      '';
+    };
 
   forgejo = pkgs.pkgsOriginal.forgejo;
   forgejoExe = lib.getExe forgejo;
@@ -45,22 +53,28 @@ let
     };
     repository.ROOT = "${stateDir}/repositories";
     server = {
-      DOMAIN = hostname;
+      DOMAIN = reverseProxy.publicDomain;
       HTTP_PORT = httpPort;
-      ROOT_URL = publicUrl;
+      ROOT_URL = "${reverseProxy.publicUrl}/";
       # Use the SSH server of Forgejo, not OpenSSH.
       START_SSH_SERVER = true;
-      SSH_DOMAIN = hostname;
+      SSH_DOMAIN = reverseProxy.publicDomain;
       SSH_LISTEN_PORT = sshPort;
       # Port in the clone URLs.
       SSH_PORT = endpoints.ssh.forwardedPort;
       BUILTIN_SSH_SERVER_USER = "git";
     };
-    session.COOKIE_NAME = "session";
+    session = {
+      COOKIE_NAME = "session";
+      COOKIE_SECURE = true;
+    };
     security = {
       INSTALL_LOCK = true;
       SECRET_KEY = "__secret-key__";
       INTERNAL_TOKEN = "__internal-token__";
+      # Use the address of the client from the reverse proxy.
+      REVERSE_PROXY_LIMIT = 1;
+      REVERSE_PROXY_TRUSTED_PROXIES = "127.0.0.0/8,10.0.0.0/8,172.16.0.0/12,192.168.0.0/16,::1/128,fc00::/7";
     };
     oauth2.JWT_SECRET = "__jwt-secret__";
     service.DISABLE_REGISTRATION = true;
@@ -82,17 +96,17 @@ in
       Forgejo is a community fork of Gitea.
     '';
     usage = ''
-      The web interface is available on [${publicUrl}](${publicUrl}).
+      The web interface is available on [${forgejoUrl}](${forgejoUrl}).
       Log in with the user `${adminUser}` and the password `${adminPassword}`. This user is an administrator.
+
+      ${usageSnippets.self-signed-certificate}
 
       Git over SSH is available on the port `${toString endpoints.ssh.forwardedPort}`.
       Add your SSH public key in the user settings, then clone a repository:
 
       ```bash
-      git clone ssh://git@${hostname}:${toString endpoints.ssh.forwardedPort}/${adminUser}/<repository>.git
+      git clone ssh://git@localhost:${toString endpoints.ssh.forwardedPort}/${adminUser}/<repository>.git
       ```
-
-      Before you use Forgejo in production, change the `hostname` and `publicUrl` parameters and configure TLS, for example with a reverse proxy.
     '';
 
     categories = with forge-lib.categories; [ Development ];
@@ -102,19 +116,11 @@ in
     parameters = {
       httpPort = {
         value = 3000;
-        description = "Port of the web interface and HTTP Git access.";
+        description = "Internal port of the web interface and HTTP Git access, served by the reverse proxy.";
       };
       sshPort = {
         value = 2222;
         description = "Port of the SSH server for Git access.";
-      };
-      hostname = {
-        value = "localhost";
-        description = "Host name of the server. Forgejo uses it in the SSH clone URLs.";
-      };
-      publicUrl = {
-        value = "";
-        description = "Public address of the web interface, for example the address of a reverse proxy. Forgejo uses it in links and HTTP clone URLs. If empty, it is `http://` with the host name and the port of the web interface.";
       };
       adminUser = {
         value = "demo";
@@ -145,6 +151,7 @@ in
             HOME = stateDir;
             FORGEJO_WORK_DIR = stateDir;
             FORGEJO_CUSTOM = customDir;
+            PUBLIC_DOMAIN = reverseProxy.publicDomain;
           };
           configData."app.ini" = {
             # `builtins.toFile`, because evaluation reads the file to find the placeholders.
@@ -172,7 +179,7 @@ in
             # shows the password while the command runs, at the first start only.
             if ! ${forgejoExe} admin user list | ${lib.getExe pkgs.gnugrep} -qw ${lib.escapeShellArg adminUser}; then
               ${forgejoExe} admin user create --admin --username ${lib.escapeShellArg adminUser} \
-                --password "$(< "$CREDENTIALS_DIRECTORY"/admin-password)" --email ${lib.escapeShellArg "${adminUser}@${hostname}"} \
+                --password "$(< "$CREDENTIALS_DIRECTORY"/admin-password)" --email ${lib.escapeShellArg adminUser}@"$PUBLIC_DOMAIN" \
                 --must-change-password=false
             fi
           '';
@@ -207,7 +214,10 @@ in
           };
         };
         endpoints = {
-          web.port = httpPort;
+          web = {
+            port = httpPort;
+            proxy.path = "/";
+          };
           ssh = {
             port = sshPort;
             appProtocol = "ssh";
@@ -226,8 +236,14 @@ in
       };
 
       runtimes = {
-        container.enable = true;
-        nixos.enable = true;
+        container = {
+          enable = true;
+          resources.reverse-proxy.nixosConfig = proxyConfig;
+        };
+        nixos = {
+          enable = true;
+          nixosConfig = proxyConfig;
+        };
       };
     };
 
@@ -238,12 +254,18 @@ in
       ];
       script = ''
         cd "$(mktemp -d)"
-        curl="curl --fail --silent --retry 10 --retry-max-time 120 --retry-all-errors"
-        api=localhost:${toString httpPort}/api/v1
+        # Through the reverse proxy, with a self-signed certificate
+        curl="curl --insecure --fail --silent --retry 10 --retry-max-time 120 --retry-all-errors"
+        url=https://localhost
+        # In containers, the public address has the forwarded port.
+        if command -v podman >/dev/null; then
+          url=${forgejoUrl}
+        fi
+        api=$url/api/v1
         auth=${lib.escapeShellArg "${adminUser}:${adminPassword}"}
 
         # The web interface responds and the administrator can log in.
-        $curl localhost:${toString httpPort}/user/login | grep -i "forgejo" >/dev/null
+        $curl $url/user/login | grep -i "forgejo" >/dev/null
         $curl --user "$auth" $api/user | grep '"login":"${adminUser}"' >/dev/null
 
         # Make a repository and clone it over SSH.
@@ -255,6 +277,16 @@ in
         GIT_SSH_COMMAND="ssh -i ./id_ed25519 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null" \
           git clone ssh://git@localhost:${toString sshPort}/${adminUser}/test.git
         test -f test/README.md
+
+        # Push a file over HTTPS that is larger than the nginx default limit of 10 MB.
+        cd test
+        head --bytes 15000000 /dev/urandom >large.bin
+        git add large.bin
+        git -c user.name=test -c user.email=test@localhost commit --quiet --message "Add a large file"
+        git -c http.sslVerify=false push https://${adminUser}:${adminPassword}@"''${url#https://}"/${adminUser}/test.git HEAD
+
+        # The clone URLs have the public address.
+        $curl --user "$auth" $api/repos/${adminUser}/test | grep "\"clone_url\":\"$url/${adminUser}/test.git\"" >/dev/null
       '';
     };
   };
