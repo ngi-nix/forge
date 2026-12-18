@@ -176,6 +176,55 @@ viewPageAppRunNixInstall _ _ =
                 , bashCodeBlock "export NIX_CONFIG=\"accept-flake-config = true\""
                 ]
             ]
+        , viewPageAppRunWsl
+        ]
+
+
+viewPageAppRunWsl : Html Update
+viewPageAppRunWsl =
+    details [ class "accordion-item", attribute "data-testid" "run-wsl" ]
+        [ summary [ class "accordion-button accordion-header fw-bold" ]
+            [ text "Windows (WSL)" ]
+        , div [ class "accordion-body" ]
+            [ p [ class "mb-1" ]
+                [ text "1. Install the "
+                , a [ href "https://learn.microsoft.com/en-us/windows/wsl/install", target "_blank" ]
+                    [ text "Windows Subsystem for Linux" ]
+                , text " in PowerShell as administrator, then restart Windows:"
+                ]
+            , plainCodeBlock "wsl --install --no-distribution"
+            , p [ class "mt-3 mb-1" ]
+                [ text "2. Download "
+                , code [] [ text "nixos.wsl" ]
+                , text " from the "
+                , a [ href "https://github.com/nix-community/NixOS-WSL/releases/latest", target "_blank" ]
+                    [ text "latest NixOS-WSL release" ]
+                , text " and double-click it to install it. Then open NixOS:"
+                ]
+            , plainCodeBlock "wsl -d NixOS"
+            , p [ class "mt-3 mb-1" ]
+                [ text "3. Add these settings to "
+                , code [] [ text "/etc/nixos/configuration.nix" ]
+                , text " and apply them with "
+                , code [] [ text "sudo nixos-rebuild switch" ]
+                , text ":"
+                ]
+            , nixCodeBlock wslNixosConfig
+            , p [ class "mt-3 mb-1" ]
+                [ text "4. Run the commands below in the NixOS shell. GUI programs open as Windows windows." ]
+            ]
+        ]
+
+
+wslNixosConfig : String
+wslNixosConfig =
+    String.join "\n"
+        [ "nix.settings = {"
+        , "  experimental-features = [ \"nix-command\" \"flakes\" ];"
+        , "  accept-flake-config = true;"
+        , "};"
+        , "hardware.graphics.enable = true;"
+        , "wsl.useWindowsDriver = true;"
         ]
 
 

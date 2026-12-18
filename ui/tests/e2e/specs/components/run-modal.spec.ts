@@ -58,6 +58,15 @@ test.describe("Run Modal and Hash State", () => {
     await expect(modal.getByRole("button", { name: /traditional/i })).toHaveCount(0);
   });
 
+  test("shows Windows (WSL) setup instructions", async ({ page }) => {
+    await page.goto(`${targetPage}#run-shell`);
+    const wsl = page.getByTestId("run-wsl");
+    await expect(wsl).toBeVisible();
+    await wsl.locator("summary").click();
+    await expect(wsl.locator("pre").first()).toContainText("wsl --install --no-distribution");
+    await expect(wsl).toContainText("wsl.useWindowsDriver = true;");
+  });
+
   test("handles existing preferences with install key in localStorage without crashing", async ({ page }) => {
     // Seed localStorage with legacy preferences before navigation
     await page.addInitScript(() => {
