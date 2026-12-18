@@ -1,0 +1,20 @@
+# Credentials only link a tau-radio source to this server, they do not protect
+# the broadcast stream.
+username = "@username@"
+
+# Replaced with the `source-password` secret when the service starts
+# (see `services.components.tau-tower.process.configData`).
+password = "__source-password__"
+
+# Port to which the tau-radio source sends the stream (websocket).
+listen_port = @sourcePort@
+
+# Port from which the listeners receive the stream (http).
+broadcast_port = @broadcastPort@
+
+# Path of the stream on the broadcast port,
+# http://localhost:@broadcastPort@/@broadcastEndpoint@
+broadcast_endpoint = "@broadcastEndpoint@"
+
+# Origins allowed to rebroadcast the stream. "*" allows all of them.
+cors_allow_list = ["*"]
