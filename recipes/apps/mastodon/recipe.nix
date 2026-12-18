@@ -180,6 +180,10 @@ let
       export TMPDIR=${stateDir}/tmp
       export BOOTSNAP_CACHE_DIR=$TMPDIR/cache
       ${pkgs.coreutils}/bin/mkdir -p "$TMPDIR"
+      # The default method of Mastodon is `plain`, which fails if there is no login.
+      if [ -z "''${SMTP_LOGIN:-}" ]; then
+        export SMTP_AUTH_METHOD=''${SMTP_AUTH_METHOD:-none}
+      fi
       ${script}
     '';
 
@@ -189,6 +193,9 @@ let
     head -c $((2200 * 1800 * 3)) /dev/urandom \
       | ${lib.getExe pkgs.ffmpeg-headless} -f rawvideo -pixel_format rgb24 -video_size 2200x1800 -i - -frames:v 1 $out
   '';
+
+  # SMTP server for the email test. It prints the emails that it receives.
+  testSmtpServer = pkgs.python3.withPackages (ps: [ ps.aiosmtpd ]);
 
   healthcheck = port: path: {
     enable = true;
@@ -614,6 +621,30 @@ in
         -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
         "$base/api/v1/streaming?access_token=$access_token&stream=user" | tr -d '\0' || true)
       echo "$response" | grep "101 Switching Protocols" >/dev/null
+
+      # Send an email through an SMTP server that does not require a login.
+      # The default SMTP server is `localhost`. In containers, this is the network of the `sidekiq` container.
+      netns=()
+      if command -v podman >/dev/null; then
+        netns=(nsenter --net --target "$(podman inspect --format '{{.State.Pid}}' mastodon_sidekiq_1)")
+      fi
+      mails=$(mktemp)
+      PYTHONUNBUFFERED=1 "''${netns[@]}" ${testSmtpServer}/bin/python -m aiosmtpd --nosetuid \
+        --listen localhost:${toString smtpPort} >"$mails" 2>&1 </dev/null &
+      trap "kill $!" EXIT
+      jar=$(mktemp)
+      token=$($curl --cookie-jar "$jar" $base/auth/password/new \
+        | grep -o 'name="authenticity_token" value="[^"]*"' | sed 's/.*value="//; s/"$//')
+      $curl --cookie "$jar" $base/auth/password \
+        -H "Origin: $base" \
+        --data-urlencode authenticity_token="$token" \
+        --data-urlencode user[email]=${lib.escapeShellArg adminEmail} >/dev/null
+      for _ in $(seq 1 30); do
+        grep "^To: ${adminEmail}" "$mails" >/dev/null && break
+        sleep 2
+      done
+      cat "$mails"
+      grep "^To: ${adminEmail}" "$mails" >/dev/null
     '';
   };
 }
