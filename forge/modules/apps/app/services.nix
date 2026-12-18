@@ -1,13 +1,18 @@
 {
   config,
   specialArgs,
+  forge-lib,
   lib,
   ...
 }:
 let
   enabledUserResources = lib.filterAttrs (_: resource: resource.enable) config.resources;
+
+  componentNames = lib.attrNames config.components;
 in
 {
+  imports = [ ./services/databases/postgresql.nix ];
+
   options = {
     components = lib.mkOption {
       type = lib.types.attrsOf (
@@ -49,6 +54,33 @@ in
       '';
     };
 
+    databases = lib.mkOption {
+      type = lib.types.attrsOf (
+        forge-lib.contracts.database.type {
+          specialArgs.defaultOwner =
+            if lib.length componentNames == 1 then
+              lib.head componentNames
+            else
+              throw "Set `request.owner` of the database to one of the service components: ${lib.concatStringsSep ", " componentNames}.";
+        }
+      );
+      default = { };
+      description = ''
+        Databases of the app, requested with the `database` contract.
+
+        Each database has its own user, named after the owner component. All
+        databases of the same engine are in one server, the `postgresql` resource.
+        Read the connection details in `result` (e.g. `result.url`).
+
+        Names of databases can contain only letters, digits, `_` and `-`.
+      '';
+      example = lib.literalExpression ''
+        {
+          my-service.request.type = "postgresql";
+        }
+      '';
+    };
+
     reverseProxy = lib.mkOption {
       type = lib.types.submoduleWith {
         inherit specialArgs;
@@ -62,14 +94,18 @@ in
       internal = true;
       readOnly = true;
       type = lib.types.functionTo (lib.types.attrsOf lib.types.str);
-      default = config.reverseProxy.runtimeValues;
-      defaultText = lib.literalMD "runtime values of the reverse proxy";
+      default =
+        { runtime, ... }@args:
+        config.reverseProxy.runtimeValues args // config.result.postgresql.runtimeValues runtime;
+      defaultText = lib.literalMD "runtime values of the reverse proxy and of the databases";
       description = ''
-        Values known only in the runtime.
+        Values known only in the runtime, for the runtime (`nixos` or `container`),
+        the domain and the port where the reverse proxy is reached.
 
         Runtimes replace each `@<name>@` placeholder in `process.argv`,
         `process.environment` and in the `configData` files. Options like
-        `reverseProxy.publicUrl` give the placeholders to recipes.
+        `reverseProxy.publicUrl` or `databases.<name>.result.url` give the
+        placeholders to recipes.
       '';
     };
 
@@ -79,10 +115,24 @@ in
       type = lib.types.raw;
       default =
         enabledUserResources
+        // config.result.postgresql.resources
         // lib.optionalAttrs config.reverseProxy.enable {
           reverse-proxy = config.reverseProxy.resource;
         };
-      description = "Enabled resources, including the reverse proxy, by name.";
+      description = "Enabled resources, including the reverse proxy and the database servers, by name.";
+    };
+
+    result.tls.enable = lib.mkOption {
+      internal = true;
+      readOnly = true;
+      type = lib.types.bool;
+      default =
+        config.reverseProxy.enable
+        || lib.any (component: component.certificate != null) (lib.attrValues config.components);
+      description = ''
+        Whether the app uses a certificate of its domain, for the reverse proxy or
+        for a service component (`components.<name>.certificate`).
+      '';
     };
 
     result.proxiedEndpoints = lib.mkOption {

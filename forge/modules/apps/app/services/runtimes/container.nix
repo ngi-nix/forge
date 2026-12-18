@@ -13,27 +13,35 @@
 let
   enabledResources = app.services.result.enabledResources;
 
+  # Components with secrets or a certificate.
   componentsWithSecrets = lib.filterAttrs (
-    _: component: component.secrets != { }
+    _: component: component.defaultCredentials != { }
   ) app.services.components;
 
   # Generated secrets of a component, stored in its `<component>-secrets` volume,
   # in the same location as in the NixOS runtime.
   secretsDir = serviceName: "/var/lib/forge/secrets/${app.name}/${serviceName}";
 
-  # On container start, generate missing secrets in `secretsDir`, but only if
-  # `CREDENTIALS_DIRECTORY` is set to it (see `useDefaultSecrets`).
+  # On container start, generate missing secrets (and a self-signed certificate)
+  # in `secretsDir`, but only if `CREDENTIALS_DIRECTORY` is set to it (see
+  # `useDefaultSecrets`).
   generateSecrets =
     serviceName: service:
-    lib.optionalString (service.secrets != { }) ''
+    lib.optionalString (service.defaultCredentials != { }) ''
       if [ "''${CREDENTIALS_DIRECTORY:-}" = ${secretsDir serviceName} ]; then
-        ${lib.concatMapAttrsStringSep "\n" (
-          secretName: secret:
-          import ./lib/generateSecret.nix {
-            inherit secret;
-            file = "${secretsDir serviceName}/${secretName}";
-          }
-        ) service.secrets}
+        ${
+          lib.concatMapAttrsStringSep "\n" (
+            secretName: secret:
+            import ./lib/generateSecret.nix {
+              inherit secret;
+              file = "${secretsDir serviceName}/${secretName}";
+            }
+          ) service.secrets
+        }${
+          lib.optionalString (
+            service.certificate != null
+          ) "\n${service.certificate.result.generateScript} ${secretsDir serviceName} || exit 1"
+        }
       fi
     '';
 
@@ -44,6 +52,7 @@ let
     import ./lib/replaceRuntimeValues.nix {
       inherit lib pkgs;
       values = app.services.runtimeValues {
+        runtime = "container";
         domain = "localhost";
         port = app.services.reverseProxy.endpoint.forwardedPort;
       };
@@ -308,7 +317,7 @@ in
             (config.resources.${name}.nixosConfig or { })
             (lib.optionalAttrs (name == "reverse-proxy") {
               # Use a self-signed certificate.
-              forge.apps.${app.name}.reverseProxy.orderCertificate = false;
+              forge.apps.${app.name}.tls.orderCertificate = false;
             })
             (pkgs.path + "/nixos/modules/profiles/minimal.nix")
             {
@@ -413,7 +422,7 @@ in
             volumes = [ "${name}-data:${service.process.stateDir}" ];
             labels = [ "ngi-forge.type=component" ];
           }
-          // lib.optionalAttrs (service.secrets != { }) (
+          // lib.optionalAttrs (service.defaultCredentials != { }) (
             {
               # Volume for generated secrets. Used only if `CREDENTIALS_DIRECTORY`
               # is set to it, otherwise default secrets are used.

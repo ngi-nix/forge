@@ -277,8 +277,8 @@ type alias AppSecret =
 decodeAppSecret : Decoder AppSecret
 decodeAppSecret =
     Decode.map2 AppSecret
-        (Decode.field "value" Decode.string)
-        (Decode.field "description" Decode.string)
+        (Decode.at [ "result", "value" ] Decode.string)
+        (Decode.at [ "request", "description" ] Decode.string)
 
 
 {-| Secrets of all service components, with their component names.

@@ -12,6 +12,11 @@ let
 
   # Mox is served by the reverse proxy.
   moxUrl = app.services.reverseProxy.localUrl;
+
+  # Certificate of the app domain, for IMAPS.
+  cert = app.services.components.mox.certificate.result;
+
+  imapsPort = app.services.components.mox.endpoints.imaps.forwardedPort;
 in
 {
   pkgs.mox = {
@@ -37,7 +42,7 @@ in
       ```
 
       Log in to the admin web interface with the password
-      `${app.services.components.mox.secrets.admin-password.value}`.
+      `${app.services.components.mox.secrets.admin-password.result.value}`.
 
       ##### URLs
 
@@ -45,11 +50,17 @@ in
       * Admin web interface: [${moxUrl}/admin/](${moxUrl}/admin/)
       * Webmail interface: [${moxUrl}/webmail/](${moxUrl}/webmail/)
 
+      ##### IMAP
+
+      IMAP over TLS is available on port `${toString imapsPort}`, with a
+      self-signed certificate for `localhost`. NixOS deployments use the Let's
+      Encrypt certificate of the app domain.
+
       ${usageSnippets.self-signed-certificate}
 
       ##### Deployment
 
-      The domain of the reverse proxy (`forge.apps.mox.reverseProxy.domain`)
+      The domain of the app (`forge.apps.mox.domain`)
       is the `Hostname` of Mox, the only host name (besides `localhost` and IP
       addresses) for which Mox serves the web interfaces.
     '';
@@ -117,6 +128,11 @@ in
         process.preStart = ''
           mox -config "$XDG_CONFIG_HOME/mox.conf" setadminpassword < "$CREDENTIALS_DIRECTORY/admin-password"
           chown mox "$XDG_CONFIG_HOME/adminpasswd"
+
+          # Copy the certificate to the path in `mox.conf`, readable by the `mox` user.
+          mkdir -p /var/lib/mox/config
+          install -m 400 -o mox "${cert.certFile}" /var/lib/mox/config/tls.crt
+          install -m 400 -o mox "${cert.keyFile}" /var/lib/mox/config/tls.key
         '';
         process.command = pkgs.mox;
         process.argv = [
@@ -124,10 +140,12 @@ in
           "$XDG_CONFIG_HOME/mox.conf"
           "serve"
         ];
-        secrets.admin-password = {
+        secrets.admin-password.request = {
           value = "adminpassword";
           description = "Password of the admin web interface.";
         };
+        # IMAP over TLS.
+        certificate.request = { };
         endpoints = {
           account = {
             port = app.parameters.accountPort;
@@ -140,6 +158,10 @@ in
           webmail = {
             port = app.parameters.webmailPort;
             proxy.path = "/webmail/";
+          };
+          imaps = {
+            port = 993;
+            appProtocol = "imaps";
           };
         };
       };
@@ -184,7 +206,19 @@ in
       };
     };
 
+    test.services.packages = [ pkgs.openssl ];
     test.services.script = ''
+      # IMAP over TLS, with the self-signed certificate of the app
+      for _ in $(seq 1 20); do
+        imaps=$(echo "a1 LOGOUT" | openssl s_client -connect localhost:993 2>/dev/null || true)
+        if grep -q "^\* OK" <<< "$imaps"; then
+          break
+        fi
+        sleep 3
+      done
+      grep "^\* OK" <<< "$imaps"
+      grep "subject=CN *= *localhost" <<< "$imaps"
+
       # Through the reverse proxy, with a self-signed certificate
       curl="curl --insecure --retry 20 --retry-max-time 120 --retry-all-errors"
 

@@ -11,7 +11,7 @@ let
   usageSnippets = forge-lib.snippets.usage app;
 
   # The default operator password (in containers, in the NixOS VM and in tests).
-  operatorPassword = app.services.components.offen.secrets.operator-password.value;
+  operatorPassword = app.services.components.offen.secrets.operator-password.result.value;
 
   # Offen is served by the reverse proxy.
   offenUrl = app.services.reverseProxy.localUrl;
@@ -128,7 +128,7 @@ in
           OFFEN_SERVER_REVERSEPROXY = lib.boolToString app.services.reverseProxy.enable;
         };
 
-        secrets.secret = {
+        secrets.secret.request = {
           value = "aW5zZWN1cmUtZGVmYXVsdA=="; # "insecure-default"
           description = "Base64 encoded secret for signing login cookies.";
           environment = "OFFEN_SECRET";
@@ -136,7 +136,7 @@ in
           generator = "${pkgs.openssl}/bin/openssl rand -base64 16";
         };
 
-        secrets.operator-password = {
+        secrets.operator-password.request = {
           value = "default-password";
           description = "Password of the default operator (at least 8 characters).";
         };

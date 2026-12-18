@@ -429,23 +429,50 @@ services = {
 };
 ```
 
+### Contracts
+
+Some functionality, which each runtime (container, NixOS VM, tests and NixOS
+deployment) provides in its own way, is requested with a contract. The recipe
+sets the `request` options of the contract, and reads what the runtime provides
+in the read-only `result` options. [Secrets](#secrets),
+[certificates](#certificates) and [databases](#databases) are contracts.
+
+```nix
+let
+  app = config.apps.my-app;
+  # Read the result of a contract
+  adminPassword = app.services.components.my-service.secrets.admin-password.result.value;
+in
+{
+  apps.my-app.services.components.my-service = {
+    # Set the request of a contract
+    secrets.admin-password.request = {
+      value = "insecure-default-password";
+      description = "Password of the default admin account.";
+    };
+  };
+}
+```
+
 ### Secrets
 
 Secrets of a service component, like passwords, tokens or keys, are configured
-using the `secrets` option. Each secret has an insecure default `value`.
+using the `secrets` option. Each secret is a [contract](#contracts): the recipe
+sets the `request` of the secret, with an insecure default `value`, and reads
+what forge provides in its read-only `result`.
 
 Outputs for trying out the application (containers, the NixOS VM and tests) use
 default secrets. NixOS deployments generate random secrets instead.
 
 Each secret is available for service to read from
-`$CREDENTIALS_DIRECTORY/<secret>` file. If `environment` is set, the secret is
+`$CREDENTIALS_DIRECTORY/<secret>` file (`result.path`). If `environment` is set, the secret is
 also exported in this environment variable.
 
 ```nix
 services = {
   components.my-service = {
     ...
-    secrets.secret-key = {
+    secrets.secret-key.request = {
       value = "insecure-default-key-change-in-production";
       description = "Secret key for signing session cookies.";
       environment = "SECRET_KEY";
@@ -461,7 +488,7 @@ create a default admin account on first start:
 services = {
   components.my-service = {
     ...
-    secrets.admin-password = {
+    secrets.admin-password.request = {
       value = "insecure-default-password";
       description = "Password of the default admin account.";
     };
@@ -490,7 +517,7 @@ are replaced with secrets:
 services = {
   components.my-service = {
     ...
-    secrets.access-token = {
+    secrets.access-token.request = {
       value = "insecure-default-token";
       description = "Token for the administrative API.";
     };
@@ -513,19 +540,44 @@ doesn't have, or if the file has a placeholder of a secret which is not in
 
 Default secrets are not used for production NixOS deployments. Instead, each
 secret which is not set by a secrets manager is generated automatically on first
-boot of the machine, using its `generator` (`openssl rand -hex 32` by default). See
+boot of the machine, using its `request.generator` (`openssl rand -hex 32` by default). See
 [application secrets](../../user/deployment.md#application-secrets) in the
-deployment manual. Set `generator` if the application expects a specific format
+deployment manual. Set `request.generator` if the application expects a specific format
 of the secret:
 
 ```nix
-secrets.secret = {
+secrets.secret.request = {
   value = "aW5zZWN1cmUtZGVmYXVsdA=="; # base64 of "insecure-default"
   description = "Base64 encoded secret for signing login cookies.";
   # 16 random bytes, base64 encoded
   generator = "${pkgs.openssl}/bin/openssl rand -base64 16";
 };
 ```
+
+### Certificates
+
+A service component which serves TLS itself (e.g. IMAP or SMTP) requests a
+certificate of the app domain with the `certificate` option, a
+[contract](#contracts). Like secrets, the certificate and its key are files in
+the `$CREDENTIALS_DIRECTORY` directory (`result.certFile` and `result.keyFile`):
+
+```nix
+services = {
+  components.my-service = {
+    ...
+    certificate.request = {
+      # Optional, environment variables with the paths of the files
+      certFileEnvironment = "TLS_CERT_FILE";
+      keyFileEnvironment = "TLS_KEY_FILE";
+    };
+  };
+};
+```
+
+NixOS deployments use the Let's Encrypt certificate of the app domain
+(`forge.apps.<app-name>.domain`), shared with the [reverse proxy](#reverse-proxy),
+and restart the component when the certificate is renewed. Containers, the NixOS
+VM and tests use a self-signed certificate for `localhost`.
 
 ### Health checks
 
@@ -558,10 +610,40 @@ services = {
 };
 ```
 
+### Databases
+
+A database of the app is requested with the `databases` option, a
+[contract](#contracts). Each database has its own user, named after the owner
+component (by default, the only component of the app). Read the connection URL
+of the runtime in `result.url`:
+
+```nix
+services = {
+  components.my-service = {
+    ...
+    process.argv = [
+      "--database-url"
+      app.services.databases.my-service.result.url
+    ];
+  };
+
+  databases.my-service.request.type = "postgresql";
+};
+```
+
+All databases are in one PostgreSQL server, the `postgresql` resource. On NixOS,
+the component connects through the Unix socket, authenticated by its system
+user (`postgresql:///<name>?host=/run/postgresql&user=<user>`). In a container,
+it connects through the private network of the app
+(`postgresql://<user>@postgresql:5432/<name>`).
+
+`result.url` and `result.host` are placeholders, replaced by the runtime in
+`process.argv`, `process.environment` and in the `configData` files.
+
 ### Additional resources
 
-Additional resources required by services - such as a database or a cache
-can be configured using the `resources` option.
+Additional resources required by services - such as a cache - can be
+configured using the `resources` option.
 
 Resources are shared by all service components and start before the components.
 
@@ -573,17 +655,17 @@ services = {
     ...
   };
 
-  resources.database.nixosConfig = {
-    services.postgresql.enable = true;
+  resources.cache.nixosConfig = {
+    services.redis.servers.default.enable = true;
   };
 };
 ```
 
 Resources are enabled by default. A resource can be disabled, for example when
-the application should use an external database instead:
+the application should use an external cache instead:
 
 ```nix
-services.resources.database.enable = false;
+services.resources.cache.enable = false;
 ```
 
 ### Reverse proxy
@@ -620,7 +702,7 @@ they are not forwarded to the host and not opened in the NixOS firewall.
 
 In containers, NixOS VM and tests, the proxy uses a self-signed
 certificate for `localhost`. Deployments set their domain with the
-`forge.apps.<app-name>.reverseProxy.domain` NixOS option, and get a Let's
+`forge.apps.<app-name>.domain` NixOS option, and get a Let's
 Encrypt certificate for it (see the
 [deployment manual](../../user/deployment.md#reverse-proxy)).
 
@@ -705,8 +787,8 @@ services = {
       mkdir /var/lib/my-service/data
     '';
 
-    resources.database.nixosConfig = {
-      services.postgresql.enableTCPIP = true;
+    resources.cache.nixosConfig = {
+      services.redis.servers.default.bind = null;
     };
   };
 };
@@ -821,9 +903,7 @@ services = {
     '';
 
     nixosConfig = {
-      services.postgresql.authentication = ''
-        local all all trust
-      '';
+      services.redis.servers.default.settings.maxmemory = "64mb";
     };
   };
 };

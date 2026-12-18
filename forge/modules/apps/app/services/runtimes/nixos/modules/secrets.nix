@@ -19,13 +19,13 @@ let
 
   secretsDir = "/var/lib/forge/secrets/${app.name}";
 
-  generatedFile = componentName: secret: "${secretsDir}/${componentName}/${secret.name}";
+  generatedFile = componentName: secret: "${secretsDir}/${componentName}/${secret.result.name}";
 
   # A secret is not set if its option still points to the generated file,
   # i.e. it is not set to a secrets manager file.
   isNotSet =
     componentName: secret:
-    cfg.secrets.${componentName}.${secret.name} == generatedFile componentName secret;
+    cfg.secrets.${componentName}.${secret.result.name} == generatedFile componentName secret;
 
   # A secret is generated if it is not set and default secrets are not used.
   isGenerated = componentName: secret: !cfg.useDefaultSecrets && isNotSet componentName secret;
@@ -35,9 +35,9 @@ let
   secretFile =
     componentName: secret:
     if cfg.useDefaultSecrets && isNotSet componentName secret then
-      secret.defaultFile
+      secret.result.defaultFile
     else
-      cfg.secrets.${componentName}.${secret.name};
+      cfg.secrets.${componentName}.${secret.result.name};
 
   # Generated secrets of all components, as `{ componentName, secret }`.
   generatedSecrets = lib.concatLists (

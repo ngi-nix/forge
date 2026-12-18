@@ -9,9 +9,10 @@
 let
   replaceRuntimeValues = import ../../lib/replaceRuntimeValues.nix {
     inherit lib pkgs;
-    # Defined only if the reverse proxy is enabled.
+    # The domain and the port are defined only if the reverse proxy is enabled.
     values = app.services.runtimeValues {
-      inherit (config.forge.apps.${app.name}.reverseProxy) domain;
+      runtime = "nixos";
+      inherit (config.forge.apps.${app.name}) domain;
       port = config.forge.apps.${app.name}.reverseProxy.publicPort;
     };
   };

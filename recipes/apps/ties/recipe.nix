@@ -48,7 +48,7 @@ in
       Log in with the administrator credentials of this instance:
 
       - **Username:** `${app.services.components.ties.process.environment.ADMIN_USERNAME}`
-      - **Password:** `${app.services.components.ties.secrets.admin-password.value}`
+      - **Password:** `${app.services.components.ties.secrets.admin-password.result.value}`
 
       #### Discovery
 
@@ -118,14 +118,14 @@ in
           argv = [
             "start"
             "--database-url"
-            "postgresql://postgres@database/postgres"
+            app.services.databases.ties.result.url
             "--base-url"
             app.services.reverseProxy.publicUrl
             "--listen"
             "0.0.0.0:${toString app.parameters.port}" # accept connections from outside the container
           ];
         };
-        secrets.admin-password = {
+        secrets.admin-password.request = {
           value = "Admin@1234";
           description = "Password of the admin user (10 to 100 characters).";
           environment = "ADMIN_PASSWORD";
@@ -138,31 +138,11 @@ in
         };
       };
 
-      resources.database.nixosConfig = {
-        services.postgresql.enable = true;
-      };
+      databases.ties.request.type = "postgresql";
 
-      runtimes.container = {
-        enable = true;
-        resources.database.nixosConfig = {
-          services.postgresql.enableTCPIP = true;
-          services.postgresql.authentication = ''
-            host all all 0.0.0.0/0 trust
-            host all all ::0/0 trust
-          '';
-        };
-      };
+      runtimes.container.enable = true;
 
-      runtimes.nixos = {
-        enable = true;
-        nixosConfig = {
-          services.postgresql.authentication = ''
-            local all all trust
-            host all all 127.0.0.1/32 trust
-            host all all ::1/128 trust
-          '';
-        };
-      };
+      runtimes.nixos.enable = true;
     };
 
     test.services.script = ''

@@ -31,7 +31,7 @@ in
       ```
 
       The tau-tower server accepts the user `user` with the password
-      `${app.services.components.tau-tower.secrets.source-password.value}`.
+      `${app.services.components.tau-tower.secrets.source-password.result.value}`.
 
     '';
 
@@ -75,7 +75,7 @@ in
           ];
           secrets = [ "source-password" ];
         };
-        secrets.source-password = {
+        secrets.source-password.request = {
           value = "password";
           description = "Password of the tau-radio source stream (user `user`).";
         };
