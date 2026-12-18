@@ -46,7 +46,7 @@ pkgs."{name}" = {{
 
 
 def generate_app_recipe(name, index, is_test_app=False):
-    grants = generate_grants()
+    grants = {"Commons": ["mock-grant-test"]} if is_test_app else generate_grants()
 
     grant_lines = []
     for cat, items in grants.items():
@@ -83,6 +83,12 @@ def generate_app_recipe(name, index, is_test_app=False):
         else ""
     )
 
+    long_description = (
+        "Mock long description for testing mock-long-desc."
+        if is_test_app
+        else fake.sentence(nb_words=15)
+    )
+
     return f"""{{
   config,
   forge-lib,
@@ -93,6 +99,7 @@ def generate_app_recipe(name, index, is_test_app=False):
 {{
 apps."{name}" = {{
   description = "{fake.sentence()}";
+  longDescription = "{long_description}";
   usage = "{fake.text()}\n\n[project documentation](https://example.com)\n\n[enter the Nix shell](app/mock-test#run-shell)";
 
   links = {{

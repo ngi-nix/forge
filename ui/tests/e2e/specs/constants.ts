@@ -6,6 +6,11 @@ const isProd = BASE_URL.includes("ngi.nixos.org")
 export const TEST_APP_NAME = process.env.TEST_APP_NAME || (isProd ? "emerge" : "mock-test");
 export const TEST_PKG_NAME = process.env.TEST_PKG_NAME || (isProd ? "emerge" : "mock-test-pkg");
 export const TEST_APP_SEARCH = process.env.TEST_APP_SEARCH || (isProd ? "emerge" : "mock-test");
+export const TEST_APP_GRANT_APP = process.env.TEST_APP_GRANT_APP || (isProd ? "arcan" : TEST_APP_NAME);
+export const TEST_APP_GRANT_SEARCH = process.env.TEST_APP_GRANT_SEARCH
+  || (isProd ? "Arcan-A12-endpoints" : "mock-grant-test");
+export const TEST_APP_LONG_DESC_SEARCH = process.env.TEST_APP_LONG_DESC_SEARCH
+  || (isProd ? "helmholtz" : "mock-long-desc");
 export const TEST_PKG_SEARCH = process.env.TEST_PKG_SEARCH || (isProd ? "emerge" : "mock-test");
 
 export const TEST_RECIPE_OPTION = process.env.TEST_RECIPE_OPTION || "apps.<name>.description";
