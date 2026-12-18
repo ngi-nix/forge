@@ -7,7 +7,6 @@
 }:
 let
   app = config.apps.cryptpad;
-  endpoints = app.services.components.cryptpad.endpoints;
   stateDir = "/var/lib/cryptpad";
 
   inherit (app.parameters)
@@ -15,12 +14,25 @@ let
     sandboxPort
     ;
 
-  # An empty URL parameter gives an address on `localhost` with the forwarded port.
-  # Thus a changed port parameter also changes the address.
-  urlOrLocalhost =
-    url: endpoint: if url == "" then "http://localhost:${toString endpoint.forwardedPort}" else url;
-  publicUrl = urlOrLocalhost app.parameters.publicUrl endpoints.web;
-  sandboxUrl = urlOrLocalhost app.parameters.sandboxUrl app.services.resources.sandbox-proxy.endpoints.sandbox;
+  inherit (app.services) reverseProxy;
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # CryptPad is served by the reverse proxy.
+  # The sandbox is served on the same domain, on a different port, thus it is a different origin.
+  cryptpadUrl = reverseProxy.localUrl;
+  sandboxUrlOn = domain: "https://${domain}:${toString sandboxPort}";
+  sandboxUrl = sandboxUrlOn "localhost";
+
+  # Encrypted files can be large. This is the limit of the CryptPad example configuration.
+  # Send uploads to CryptPad directly, without a copy in the proxy.
+  proxyConfig =
+    { config, ... }:
+    {
+      services.nginx.virtualHosts.${config.forge.apps.cryptpad.reverseProxy.domain}.extraConfig = ''
+        client_max_body_size 150m;
+        proxy_request_buffering off;
+      '';
+    };
 
   cryptpad = pkgs.pkgsOriginal.cryptpad;
 
@@ -29,9 +41,6 @@ let
   configFile = pkgs.writeText "cryptpad-config.js" ''
     module.exports = ${
       builtins.toJSON {
-        # The origins must be the URLs that the web browser uses.
-        httpUnsafeOrigin = publicUrl;
-        httpSafeOrigin = sandboxUrl;
         # Listen on all addresses, so that forwarded ports and other containers can reach the service.
         httpAddress = "0.0.0.0";
         httpPort = webPort;
@@ -42,7 +51,10 @@ let
         # Disable telemetry.
         blockDailyCheck = true;
       }
-    }
+    };
+    // The origins must be the URLs that the web browser uses.
+    module.exports.httpUnsafeOrigin = process.env.PUBLIC_URL;
+    module.exports.httpSafeOrigin = process.env.SANDBOX_URL;
   '';
 in
 {
@@ -62,17 +74,20 @@ in
       Users can work without an account, or register an account to keep their documents in a drive.
     '';
     usage = ''
-      The web interface is available on [${publicUrl}](${publicUrl}).
+      The web interface is available on [${cryptpadUrl}](${cryptpadUrl}).
+
+      ${usageSnippets.self-signed-certificate}
+
+      CryptPad uses a second origin as a sandbox: [${sandboxUrl}](${sandboxUrl}). The web browser must be able to reach it.
+      With a self-signed certificate, open this address one time too and accept the certificate. Otherwise, CryptPad does not load the documents.
+
       You can use CryptPad without an account, or you can register a new account in the web interface.
 
       To make the first administrator account, open the installation link from the log of the `cryptpad` service component (`journalctl -u cryptpad` in the NixOS runtime).
 
-      CryptPad uses a second origin as a sandbox: [${sandboxUrl}](${sandboxUrl}). The web browser must be able to reach it.
-
       Use exactly these addresses in the web browser. CryptPad does not open documents from a different address, for example `127.0.0.1` in place of `localhost`, or a different port.
-      If you change the `webPort` or `sandboxPort` parameter, keep the `publicUrl` and `sandboxUrl` parameters empty, or change them to the same ports.
 
-      This configuration is for evaluation only. Before you use CryptPad in production, configure TLS and two different domain names, and change the `publicUrl` and `sandboxUrl` parameters.
+      In NixOS deployments, the sandbox uses the domain and the certificate of the reverse proxy, on port `${toString sandboxPort}`. Make sure that web browsers can connect to this port.
     '';
 
     categories = with forge-lib.categories; [ Office ];
@@ -82,19 +97,11 @@ in
     parameters = {
       webPort = {
         value = 3000;
-        description = "Port of the CryptPad web interface.";
+        description = "Internal port of the CryptPad web interface, served by the reverse proxy.";
       };
       sandboxPort = {
         value = 3001;
-        description = "Port of the CryptPad sandbox origin.";
-      };
-      publicUrl = {
-        value = "";
-        description = "Public address of the CryptPad web interface (`httpUnsafeOrigin`). If empty, it is `http://localhost:` with the port of the web interface.";
-      };
-      sandboxUrl = {
-        value = "";
-        description = "Public address of the CryptPad sandbox (`httpSafeOrigin`). It must be different from `publicUrl`. If empty, it is `http://localhost:` with the port of the sandbox.";
+        description = "HTTPS port of the CryptPad sandbox origin. It must be 1024 or higher.";
       };
     };
 
@@ -129,11 +136,16 @@ in
           command = cryptpad;
           environment = {
             CRYPTPAD_CONFIG = "${configFile}";
+            PUBLIC_URL = reverseProxy.publicUrl;
+            SANDBOX_URL = sandboxUrlOn reverseProxy.publicDomain;
             HOME = stateDir;
           };
           inherit stateDir;
         };
-        endpoints.web.port = webPort;
+        endpoints.web = {
+          port = webPort;
+          proxy.path = "/";
+        };
         healthcheck = {
           enable = true;
           test = [
@@ -151,6 +163,8 @@ in
 
       # CryptPad does not listen on a sandbox port when `httpSafeOrigin` is set.
       # Nginx sends the requests for the sandbox origin to the CryptPad server.
+      # The sandbox needs HTTPS, because web browsers block HTTP content in HTTPS pages.
+      # The runtimes set the certificate.
       resources.sandbox-proxy = {
         role = "frontend";
         endpoints.sandbox.port = sandboxPort;
@@ -158,10 +172,12 @@ in
           services.nginx = {
             enable = true;
             virtualHosts.cryptpad-sandbox = {
+              onlySSL = true;
               listen = [
                 {
                   addr = "0.0.0.0";
                   port = sandboxPort;
+                  ssl = true;
                 }
               ];
               locations."/" = {
@@ -177,8 +193,32 @@ in
       };
 
       runtimes = {
-        container.enable = true;
-        nixos.enable = true;
+        container = {
+          enable = true;
+          resources.reverse-proxy.nixosConfig = proxyConfig;
+          # The sandbox has its own container, thus it has its own self-signed certificate.
+          # Do not order a certificate, as in the container of the reverse proxy.
+          resources.sandbox-proxy.nixosConfig = {
+            services.nginx.virtualHosts.cryptpad-sandbox = {
+              serverName = "localhost";
+              enableACME = true;
+            };
+            security.acme.acceptTerms = true;
+            systemd.services.acme-order-renew-localhost.enable = false;
+            systemd.timers.acme-renew-localhost.enable = false;
+          };
+        };
+        nixos = {
+          enable = true;
+          nixosConfig =
+            { config, ... }:
+            {
+              imports = [ proxyConfig ];
+              # The sandbox uses the certificate of the reverse proxy.
+              services.nginx.virtualHosts.cryptpad-sandbox.useACMEHost =
+                config.forge.apps.cryptpad.reverseProxy.domain;
+            };
+        };
       };
     };
 
@@ -187,23 +227,32 @@ in
     test.services.nixosConfig.virtualisation.diskSize = lib.mkForce 16384;
 
     test.services.script = ''
-      curl="curl --fail --silent --retry 10 --retry-max-time 120 --retry-all-errors"
+      # Through the reverse proxy, with a self-signed certificate
+      curl="curl --insecure --fail --silent --retry 10 --retry-max-time 120 --retry-all-errors"
+
+      url=https://localhost
+      # In containers, the public address has the forwarded port.
+      if command -v podman >/dev/null; then
+        url=${cryptpadUrl}
+      fi
 
       # The web interface and the sandbox respond.
-      $curl localhost:${toString webPort} | grep -i "cryptpad" >/dev/null
-      $curl localhost:${toString sandboxPort}/sheet/inner.html | grep -i "cryptpad" >/dev/null
+      $curl $url | grep -i "cryptpad" >/dev/null
+      $curl ${sandboxUrl}/sheet/inner.html | grep -i "cryptpad" >/dev/null
 
       # The server tells the web browser the configured origins.
-      $curl localhost:${toString webPort}/api/config | grep ${lib.escapeShellArg sandboxUrl} >/dev/null
+      config=$($curl $url/api/config)
+      echo "$config" | grep "\"httpUnsafeOrigin\": *\"$url\"" >/dev/null
+      echo "$config" | grep ${lib.escapeShellArg sandboxUrl} >/dev/null
 
       # The web server sends WebSocket requests to the internal WebSocket server.
       # The connection stays open after the upgrade, thus curl stops at the time limit.
-      response=$(curl --silent --include --max-time 5 \
+      response=$(curl --insecure --http1.1 --silent --include --max-time 5 \
         --header "Connection: Upgrade" \
         --header "Upgrade: websocket" \
         --header "Sec-WebSocket-Version: 13" \
         --header "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
-        localhost:${toString webPort}/cryptpad_websocket || true)
+        $url/cryptpad_websocket | tr -d '\0' || true)
       echo "$response" | grep "101 Switching Protocols" >/dev/null
     '';
   };
