@@ -20,7 +20,10 @@ let
 
   galene = pkgs.pkgsOriginal.galene;
 
-  webUrl = "https://localhost:${toString endpoints.https.forwardedPort}";
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # The web interface is served by the reverse proxy.
+  webUrl = app.services.reverseProxy.localUrl;
 
   # Definition of the `demo` group. Galene reads one JSON file for each group.
   # The service puts the operator password into the placeholder when it starts.
@@ -54,12 +57,13 @@ in
     '';
     usage = ''
       Open the group `demo` on [${webUrl}/group/demo/](${webUrl}/group/demo/).
-      Galene uses a self-signed TLS certificate, thus the web browser shows a security warning.
       Log in with the user `demo` and the password `${operatorPassword}`. This user is an operator of the group.
+
+      ${usageSnippets.self-signed-certificate}
 
       The web browsers send audio and video through the built-in TURN server on the address `${turnAddress}` and the port `${toString endpoints.turn.forwardedPort}` (UDP and TCP).
 
-      This configuration is for evaluation only. Before you use Galene in production, set the `turnAddress` parameter to the public IPv4 address of the server and configure a TLS certificate.
+      This configuration is for evaluation only. Before you use Galene in production, set the `turnAddress` parameter to the public IPv4 address of the server.
     '';
 
     categories = with forge-lib.categories; [ VideoConference ];
@@ -69,7 +73,7 @@ in
     parameters = {
       port = {
         value = 8443;
-        description = "Port of the HTTPS web interface.";
+        description = "Internal port of the HTTPS web interface, served by the reverse proxy.";
       };
       turnPort = {
         value = 1194;
@@ -102,7 +106,8 @@ in
             # Galene listens on all addresses and tells the clients to use this address.
             "-turn"
             "${turnAddress}:${toString turnPort}"
-            # Galene creates a self-signed TLS certificate in this directory.
+            # Galene creates a self-signed TLS certificate in this directory,
+            # for the connection from the reverse proxy.
             "-data"
             "${stateDir}/data"
             "-groups"
@@ -131,6 +136,7 @@ in
           https = {
             inherit port;
             appProtocol = "https";
+            proxy.path = "/";
           };
           turn = {
             port = turnPort;
@@ -165,13 +171,23 @@ in
     };
 
     test.services.script = ''
+      # Through the reverse proxy, with a self-signed certificate
       curl="curl --fail --silent --insecure --retry 10 --retry-max-time 120 --retry-all-errors"
-      url="https://localhost:${toString port}"
+      url="https://localhost"
 
       # The web interface and the demo group are available.
       $curl $url/ | grep "<title>Gal" >/dev/null
       $curl $url/public-groups.json | grep '"demo"' >/dev/null
       $curl $url/group/demo/.status | grep '"name":"demo"' >/dev/null
+      # The addresses that Galene gives to the clients are the addresses of the proxy.
+      $curl $url/group/demo/.status | grep '"location":"https://localhost/group/demo/"' >/dev/null
+      # The proxy forwards WebSocket connections.
+      # The connection stays open, thus `curl` always stops at the time limit.
+      response=$(curl --http1.1 --silent --insecure --max-time 5 --include --header "Origin: $url" \
+        --header "Connection: Upgrade" --header "Upgrade: websocket" \
+        --header "Sec-WebSocket-Version: 13" --header "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+        $url/ws | tr -d '\0' || true)
+      echo "$response" | grep "101 Switching Protocols" >/dev/null
 
       # The group definition of the running service contains the operator password.
       # Read it through `/proc`, which works for the NixOS service and for the container.
