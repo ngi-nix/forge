@@ -140,16 +140,6 @@ in
         type = lib.types.raw;
         description = "NixOS evaluation of the virtual machine.";
       };
-
-      # HACK:
-      # Prevent toJSON from attempting to convert the results, which contain
-      # a whole NixOS evaluation (`eval`).
-      __toString = lib.mkOption {
-        internal = true;
-        readOnly = true;
-        type = with lib.types; functionTo str;
-        default = self: "nixos";
-      };
     };
   };
 

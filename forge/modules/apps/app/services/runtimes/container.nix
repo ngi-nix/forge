@@ -186,16 +186,6 @@ in
         type = with lib.types; lazyAttrsOf package;
         description = "Bubblewrap-sandboxed runners of the service components, by name (`services` output).";
       };
-
-      # HACK:
-      # Prevent toJSON from attempting to convert the results, which contain
-      # whole NixOS evaluations (`resourceImages`).
-      __toString = lib.mkOption {
-        internal = true;
-        readOnly = true;
-        type = with lib.types; functionTo str;
-        default = self: "container";
-      };
     };
   };
 
