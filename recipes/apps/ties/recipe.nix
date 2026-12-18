@@ -48,7 +48,7 @@ in
       Log in with the administrator credentials of this instance:
 
       - **Username:** `${app.services.components.ties.process.environment.ADMIN_USERNAME}`
-      - **Password:** `${app.services.components.ties.secrets.admin-password.value}`
+      - **Password:** `${app.services.components.ties.secrets.admin-password.result.value}`
 
       #### Discovery
 
@@ -125,7 +125,7 @@ in
             "0.0.0.0:${toString app.parameters.port}" # accept connections from outside the container
           ];
         };
-        secrets.admin-password = {
+        secrets.admin-password.request = {
           value = "Admin@1234";
           description = "Password of the admin user (10 to 100 characters).";
           environment = "ADMIN_PASSWORD";

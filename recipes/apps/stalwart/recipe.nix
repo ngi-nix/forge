@@ -13,7 +13,7 @@ let
   inherit (app.parameters) hostname publicUrl;
 
   # The default `admin:<password>` credentials (in containers, in the NixOS VM and in tests).
-  adminCredentials = app.services.components.stalwart.secrets.recovery-admin.value;
+  adminCredentials = app.services.components.stalwart.secrets.recovery-admin.result.value;
   adminPassword = lib.removePrefix "admin:" adminCredentials;
   webPort = toString endpoints.web.port;
 
@@ -108,7 +108,7 @@ in
           packages = [ pkgs.coreutils ];
           user = "root";
         };
-        secrets.recovery-admin = {
+        secrets.recovery-admin.request = {
           value = "admin:admin";
           description = "Credentials of the `admin` user of the web administration interface, as `admin:<password>`.";
           environment = "STALWART_RECOVERY_ADMIN";

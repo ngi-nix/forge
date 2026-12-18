@@ -132,7 +132,7 @@ in
           '';
         };
 
-        secrets.release-cookie = {
+        secrets.release-cookie.request = {
           value = "livebook_cookie";
           description = "Erlang distribution cookie of the Livebook node.";
           environment = "RELEASE_COOKIE";

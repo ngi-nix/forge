@@ -99,7 +99,7 @@ in
           ];
         };
 
-        secrets.secret-key = {
+        secrets.secret-key.request = {
           value = "insecure-default-key-change-in-production";
           description = "Secret key for signing sessions and tokens.";
           environment = "SECRET_KEY";

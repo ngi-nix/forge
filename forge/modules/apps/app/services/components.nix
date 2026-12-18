@@ -3,6 +3,7 @@
   config,
   app,
   forge-inputs,
+  forge-lib,
   pkgs,
 
   lib,
@@ -33,26 +34,25 @@
 
     secrets = lib.mkOption {
       type = lib.types.attrsOf (
-        lib.types.submoduleWith {
+        forge-lib.contracts.secret.type {
           specialArgs = {
             inherit pkgs;
             componentName = config.name;
           };
-          modules = [ ./components/secrets.nix ];
         }
       );
       default = { };
       description = ''
-        Secrets of the service.
+        Secrets of the service, requested with the `secret` contract.
 
-        Each secret is a file in the `$CREDENTIALS_DIRECTORY` directory, named after the secret.
-        On NixOS runtime, the secret is loaded with systemd's `LoadCredential`.
+        Each secret is a file in the `$CREDENTIALS_DIRECTORY` directory, named after the secret
+        (see `result.path`). On NixOS runtime, the secret is loaded with systemd's `LoadCredential`.
 
         Names of secrets can contain only letters, digits, `_`, `.` and `-`, and can't start with `.`.
       '';
       example = lib.literalExpression ''
         {
-          secret-key = {
+          secret-key.request = {
             value = "insecure-default-key-change-in-production";
             description = "Secret key for signing session cookies.";
             environment = "SECRET_KEY";
@@ -66,7 +66,7 @@
       internal = true;
       readOnly = true;
       default = pkgs.linkFarm "${config.name}-default-secrets" (
-        lib.mapAttrs (_: secret: secret.defaultFile) config.secrets
+        lib.mapAttrs (_: secret: secret.result.defaultFile) config.secrets
       );
       defaultText = lib.literalMD "directory with the default values of the secrets";
       description = ''

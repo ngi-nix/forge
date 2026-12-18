@@ -13,7 +13,7 @@ let
   };
 
   # The default value of the RPC secret (in containers, in the NixOS VM and in tests).
-  rpcSecret = app.services.components.garage.secrets.rpc-secret.value;
+  rpcSecret = app.services.components.garage.secrets.rpc-secret.result.value;
 in
 {
   pkgs.garage = {
@@ -131,7 +131,7 @@ in
           "${configFile}"
           "server"
         ];
-        secrets.rpc-secret = {
+        secrets.rpc-secret.request = {
           value = "1799bccfd7411eddcf9ebd316bc1f5287ad12a68094e1c6ac6abde7e6feae1ec";
           description = "Secret shared by the nodes of the cluster, 32 bytes hex encoded.";
           environment = "GARAGE_RPC_SECRET";

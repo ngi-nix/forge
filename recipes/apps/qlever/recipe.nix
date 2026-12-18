@@ -116,7 +116,7 @@ in
           qlever-control
           unzip
         ];
-        secrets.access-token = {
+        secrets.access-token.request = {
           value = "olympics_7643543846";
           description = "Access token for the administrative operations of the QLever server.";
         };

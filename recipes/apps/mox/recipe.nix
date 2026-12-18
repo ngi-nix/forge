@@ -37,7 +37,7 @@ in
       ```
 
       Log in to the admin web interface with the password
-      `${app.services.components.mox.secrets.admin-password.value}`.
+      `${app.services.components.mox.secrets.admin-password.result.value}`.
 
       ##### URLs
 
@@ -124,7 +124,7 @@ in
           "$XDG_CONFIG_HOME/mox.conf"
           "serve"
         ];
-        secrets.admin-password = {
+        secrets.admin-password.request = {
           value = "adminpassword";
           description = "Password of the admin web interface.";
         };

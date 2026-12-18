@@ -429,23 +429,49 @@ services = {
 };
 ```
 
+### Contracts
+
+Some functionality, which each runtime (container, NixOS VM, tests and NixOS
+deployment) provides in its own way, is requested with a contract. The recipe
+sets the `request` options of the contract, and reads what the runtime provides
+in the read-only `result` options. Today, [secrets](#secrets) are contracts.
+
+```nix
+let
+  app = config.apps.my-app;
+  # Read the result of a contract
+  adminPassword = app.services.components.my-service.secrets.admin-password.result.value;
+in
+{
+  apps.my-app.services.components.my-service = {
+    # Set the request of a contract
+    secrets.admin-password.request = {
+      value = "insecure-default-password";
+      description = "Password of the default admin account.";
+    };
+  };
+}
+```
+
 ### Secrets
 
 Secrets of a service component, like passwords, tokens or keys, are configured
-using the `secrets` option. Each secret has an insecure default `value`.
+using the `secrets` option. Each secret is a [contract](#contracts): the recipe
+sets the `request` of the secret, with an insecure default `value`, and reads
+what forge provides in its read-only `result`.
 
 Outputs for trying out the application (containers, the NixOS VM and tests) use
 default secrets. NixOS deployments generate random secrets instead.
 
 Each secret is available for service to read from
-`$CREDENTIALS_DIRECTORY/<secret>` file. If `environment` is set, the secret is
+`$CREDENTIALS_DIRECTORY/<secret>` file (`result.path`). If `environment` is set, the secret is
 also exported in this environment variable.
 
 ```nix
 services = {
   components.my-service = {
     ...
-    secrets.secret-key = {
+    secrets.secret-key.request = {
       value = "insecure-default-key-change-in-production";
       description = "Secret key for signing session cookies.";
       environment = "SECRET_KEY";
@@ -461,7 +487,7 @@ create a default admin account on first start:
 services = {
   components.my-service = {
     ...
-    secrets.admin-password = {
+    secrets.admin-password.request = {
       value = "insecure-default-password";
       description = "Password of the default admin account.";
     };
@@ -490,7 +516,7 @@ are replaced with secrets:
 services = {
   components.my-service = {
     ...
-    secrets.access-token = {
+    secrets.access-token.request = {
       value = "insecure-default-token";
       description = "Token for the administrative API.";
     };
@@ -513,13 +539,13 @@ doesn't have, or if the file has a placeholder of a secret which is not in
 
 Default secrets are not used for production NixOS deployments. Instead, each
 secret which is not set by a secrets manager is generated automatically on first
-boot of the machine, using its `generator` (`openssl rand -hex 32` by default). See
+boot of the machine, using its `request.generator` (`openssl rand -hex 32` by default). See
 [application secrets](../../user/deployment.md#application-secrets) in the
-deployment manual. Set `generator` if the application expects a specific format
+deployment manual. Set `request.generator` if the application expects a specific format
 of the secret:
 
 ```nix
-secrets.secret = {
+secrets.secret.request = {
   value = "aW5zZWN1cmUtZGVmYXVsdA=="; # base64 of "insecure-default"
   description = "Base64 encoded secret for signing login cookies.";
   # 16 random bytes, base64 encoded

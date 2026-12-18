@@ -63,9 +63,9 @@ let
     done
     ${lib.concatMapAttrsStringSep "\n" (
       secretName: secret:
-      lib.optionalString (secret.environment != null) ''
-        ${secret.environment}="$(< "$CREDENTIALS_DIRECTORY"/${esc secretName})" || exit 1
-        export ${secret.environment}
+      lib.optionalString (secret.request.environment != null) ''
+        ${secret.request.environment}="$(< "$CREDENTIALS_DIRECTORY"/${esc secretName})" || exit 1
+        export ${secret.request.environment}
       ''
     ) service.secrets}
   '';

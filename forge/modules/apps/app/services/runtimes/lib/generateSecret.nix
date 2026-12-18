@@ -9,9 +9,9 @@
     echo "Generating secret ${file}"
     umask 077
     mkdir -p ${dirOf file} || exit 1
-    tmp=$(mktemp ${dirOf file}/.${secret.name}.XXXXXX) || exit 1
+    tmp=$(mktemp ${dirOf file}/.${secret.result.name}.XXXXXX) || exit 1
     # Without the trailing newline, as the default value.
-    value=$(${secret.generateScript}) || { rm -f "$tmp"; exit 1; }
+    value=$(${secret.result.generateScript}) || { rm -f "$tmp"; exit 1; }
     printf '%s' "$value" > "$tmp" || exit 1
     if [ ! -s "$tmp" ]; then
       rm -f "$tmp"

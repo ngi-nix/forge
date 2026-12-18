@@ -17,7 +17,7 @@ let
   usageSnippets = forge-lib.snippets.usage app;
 
   # The default value of the admin token (in containers, in the NixOS VM and in tests).
-  adminToken = app.services.components.krill.secrets.admin-token.value;
+  adminToken = app.services.components.krill.secrets.admin-token.result.value;
 in
 {
   pkgs.krill = {
@@ -107,7 +107,7 @@ in
           # Required for downloading BGP announcements (RISwhois)
           SSL_CERT_FILE = "${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt";
         };
-        secrets.admin-token = {
+        secrets.admin-token.request = {
           value = "krill";
           description = "Admin token for the web interface and the API.";
           environment = "KRILL_ADMIN_TOKEN";
