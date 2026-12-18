@@ -50,24 +50,39 @@ let
     arg:
     ''"${lib.replaceStrings [ "\\" "\"" "`" "$(" "$$" ] [ "\\\\" "\\\"" "\\`" "\\$(" "\\$" ] arg}"'';
 
-  # Use default secrets if `CREDENTIALS_DIRECTORY` is not set.
+  # Use default secrets (and certificate) if `CREDENTIALS_DIRECTORY` is not set.
   # Fail if any secret can't be read, rather than start without it.
-  exportSecrets = lib.optionalString (service.secrets != { }) ''
+  exportSecrets = lib.optionalString (service.defaultCredentials != { }) ''
     : "''${CREDENTIALS_DIRECTORY:=${service.defaultSecretsDir}}"
     export CREDENTIALS_DIRECTORY
-    for secret in ${lib.concatMapStringsSep " " esc (lib.attrNames service.secrets)}; do
+    for secret in ${lib.concatMapStringsSep " " esc (lib.attrNames service.defaultCredentials)}; do
       if [ ! -r "$CREDENTIALS_DIRECTORY/$secret" ]; then
         echo "${name}: cannot read secret $CREDENTIALS_DIRECTORY/$secret" >&2
         exit 1
       fi
     done
-    ${lib.concatMapAttrsStringSep "\n" (
-      secretName: secret:
-      lib.optionalString (secret.request.environment != null) ''
-        ${secret.request.environment}="$(< "$CREDENTIALS_DIRECTORY"/${esc secretName})" || exit 1
-        export ${secret.request.environment}
-      ''
-    ) service.secrets}
+    ${
+      lib.concatMapAttrsStringSep "\n" (
+        secretName: secret:
+        lib.optionalString (secret.request.environment != null) ''
+          ${secret.request.environment}="$(< "$CREDENTIALS_DIRECTORY"/${esc secretName})" || exit 1
+          export ${secret.request.environment}
+        ''
+      ) service.secrets
+    }${
+      lib.optionalString (service.certificate != null) (
+        let
+          inherit (service.certificate) request result;
+          exportPath =
+            variable: file:
+            lib.optionalString (variable != null) ''
+              export ${variable}="$CREDENTIALS_DIRECTORY"/${esc file}
+            '';
+        in
+        exportPath request.certFileEnvironment result.certName
+        + exportPath request.keyFileEnvironment result.keyName
+      )
+    }
   '';
 
   configFilesWithSecrets = lib.filter (file: file.secrets != [ ]) enabledConfigFiles;

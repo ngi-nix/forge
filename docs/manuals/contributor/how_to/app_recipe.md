@@ -434,8 +434,8 @@ services = {
 Some functionality, which each runtime (container, NixOS VM, tests and NixOS
 deployment) provides in its own way, is requested with a contract. The recipe
 sets the `request` options of the contract, and reads what the runtime provides
-in the read-only `result` options. [Secrets](#secrets) and [databases](#databases)
-are contracts.
+in the read-only `result` options. [Secrets](#secrets),
+[certificates](#certificates) and [databases](#databases) are contracts.
 
 ```nix
 let
@@ -553,6 +553,31 @@ secrets.secret.request = {
   generator = "${pkgs.openssl}/bin/openssl rand -base64 16";
 };
 ```
+
+### Certificates
+
+A service component which serves TLS itself (e.g. IMAP or SMTP) requests a
+certificate of the app domain with the `certificate` option, a
+[contract](#contracts). Like secrets, the certificate and its key are files in
+the `$CREDENTIALS_DIRECTORY` directory (`result.certFile` and `result.keyFile`):
+
+```nix
+services = {
+  components.my-service = {
+    ...
+    certificate.request = {
+      # Optional, environment variables with the paths of the files
+      certFileEnvironment = "TLS_CERT_FILE";
+      keyFileEnvironment = "TLS_KEY_FILE";
+    };
+  };
+};
+```
+
+NixOS deployments use the Let's Encrypt certificate of the app domain
+(`forge.apps.<app-name>.domain`), shared with the [reverse proxy](#reverse-proxy),
+and restart the component when the certificate is renewed. Containers, the NixOS
+VM and tests use a self-signed certificate for `localhost`.
 
 ### Health checks
 
@@ -677,7 +702,7 @@ they are not forwarded to the host and not opened in the NixOS firewall.
 
 In containers, NixOS VM and tests, the proxy uses a self-signed
 certificate for `localhost`. Deployments set their domain with the
-`forge.apps.<app-name>.reverseProxy.domain` NixOS option, and get a Let's
+`forge.apps.<app-name>.domain` NixOS option, and get a Let's
 Encrypt certificate for it (see the
 [deployment manual](../../user/deployment.md#reverse-proxy)).
 

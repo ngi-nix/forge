@@ -162,6 +162,7 @@ in
       setup = import ./nixos/modules/setup.nix args;
       services = import ./nixos/modules/services.nix args;
       secrets = import ./nixos/modules/secrets.nix args;
+      certificates = import ./nixos/modules/certificates.nix args;
       virt = import ./nixos/modules/virt.nix args;
       nixosConfig = config.nixosConfig;
       packages = {
@@ -187,6 +188,7 @@ in
         config.result.modules.setup
         config.result.modules.services
         config.result.modules.secrets
+        config.result.modules.certificates
         config.result.modules.packages
         config.result.modules.nixosConfig
         config.result.modules.resources

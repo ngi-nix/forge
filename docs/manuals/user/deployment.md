@@ -153,7 +153,7 @@ These options are set in the NixOS system configuration module
 
 ```nix
 {
-  forge.apps.my-app.reverseProxy.domain = "my-app.example.org";
+  forge.apps.my-app.domain = "my-app.example.org";
 
   security.acme.acceptTerms = true;
   # Optional email for certificate expiration notices

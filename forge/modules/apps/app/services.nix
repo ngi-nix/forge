@@ -122,6 +122,19 @@ in
       description = "Enabled resources, including the reverse proxy and the database servers, by name.";
     };
 
+    result.tls.enable = lib.mkOption {
+      internal = true;
+      readOnly = true;
+      type = lib.types.bool;
+      default =
+        config.reverseProxy.enable
+        || lib.any (component: component.certificate != null) (lib.attrValues config.components);
+      description = ''
+        Whether the app uses a certificate of its domain, for the reverse proxy or
+        for a service component (`components.<name>.certificate`).
+      '';
+    };
+
     result.proxiedEndpoints = lib.mkOption {
       internal = true;
       readOnly = true;

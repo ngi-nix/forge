@@ -61,18 +61,70 @@
       '';
     };
 
+    certificate = lib.mkOption {
+      type = lib.types.nullOr (
+        forge-lib.contracts.certificate.type {
+          specialArgs = {
+            inherit pkgs;
+            componentName = config.name;
+          };
+        }
+      );
+      default = null;
+      description = ''
+        TLS certificate of the app domain, requested with the `certificate` contract.
+
+        The certificate and its key are the `tls.crt` and `tls.key` files in the
+        `$CREDENTIALS_DIRECTORY` directory (see `result.certFile` and `result.keyFile`).
+        NixOS deployments get a Let's Encrypt certificate of the app domain, other
+        runtimes a self-signed certificate for `localhost`.
+      '';
+      example = lib.literalExpression ''
+        {
+          request.certFileEnvironment = "TLS_CERT_FILE";
+          request.keyFileEnvironment = "TLS_KEY_FILE";
+        }
+      '';
+    };
+
+    defaultCredentials = lib.mkOption {
+      type = lib.types.attrsOf lib.types.path;
+      internal = true;
+      readOnly = true;
+      default =
+        let
+          secrets = lib.mapAttrs (_: secret: secret.result.defaultFile) config.secrets;
+          certificate = lib.optionalAttrs (config.certificate != null) (
+            let
+              inherit (config.certificate) result;
+            in
+            {
+              ${result.certName} = "${result.defaultDir}/${result.certName}";
+              ${result.keyName} = "${result.defaultDir}/${result.keyName}";
+            }
+          );
+          clashing = lib.intersectLists (lib.attrNames secrets) (lib.attrNames certificate);
+        in
+        lib.throwIf (clashing != [ ])
+          "The service component `${config.name}` has secrets named like the certificate files: ${lib.concatStringsSep ", " clashing}."
+          (secrets // certificate);
+      defaultText = lib.literalMD "default files of the secrets and of the certificate";
+      description = ''
+        Insecure default files of the credentials (secrets and certificate), by
+        their names in `$CREDENTIALS_DIRECTORY`.
+      '';
+    };
+
     defaultSecretsDir = lib.mkOption {
       type = lib.types.package;
       internal = true;
       readOnly = true;
-      default = pkgs.linkFarm "${config.name}-default-secrets" (
-        lib.mapAttrs (_: secret: secret.result.defaultFile) config.secrets
-      );
-      defaultText = lib.literalMD "directory with the default values of the secrets";
+      default = pkgs.linkFarm "${config.name}-default-secrets" config.defaultCredentials;
+      defaultText = lib.literalMD "directory with the default values of the secrets and of the certificate";
       description = ''
-        Directory with the insecure default values of the secrets, as files named
-        after the secrets. Used as `$CREDENTIALS_DIRECTORY` where the default values
-        are used (e.g. in tests).
+        Directory with the insecure default values of the secrets and of the
+        certificate, as files named after them. Used as `$CREDENTIALS_DIRECTORY`
+        where the default values are used (e.g. in tests).
       '';
     };
 

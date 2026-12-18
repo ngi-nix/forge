@@ -87,7 +87,7 @@ in
         Public domain of the app:
 
         - Container, NixOS VM and test: `localhost`
-        - NixOS deployment: `<domain>` (`forge.apps.<app-name>.reverseProxy.domain`)
+        - NixOS deployment: `<domain>` (`forge.apps.<app-name>.domain`)
       '';
       example = "example.org";
     };

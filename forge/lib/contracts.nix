@@ -70,4 +70,6 @@ in
   secret = import ./contracts/secret.nix { inherit lib mkContract; };
 
   database = import ./contracts/database.nix { inherit lib mkContract; };
+
+  certificate = import ./contracts/certificate.nix { inherit lib mkContract; };
 }

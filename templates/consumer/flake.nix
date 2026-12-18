@@ -57,7 +57,7 @@
           # See: https://ngi.nixos.org/docs/manuals/user/deployment.html#reverse-proxy
           {
             # TODO: Replace with the domain of the app, pointing to the machine
-            forge.apps.offen.reverseProxy.domain = "offen.example.org";
+            forge.apps.offen.domain = "offen.example.org";
             security.acme.acceptTerms = true;
             # security.acme.defaults.email = "admin@example.org";
           }

@@ -12,7 +12,7 @@ let
     # The domain and the port are defined only if the reverse proxy is enabled.
     values = app.services.runtimeValues {
       runtime = "nixos";
-      inherit (config.forge.apps.${app.name}.reverseProxy) domain;
+      inherit (config.forge.apps.${app.name}) domain;
       port = config.forge.apps.${app.name}.reverseProxy.publicPort;
     };
   };
