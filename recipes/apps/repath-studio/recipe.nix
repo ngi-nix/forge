@@ -7,6 +7,7 @@
 }:
 let
   app = config.apps.repath-studio;
+  usageSnippets = forge-lib.snippets.usage app;
 in
 {
   pkgs.repath-studio = {
@@ -23,14 +24,22 @@ in
       Development
       VectorGraphics
     ];
-    usage = ''
+    longDescription = ''
       Repath Studio is a cross platform vector graphics editor, that combines procedural tooling with traditional design workflows.
-
       It includes an interactive shell, which allows evaluating code to generate shapes, or even extend the editor on the fly.
+    '';
+    usage = ''
+      First, ${usageSnippets.run-program}.
+
+      The svg editor, aside from visual editing supports manipulating the elements from the repl using one of Python, Clojure or javascript.
 
       #### Web Application & Schema Explorer
 
-      The _repath-studio-web_ service serves the browser-based web application and schema explorer at
+      You can view the official hosted web app [here](https://app.repath.studio/) and the schema explorer [here](https://repath.studio/schema-explorer/). Or you can run them yourself:
+
+      First, ${usageSnippets.run-container} or ${usageSnippets.run-nixos}.
+
+      The **repath-studio-web** service serves the browser-based web application and schema explorer at
       [http://localhost:${toString app.services.components.repath-studio-web.endpoints.web.forwardedPort}](http://localhost:${toString app.services.components.repath-studio-web.endpoints.web.forwardedPort}) and [http://localhost:${toString app.services.components.repath-studio-web.endpoints.web.forwardedPort}/schema-explorer](http://localhost:${toString app.services.components.repath-studio-web.endpoints.web.forwardedPort}/schema-explorer).
     '';
 
