@@ -180,7 +180,7 @@ in
         description = "OCI images of the service components and of the enabled resources, by name.";
       };
 
-      serviceRunners = lib.mkOption {
+      sandboxRunners = lib.mkOption {
         internal = true;
         readOnly = true;
         type = with lib.types; lazyAttrsOf package;
@@ -204,6 +204,6 @@ in
     componentImages = import ./container/component-images.nix containerArgs;
     resourceImages = import ./container/resource-images.nix containerArgs;
     images = config.result.componentImages // config.result.resourceImages;
-    serviceRunners = import ./container/service-runners.nix containerArgs;
+    sandboxRunners = import ./container/sandbox-runners.nix containerArgs;
   };
 }
