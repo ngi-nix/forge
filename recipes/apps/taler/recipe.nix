@@ -8,7 +8,10 @@
 let
   app = config.apps.taler;
   inherit (app.parameters) port currency;
-  webPort = toString app.services.components.merchant-httpd.endpoints.web.forwardedPort;
+  usageSnippets = forge-lib.snippets.usage app;
+
+  # The merchant backend is served by the reverse proxy.
+  talerUrl = app.services.reverseProxy.localUrl;
 
   taler-merchant = pkgs.pkgsOriginal.taler-merchant;
   dbName = "taler-merchant";
@@ -72,12 +75,14 @@ in
       This app runs the merchant backend with its web interface. A shop uses the merchant backend to make orders and to receive payments.
     '';
     usage = ''
-      The merchant web interface is available on [http://localhost:${webPort}/webui/](http://localhost:${webPort}/webui/).
+      The merchant web interface is available on [${talerUrl}/webui/](${talerUrl}/webui/).
       Log in to the instance `admin` with the password `${adminPassword}`.
+
+      ${usageSnippets.self-signed-certificate}
 
       The backend uses the currency `${currency}`. To receive payments, add a bank account to the instance and connect to an exchange for this currency.
 
-      This configuration is for evaluation only. Before you use the merchant backend in production, change the `currency` parameter, add a bank account and configure TLS.
+      This configuration is for evaluation only. Before you use the merchant backend in production, change the `currency` parameter and add a bank account.
     '';
 
     categories = with forge-lib.categories; [ Finance ];
@@ -87,7 +92,7 @@ in
     parameters = {
       port = {
         value = 8083;
-        description = "Port of the merchant HTTP API and web interface.";
+        description = "Internal port of the merchant HTTP API and web interface, served by the reverse proxy.";
       };
       currency = {
         value = "KUDOS";
@@ -134,7 +139,10 @@ in
               ${lib.getExe' taler-merchant "taler-merchant-passwd"} -c "$XDG_CONFIG_HOME/taler.conf" -i admin "$(< "$CREDENTIALS_DIRECTORY"/admin-password)"
             fi
           '';
-          endpoints.web.port = port;
+          endpoints.web = {
+            inherit port;
+            proxy.path = "/";
+          };
           healthcheck = {
             enable = true;
             test = [
@@ -203,8 +211,9 @@ in
     test.services.nixosConfig.virtualisation.diskSize = lib.mkForce 8192;
 
     test.services.script = ''
-      curl="curl --fail --silent --retry 10 --retry-max-time 120 --retry-all-errors"
-      url="localhost:${toString port}"
+      # Through the reverse proxy, with a self-signed certificate
+      curl="curl --insecure --fail --silent --retry 10 --retry-max-time 120 --retry-all-errors"
+      url="https://localhost"
 
       # The service is up and serves the web interface.
       $curl $url/config | grep "taler-merchant" >/dev/null
