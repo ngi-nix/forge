@@ -184,7 +184,7 @@ test.describe("App Details Page", () => {
 
     await runBtn.hover();
     await expect(runTooltip).toBeVisible();
-    await expect(runTooltip).toHaveText("Instructions to try the app locally without installation");
+    await expect(runTooltip).toHaveText("Instructions to try the app locally without permanent installation");
 
     const deployBtn = page.getByTestId("app-deploy-button");
     if (await deployBtn.isVisible()) {
