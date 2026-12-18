@@ -7,11 +7,9 @@
 }:
 let
   app = config.apps.mastodon;
-  endpoint = app.services.resources.nginx.endpoints.web;
 
   inherit (app.parameters)
     port
-    domain
     adminEmail
     smtpServer
     smtpPort
@@ -21,21 +19,27 @@ let
   adminPassword = app.services.components.web.secrets.admin-password.value;
   smtpFromAddress =
     if app.parameters.smtpFromAddress == "" then
-      "mastodon@${domain}"
+      "mastodon@${reverseProxy.publicDomain}"
     else
       app.parameters.smtpFromAddress;
 
-  # An empty `publicUrl` parameter gives an address with the domain and the forwarded port.
-  # Thus a changed `domain` or `port` parameter also changes the address.
-  publicUrl =
-    if app.parameters.publicUrl == "" then
-      "http://${domain}:${toString endpoint.forwardedPort}"
-    else
-      app.parameters.publicUrl;
+  inherit (app.services) reverseProxy;
+  usageSnippets = forge-lib.snippets.usage app;
 
-  # The scheme and the host of the public address, for example `http` and `localhost:8080`.
-  publicScheme = lib.head (lib.splitString "://" publicUrl);
-  publicHost = lib.last (lib.splitString "://" publicUrl);
+  # Mastodon is served by the reverse proxy.
+  mastodonUrl = reverseProxy.localUrl;
+
+  # Media files can be large. The web server of Mastodon has its own limit.
+  # Send uploads to Mastodon directly, without a copy in the proxy.
+  proxyConfig =
+    { config, ... }:
+    {
+      services.nginx.virtualHosts.${config.forge.apps.mastodon.reverseProxy.domain}.extraConfig = ''
+        client_max_body_size 0;
+        proxy_request_buffering off;
+      '';
+    };
+
   adminEmailDomain = lib.last (lib.splitString "@" adminEmail);
 
   mastodon = pkgs.pkgsOriginal.mastodon;
@@ -68,7 +72,9 @@ let
   environment = {
     RAILS_ENV = "production";
     NODE_ENV = "production";
-    LOCAL_DOMAIN = domain;
+    # The start scripts make `WEB_DOMAIN` and `S3_ALIAS_HOST` from the public address.
+    PUBLIC_URL = reverseProxy.publicUrl;
+    LOCAL_DOMAIN = reverseProxy.publicDomain;
     DB_HOST = "postgres";
     DB_PORT = 5432;
     DB_USER = "mastodon";
@@ -83,9 +89,7 @@ let
     S3_ENDPOINT = "http://garage:${toString ports.garage-s3}";
     S3_REGION = s3.region;
     S3_FORCE_SINGLE_REQUEST = "true";
-    # The media URLs point to the `/system/` path of the web server, which sends the requests to Garage.
-    S3_PROTOCOL = publicScheme;
-    S3_ALIAS_HOST = "${publicHost}/system";
+    S3_PROTOCOL = "https";
     AWS_ACCESS_KEY_ID = s3.keyId;
     AWS_SECRET_ACCESS_KEY = s3.secretKey;
     ES_ENABLED = "false";
@@ -151,6 +155,11 @@ let
       set -e
       export PATH=${lib.makeBinPath ([ mastodon ] ++ packages)}''${PATH:+:$PATH}
       export LD_PRELOAD=${pkgs.jemalloc}/lib/libjemalloc.so
+      # The host of the public address, with the port if it is not the default port.
+      # The links, the live updates and the passkeys use it.
+      export WEB_DOMAIN=''${PUBLIC_URL#https://}
+      # The media URLs point to the `/system/` path of the web server, which sends the requests to Garage.
+      export S3_ALIAS_HOST=$WEB_DOMAIN/system
       if [ -n "''${CREDENTIALS_DIRECTORY:-}" ] && [ -e "$CREDENTIALS_DIRECTORY/vapid-keys" ]; then
         while IFS= read -r line || [ -n "$line" ]; do
           case "$line" in
@@ -174,10 +183,11 @@ let
       ${script}
     '';
 
-  # Small PNG image for the media upload test.
+  # PNG image for the media upload test. Its size is approximately 12 MB, because noise does not compress.
+  # This is larger than the default limit of the proxy, and smaller than the limit of Mastodon (16 MB).
   testImage = pkgs.runCommand "mastodon-test.png" { } ''
-    echo "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==" \
-      | ${pkgs.coreutils}/bin/base64 -d > $out
+    head -c $((2200 * 1800 * 3)) /dev/urandom \
+      | ${lib.getExe pkgs.ffmpeg-headless} -f rawvideo -pixel_format rgb24 -video_size 2200x1800 -i - -frames:v 1 $out
   '';
 
   healthcheck = port: path: {
@@ -214,15 +224,18 @@ in
     '';
     categories = with forge-lib.categories; [ Network ];
     usage = ''
-      The web interface is available on [${publicUrl}](${publicUrl}) (host port `${toString endpoint.forwardedPort}`).
+      The web interface is available on [${mastodonUrl}](${mastodonUrl}).
       The first start prepares the database. This can take some minutes.
-      Log in on [${publicUrl}/auth/sign_in](${publicUrl}/auth/sign_in) with the email `${adminEmail}` and the password `${adminPassword}`.
+      Log in on [${mastodonUrl}/auth/sign_in](${mastodonUrl}/auth/sign_in) with the email `${adminEmail}` and the password `${adminPassword}`.
       This account has the `Owner` role.
 
-      This configuration is for evaluation only. It uses plain HTTP, thus live updates over WebSocket do not operate and the server cannot federate with other servers.
+      ${usageSnippets.self-signed-certificate}
+
+      The server can federate with other servers only if it has a public domain and a valid certificate.
+      The domain is part of the user addresses, for example `@alice@example.org`. Do not change it after the first start.
       The uploaded media files are in a Garage object storage, which uses a fixed access key.
       The default configuration does not have an SMTP server, thus Mastodon cannot send emails.
-      Before you use Mastodon in production, change the `domain`, `publicUrl` and `adminEmail` parameters, and configure TLS.
+      Before you use Mastodon in production, change the `adminEmail` parameter.
       To send emails, set the `smtpServer`, `smtpPort` and `smtpFromAddress` parameters. If the SMTP server requires a login, set the `SMTP_LOGIN` and `SMTP_PASSWORD` environment variables of the service components. Do not put the SMTP password in a parameter, because parameters are stored in the Nix store.
     '';
 
@@ -237,15 +250,7 @@ in
     parameters = {
       port = {
         value = 8080;
-        description = "Port of the Mastodon web interface.";
-      };
-      domain = {
-        value = "localhost";
-        description = "Domain name of the server. It is part of the user addresses, for example `@alice@localhost`. Do not change it after the first start.";
-      };
-      publicUrl = {
-        value = "";
-        description = "Public address of the web interface, for example the address of a reverse proxy. The media file URLs use this address. If empty, it is `http://` with the domain and the port of the web interface.";
+        description = "Internal port of the Mastodon web interface, served by the reverse proxy.";
       };
       adminEmail = {
         value = "admin@localhost";
@@ -261,7 +266,7 @@ in
       };
       smtpFromAddress = {
         value = "";
-        description = "Sender address of the emails. If empty, it is `mastodon@` with the domain.";
+        description = "Sender address of the emails. If empty, it is `mastodon@` with the domain of the reverse proxy.";
       };
     };
 
@@ -436,35 +441,33 @@ in
           };
         };
 
-      # Mastodon forces HTTPS in production.
-      # The proxy tells Mastodon that the request uses HTTPS and changes the redirects back to HTTP.
-      # The proxy also changes the scheme of the `Origin` header to HTTPS, because the CSRF protection of Rails compares it to the scheme of the request.
-      # The proxy sends the public host and port in the `Host` header, because Rails does not use the `X-Forwarded-Port` header to make the base URL.
+      # Web server of Mastodon, behind the reverse proxy.
+      # It serves the static files and sends the other requests to the components and to Garage.
+      # It keeps the `Host` and `X-Forwarded-Proto` headers of the reverse proxy, because the CSRF protection of Rails compares them to the `Origin` header.
       resources.nginx = {
         role = "frontend";
-        endpoints.web.port = port;
+        endpoints.web = {
+          inherit port;
+          proxy.path = "/";
+        };
         nixosConfig =
           let
-            proxyConfig = ''
-              proxy_set_header Host ${publicHost};
-              proxy_set_header X-Real-IP $remote_addr;
+            proxyHeaders = ''
+              proxy_set_header Host $host$mastodon_request_port;
               proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-              proxy_set_header X-Forwarded-Proto https;
-              proxy_set_header Origin $mastodon_origin;
-              proxy_redirect https:// http://;
-              proxy_hide_header Strict-Transport-Security;
             '';
           in
           {
             services.nginx = {
               enable = true;
+              # Port of the request with a colon, or empty. `$host` does not include the port.
               appendHttpConfig = ''
-                map $http_origin $mastodon_origin {
-                  default $http_origin;
-                  "~^http://(?<origin_host>.+)$" https://$origin_host;
+                map $http_host $mastodon_request_port {
+                  "~:(?<port>[0-9]+)$" ":$port";
+                  default "";
                 }
               '';
-              virtualHosts.localhost = {
+              virtualHosts.mastodon = {
                 listen = [
                   {
                     addr = "0.0.0.0";
@@ -476,6 +479,10 @@ in
                   }
                 ];
                 root = "${mastodon}/public/";
+                # The limit of Mastodon for video files.
+                extraConfig = ''
+                  client_max_body_size 99m;
+                '';
                 locations."/system/" = {
                   proxyPass = "http://garage:${toString ports.garage-web}/";
                   recommendedProxySettings = false;
@@ -488,13 +495,13 @@ in
                   proxyPass = "http://web:${toString ports.web}";
                   proxyWebsockets = true;
                   recommendedProxySettings = false;
-                  extraConfig = proxyConfig;
+                  extraConfig = proxyHeaders;
                 };
                 locations."/api/v1/streaming" = {
                   proxyPass = "http://streaming:${toString ports.streaming}";
                   proxyWebsockets = true;
                   recommendedProxySettings = false;
-                  extraConfig = proxyConfig;
+                  extraConfig = proxyHeaders;
                 };
               };
             };
@@ -518,6 +525,7 @@ in
               settings.protected-mode = "no";
             };
           };
+          resources.reverse-proxy.nixosConfig = proxyConfig;
         };
         nixos = {
           enable = true;
@@ -528,6 +536,7 @@ in
               cfg = config.forge.apps.mastodon;
             in
             {
+              imports = [ proxyConfig ];
               services.postgresql.authentication = ''
                 host all all 127.0.0.1/32 trust
                 host all all ::1/128 trust
@@ -548,10 +557,18 @@ in
       diskSize = lib.mkForce 30720;
     };
     test.services.script = ''
-      curl="curl --retry 60 --retry-max-time 600 --retry-all-errors --fail"
-      base=localhost:${toString port}
+      # Through the reverse proxy, with a self-signed certificate
+      curl="curl --insecure --retry 60 --retry-max-time 600 --retry-all-errors --fail"
+      base=https://localhost
+      # In containers, the public address has the forwarded port.
+      if command -v podman >/dev/null; then
+        base=${mastodonUrl}
+      fi
 
-      $curl $base/api/v1/instance | grep '"title":"Mastodon"' >/dev/null
+      instance=$($curl $base/api/v1/instance)
+      echo "$instance" | grep '"title":"Mastodon"' >/dev/null
+      # The live updates use the public address.
+      echo "$instance" | grep "\"streaming_api\":\"wss://''${base#https://}\"" >/dev/null
       $curl $base/about | grep -i "mastodon" >/dev/null
       $curl $base/api/v1/streaming/health | grep "OK" >/dev/null
 
@@ -561,13 +578,13 @@ in
         | grep -o 'name="authenticity_token" value="[^"]*"' | sed 's/.*value="//; s/"$//')
       # Send the `Origin` header like a web browser.
       $curl --cookie "$jar" --cookie-jar "$jar" $base/auth/sign_in \
-        -H "Origin: http://$base" \
+        -H "Origin: $base" \
         --data-urlencode authenticity_token="$token" \
         --data-urlencode user[email]=${lib.escapeShellArg adminEmail} \
         --data-urlencode user[password]=${lib.escapeShellArg adminPassword} >/dev/null
       $curl --cookie "$jar" $base/settings/profile | grep "auth/sign_out" >/dev/null
 
-      # Upload a media file with the access token of the web interface.
+      # Upload a large media file with the access token of the web interface.
       # Then get the file through the web server.
       access_token=$($curl --cookie "$jar" $base/home \
         | grep -o '"access_token":"[^"]*"' | sed 's/.*:"//; s/"$//')
@@ -583,10 +600,20 @@ in
       done
       echo "Media URL: $url"
       case "$url" in
-        ${publicUrl}/system/*) ;;
+        "$base"/system/*) ;;
         *) echo "Unexpected media URL"; exit 1 ;;
       esac
       $curl --output /dev/null --write-out "%{content_type}" "$url" | grep "^image/png" >/dev/null
+
+      # The live updates operate over WebSocket.
+      # The connection stays open after the upgrade, thus curl stops at the time limit.
+      response=$(curl --insecure --silent --include --http1.1 --max-time 5 \
+        -H "Connection: Upgrade" \
+        -H "Upgrade: websocket" \
+        -H "Sec-WebSocket-Version: 13" \
+        -H "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==" \
+        "$base/api/v1/streaming?access_token=$access_token&stream=user" | tr -d '\0' || true)
+      echo "$response" | grep "101 Switching Protocols" >/dev/null
     '';
   };
 }
