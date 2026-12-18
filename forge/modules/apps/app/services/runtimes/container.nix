@@ -44,6 +44,7 @@ let
     import ./lib/replaceRuntimeValues.nix {
       inherit lib pkgs;
       values = app.services.runtimeValues {
+        runtime = "container";
         domain = "localhost";
         port = app.services.reverseProxy.endpoint.forwardedPort;
       };

@@ -376,9 +376,11 @@
 
         components = config.services.components;
         componentNames = lib.attrNames components;
-        # Including the reverse proxy, which is not in `services.resources`.
-        resourceNames =
-          lib.attrNames config.services.resources ++ lib.optional reverseProxy.enable "reverse-proxy";
+        # Including the reverse proxy and the database servers, which are not in
+        # `services.resources`.
+        resourceNames = lib.unique (
+          lib.attrNames config.services.resources ++ lib.attrNames config.services.result.enabledResources
+        );
         # Components and resources share the same namespace (container names,
         # volumes, images and hostnames), their names must not clash.
         clashingNames = lib.intersectLists resourceNames componentNames;

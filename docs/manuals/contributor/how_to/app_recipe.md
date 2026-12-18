@@ -434,7 +434,8 @@ services = {
 Some functionality, which each runtime (container, NixOS VM, tests and NixOS
 deployment) provides in its own way, is requested with a contract. The recipe
 sets the `request` options of the contract, and reads what the runtime provides
-in the read-only `result` options. Today, [secrets](#secrets) are contracts.
+in the read-only `result` options. [Secrets](#secrets) and [databases](#databases)
+are contracts.
 
 ```nix
 let
@@ -584,10 +585,40 @@ services = {
 };
 ```
 
+### Databases
+
+A database of the app is requested with the `databases` option, a
+[contract](#contracts). Each database has its own user, named after the owner
+component (by default, the only component of the app). Read the connection URL
+of the runtime in `result.url`:
+
+```nix
+services = {
+  components.my-service = {
+    ...
+    process.argv = [
+      "--database-url"
+      app.services.databases.my-service.result.url
+    ];
+  };
+
+  databases.my-service.request.type = "postgresql";
+};
+```
+
+All databases are in one PostgreSQL server, the `postgresql` resource. On NixOS,
+the component connects through the Unix socket, authenticated by its system
+user (`postgresql:///<name>?host=/run/postgresql&user=<user>`). In a container,
+it connects through the private network of the app
+(`postgresql://<user>@postgresql:5432/<name>`).
+
+`result.url` and `result.host` are placeholders, replaced by the runtime in
+`process.argv`, `process.environment` and in the `configData` files.
+
 ### Additional resources
 
-Additional resources required by services - such as a database or a cache
-can be configured using the `resources` option.
+Additional resources required by services - such as a cache - can be
+configured using the `resources` option.
 
 Resources are shared by all service components and start before the components.
 
@@ -599,17 +630,17 @@ services = {
     ...
   };
 
-  resources.database.nixosConfig = {
-    services.postgresql.enable = true;
+  resources.cache.nixosConfig = {
+    services.redis.servers.default.enable = true;
   };
 };
 ```
 
 Resources are enabled by default. A resource can be disabled, for example when
-the application should use an external database instead:
+the application should use an external cache instead:
 
 ```nix
-services.resources.database.enable = false;
+services.resources.cache.enable = false;
 ```
 
 ### Reverse proxy
@@ -731,8 +762,8 @@ services = {
       mkdir /var/lib/my-service/data
     '';
 
-    resources.database.nixosConfig = {
-      services.postgresql.enableTCPIP = true;
+    resources.cache.nixosConfig = {
+      services.redis.servers.default.bind = null;
     };
   };
 };
@@ -847,9 +878,7 @@ services = {
     '';
 
     nixosConfig = {
-      services.postgresql.authentication = ''
-        local all all trust
-      '';
+      services.redis.servers.default.settings.maxmemory = "64mb";
     };
   };
 };

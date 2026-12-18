@@ -73,39 +73,22 @@ in
             "serve"
           ];
           configData = {
+            # The example config, with the database of the runtime.
             "config.toml" = {
-              source = ./config.toml;
+              text =
+                lib.replaceStrings [ "postgres:///beacondb" ] [ recipe.services.databases.beacondb.result.url ]
+                  (lib.readFile ./config.toml);
               path = "config.toml";
             };
           };
         };
       };
 
-      resources.database.nixosConfig = {
-        services.postgresql.enable = true;
-      };
+      databases.beacondb.request.type = "postgresql";
 
-      runtimes.container = {
-        enable = true;
-        resources.database.nixosConfig = {
-          services.postgresql.enableTCPIP = true;
-          services.postgresql.authentication = ''
-            host all all 0.0.0.0/0 trust
-            host all all ::0/0 trust
-          '';
-        };
-      };
+      runtimes.container.enable = true;
 
-      runtimes.nixos = {
-        enable = true;
-        nixosConfig = {
-          services.postgresql.authentication = ''
-            local all all trust
-            host all all 127.0.0.1/32 trust
-            host all all ::1/128 trust
-          '';
-        };
-      };
+      runtimes.nixos.enable = true;
     };
 
   };

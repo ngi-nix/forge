@@ -97,7 +97,7 @@ in
       readOnly = true;
       type = lib.types.functionTo (lib.types.attrsOf lib.types.str);
       default =
-        { domain, port }:
+        { domain, port, ... }:
         lib.optionalAttrs config.enable {
           "reverseProxy.publicUrl" =
             "https://${domain}" + lib.optionalString (port != 443) ":${toString port}";
