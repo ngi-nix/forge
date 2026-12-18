@@ -84,7 +84,7 @@ let
 
     config = pkgs.writeTextFile {
       name = "forge-config.json";
-      text = lib.toJSON (forge-lib.scrubNixContext forgeConfig);
+      text = lib.toJSON (forge-lib.toUiConfig forgeConfig);
     };
 
     options = pkgs.runCommand "options.json" { } ''
