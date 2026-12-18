@@ -108,6 +108,18 @@ let
       ${script}
     '';
 
+  # Make a start script of a Rails component, with the temporary files in the state directory.
+  # The `/tmp` directory of a container has a limit of 64 MB. This is too small for the Bootsnap cache and the media uploads.
+  # The script sets `TMPDIR`, because the container entry point uses `TMPDIR` before this directory exists.
+  mkRailsCommand =
+    name: stateDir: packages: script:
+    mkCommand name packages ''
+      export TMPDIR=${stateDir}/tmp
+      export BOOTSNAP_CACHE_DIR=$TMPDIR/cache
+      ${pkgs.coreutils}/bin/mkdir -p "$TMPDIR"
+      ${script}
+    '';
+
   # Small PNG image for the media upload test.
   testImage = pkgs.runCommand "mastodon-test.png" { } ''
     echo "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==" \
@@ -214,7 +226,7 @@ in
       # Rails web application. It also prepares the database.
       components.web = {
         process = {
-          command = mkCommand "web" [ pkgs.ffmpeg-headless pkgs.file ] ''
+          command = mkRailsCommand "web" "/var/lib/mastodon" [ pkgs.ffmpeg-headless pkgs.file ] ''
             exec puma -C config/puma.rb
           '';
           environment = environment // {
@@ -226,7 +238,7 @@ in
           # Load the database schema on the first start, then apply migrations.
           # The same steps are in the `mastodon-init-db` service of the NixOS module.
           preStart = lib.getExe (
-            mkCommand "init-db" [ pkgs.postgresql ] ''
+            mkRailsCommand "init-db" "/var/lib/mastodon" [ pkgs.postgresql ] ''
               export PGHOST=$DB_HOST PGPORT=$DB_PORT PGUSER=$DB_USER PGDATABASE=$DB_NAME
               tables=$(psql -t --csv -c "select count(*) from pg_class c \
                 join pg_namespace s on s.oid = c.relnamespace \
@@ -280,7 +292,7 @@ in
       components.sidekiq = {
         process = {
           command =
-            mkCommand "sidekiq"
+            mkRailsCommand "sidekiq" "/var/lib/mastodon-sidekiq"
               [
                 pkgs.ffmpeg-headless
                 pkgs.file
