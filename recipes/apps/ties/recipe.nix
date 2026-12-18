@@ -9,7 +9,7 @@ let
   usageSnippets = forge-lib.snippets.usage app;
 
   # Ties is served by the reverse proxy.
-  tiesUrl = app.services.reverseProxy.localUrl;
+  tiesUrl = app.services.reverseProxy.result.localUrl;
 in
 {
   apps.ties = {
@@ -120,7 +120,7 @@ in
             "--database-url"
             app.services.databases.ties.result.url
             "--base-url"
-            app.services.reverseProxy.publicUrl
+            app.services.reverseProxy.result.publicUrl
             "--listen"
             "0.0.0.0:${toString app.parameters.port}" # accept connections from outside the container
           ];
@@ -133,7 +133,7 @@ in
         endpoints = {
           web = {
             port = app.parameters.port;
-            proxy.path = "/";
+            proxy.request.path = "/";
           };
         };
       };

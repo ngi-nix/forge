@@ -10,7 +10,7 @@ let
   usageSnippets = forge-lib.snippets.usage app;
 
   # Alps is served by the reverse proxy.
-  alpsUrl = app.services.reverseProxy.localUrl;
+  alpsUrl = app.services.reverseProxy.result.localUrl;
 in
 {
   pkgs.alps = {
@@ -88,7 +88,7 @@ in
         endpoints = {
           web = {
             port = app.parameters.port;
-            proxy.path = "/";
+            proxy.request.path = "/";
           };
         };
       };

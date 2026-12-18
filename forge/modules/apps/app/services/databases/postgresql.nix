@@ -7,6 +7,7 @@
 # the app, with `trust` authentication. The port of the server is not forwarded.
 {
   config,
+  forge-lib,
   lib,
   ...
 }:
@@ -30,7 +31,12 @@ in
     resources = lib.mkOption {
       internal = true;
       readOnly = true;
-      type = lib.types.attrsOf (lib.types.submodule ../resources.nix);
+      type = lib.types.attrsOf (
+        lib.types.submoduleWith {
+          specialArgs = { inherit forge-lib; };
+          modules = [ ../resources.nix ];
+        }
+      );
       default = lib.optionalAttrs enable {
         ${resourceName} = {
           nixosConfig = {

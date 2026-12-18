@@ -54,7 +54,7 @@ let
       values = app.services.runtimeValues {
         runtime = "container";
         domain = "localhost";
-        port = app.services.reverseProxy.endpoint.forwardedPort;
+        port = app.services.reverseProxy.result.endpoint.forwardedPort;
       };
     }
   ) app.services.components;

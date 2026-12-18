@@ -224,7 +224,7 @@ decodeAppEndpoint =
         (Decode.field "forwardedPort" Decode.int)
         (Decode.field "appProtocol" Decode.string)
         (Decode.field "protocol" Decode.string)
-        (Decode.at [ "proxy", "path" ] (Decode.nullable Decode.string) |> Decode.map ((/=) Nothing))
+        (Decode.at [ "proxy", "request", "path" ] (Decode.nullable Decode.string) |> Decode.map ((/=) Nothing))
 
 
 {-| Decode named endpoints of a service component or resource.
@@ -326,8 +326,8 @@ type alias AppReverseProxy =
 decodeAppReverseProxy : Decoder AppReverseProxy
 decodeAppReverseProxy =
     Decode.map2 AppReverseProxy
-        (Decode.field "enable" Decode.bool)
-        (Decode.field "endpoint" decodeAppEndpoint)
+        (Decode.at [ "result", "enable" ] Decode.bool)
+        (Decode.at [ "result", "endpoint" ] decodeAppEndpoint)
 
 
 decodeAppServicesRuntimes : Decoder AppServicesRuntimes

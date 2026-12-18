@@ -11,7 +11,7 @@ let
   usageSnippets = forge-lib.snippets.usage app;
 
   # Mox is served by the reverse proxy.
-  moxUrl = app.services.reverseProxy.localUrl;
+  moxUrl = app.services.reverseProxy.result.localUrl;
 
   # Certificate of the app domain, for IMAPS.
   cert = app.services.components.mox.certificate.result;
@@ -149,15 +149,15 @@ in
         endpoints = {
           account = {
             port = app.parameters.accountPort;
-            proxy.path = "/";
+            proxy.request.path = "/";
           };
           admin = {
             port = app.parameters.adminPort;
-            proxy.path = "/admin/";
+            proxy.request.path = "/admin/";
           };
           webmail = {
             port = app.parameters.webmailPort;
-            proxy.path = "/webmail/";
+            proxy.request.path = "/webmail/";
           };
           imaps = {
             port = 993;

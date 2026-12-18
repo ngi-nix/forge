@@ -39,7 +39,12 @@ in
     };
 
     resources = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.submodule ./services/resources.nix);
+      type = lib.types.attrsOf (
+        lib.types.submoduleWith {
+          specialArgs = { inherit forge-lib; };
+          modules = [ ./services/resources.nix ];
+        }
+      );
       default = { };
       description = ''
         Resource configuration.
@@ -87,7 +92,7 @@ in
         modules = [ ./services/reverseProxy.nix ];
       };
       default = { };
-      description = "HTTPS reverse proxy of the endpoints which set `proxy.path`.";
+      description = "HTTPS reverse proxy of the endpoints which set `proxy.request.path`.";
     };
 
     runtimeValues = lib.mkOption {
@@ -104,7 +109,7 @@ in
 
         Runtimes replace each `@<name>@` placeholder in `process.argv`,
         `process.environment` and in the `configData` files. Options like
-        `reverseProxy.publicUrl` or `databases.<name>.result.url` give the
+        `reverseProxy.result.publicUrl` or `databases.<name>.result.url` give the
         placeholders to recipes.
       '';
     };
@@ -116,7 +121,7 @@ in
       default =
         enabledUserResources
         // config.result.postgresql.resources
-        // lib.optionalAttrs config.reverseProxy.enable {
+        // lib.optionalAttrs config.reverseProxy.result.enable {
           reverse-proxy = config.reverseProxy.resource;
         };
       description = "Enabled resources, including the reverse proxy and the database servers, by name.";
@@ -127,7 +132,7 @@ in
       readOnly = true;
       type = lib.types.bool;
       default =
-        config.reverseProxy.enable
+        config.reverseProxy.result.enable
         || lib.any (component: component.certificate != null) (lib.attrValues config.components);
       description = ''
         Whether the app uses a certificate of its domain, for the reverse proxy or
@@ -144,7 +149,7 @@ in
           serviceName: service:
           lib.mapAttrsToList (endpointName: endpoint: {
             inherit serviceName endpointName endpoint;
-          }) (lib.filterAttrs (_: endpoint: endpoint.proxy.path != null) service.endpoints)
+          }) (lib.filterAttrs (_: endpoint: endpoint.proxy.request.path != null) service.endpoints)
         ) (config.components // enabledUserResources)
       );
       description = ''
@@ -160,7 +165,7 @@ in
       default = lib.mapAttrs (
         _: service:
         lib.sortOn (endpoint: endpoint.port) (
-          lib.filter (endpoint: endpoint.proxy.path == null) (lib.attrValues service.endpoints)
+          lib.filter (endpoint: endpoint.proxy.request.path == null) (lib.attrValues service.endpoints)
         )
       ) (config.components // config.result.enabledResources);
       description = ''

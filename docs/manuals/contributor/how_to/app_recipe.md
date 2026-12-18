@@ -435,7 +435,8 @@ Some functionality, which each runtime (container, NixOS VM, tests and NixOS
 deployment) provides in its own way, is requested with a contract. The recipe
 sets the `request` options of the contract, and reads what the runtime provides
 in the read-only `result` options. [Secrets](#secrets),
-[certificates](#certificates) and [databases](#databases) are contracts.
+[certificates](#certificates), [databases](#databases) and the
+[reverse proxy](#reverse-proxy) are contracts.
 
 ```nix
 let
@@ -671,7 +672,9 @@ services.resources.cache.enable = false;
 ### Reverse proxy
 
 Endpoints of the service components (or resources) can be served over Nginx
-reverse proxy when `proxy.path` is set.
+reverse proxy. The proxy is a [contract](#contracts): an endpoint requests it
+with `proxy.request.path`, and the recipe reads the results in
+`services.reverseProxy.result`.
 
 ```nix
 services = {
@@ -679,7 +682,7 @@ services = {
     ...
     endpoints.web = {
       port = 5000;
-      proxy.path = "/";
+      proxy.request.path = "/";
     };
   };
 
@@ -688,8 +691,8 @@ services = {
     endpoints.api = {
       port = 5001;
       # Proxy `/api/items` to `/items` of the api component
-      proxy.path = "/api/";
-      proxy.stripPrefix = true;
+      proxy.request.path = "/api/";
+      proxy.request.stripPrefix = true;
     };
   };
 };
@@ -709,7 +712,7 @@ Encrypt certificate for it (see the
 Proxy passes the `Host` header with the port of the request, and the
 `X-Forwarded-*` headers. Components which need their public URL (e.g. for base
 URL, allowed hosts or `Origin` checks) can use the values of
-read-only `services.reverseProxy` options:
+read-only `services.reverseProxy.result` options:
 
 | Value          | NixOS deployment   | Containers and NixOS VM              | NixOS tests         |
 | -------------- | ------------------ | ------------------------------------ | ------------------- |
@@ -724,10 +727,10 @@ in `process.environment` and in the `configData` files:
 process = {
   argv = [
     "--base-url"
-    app.services.reverseProxy.publicUrl
+    app.services.reverseProxy.result.publicUrl
   ];
 
-  environment.PUBLIC_URL = app.services.reverseProxy.publicUrl;
+  environment.PUBLIC_URL = app.services.reverseProxy.result.publicUrl;
 
   # `Hostname: @reverseProxy.publicDomain@` in `example.conf`
   configData."example.conf" = {
@@ -737,7 +740,10 @@ process = {
 };
 ```
 
-Use `services.reverseProxy.localUrl` (`https://localhost:<forwarded port>`) in
+Public URL of one endpoint, with its path, is in
+`endpoints.<name>.proxy.result.publicUrl` (e.g. `https://<domain>/api/`).
+
+Use `services.reverseProxy.result.localUrl` (`https://localhost:<forwarded port>`) in
 the `usage` text, with the `self-signed-certificate` usage snippet:
 
 ```nix
@@ -745,7 +751,7 @@ let
   usageSnippets = forge-lib.snippets.usage app;
 in
 ''
-  Web interface: ''${app.services.reverseProxy.localUrl}
+  Web interface: ''${app.services.reverseProxy.result.localUrl}
 
   ''${usageSnippets.self-signed-certificate}
 ''

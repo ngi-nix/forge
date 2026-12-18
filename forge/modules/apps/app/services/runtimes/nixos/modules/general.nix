@@ -20,8 +20,8 @@
   };
 
   # The proxy is reached on its forwarded port on the host.
-  forge.apps.${app.name} = lib.optionalAttrs app.services.reverseProxy.enable {
-    reverseProxy.publicPort = app.services.reverseProxy.endpoint.forwardedPort;
+  forge.apps.${app.name} = lib.optionalAttrs app.services.reverseProxy.result.enable {
+    reverseProxy.publicPort = app.services.reverseProxy.result.endpoint.forwardedPort;
   };
 
   system.stateVersion = "25.11";

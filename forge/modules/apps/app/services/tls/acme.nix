@@ -70,7 +70,7 @@ in
     }
 
     # Without the reverse proxy, the ACME client serves the challenges.
-    (lib.mkIf (!app.services.reverseProxy.enable) {
+    (lib.mkIf (!app.services.reverseProxy.result.enable) {
       security.acme.certs.${cfg.domain}.listenHTTP = ":80";
     })
 

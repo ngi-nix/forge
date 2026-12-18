@@ -11,7 +11,7 @@ let
   usageSnippets = forge-lib.snippets.usage app;
 
   # PdfDing is served by the reverse proxy.
-  pdfdingUrl = app.services.reverseProxy.localUrl;
+  pdfdingUrl = app.services.reverseProxy.result.localUrl;
 in
 {
   pkgs.pdfding = {
@@ -90,7 +90,7 @@ in
           environment = {
             HOST_IP = "0.0.0.0";
             HOST_PORT = app.parameters.port;
-            PUBLIC_URL = app.services.reverseProxy.publicUrl;
+            PUBLIC_URL = app.services.reverseProxy.result.publicUrl;
             DATA_DIR = "/var/lib/pdfding";
           };
           packages = [
@@ -108,7 +108,7 @@ in
         endpoints = {
           web = {
             port = app.parameters.port;
-            proxy.path = "/";
+            proxy.request.path = "/";
           };
         };
 

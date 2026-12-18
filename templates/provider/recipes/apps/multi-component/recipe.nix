@@ -156,7 +156,7 @@
 
         endpoints.web = {
           port = 5000;
-          proxy.path = "/";
+          proxy.request.path = "/";
         };
       };
 
@@ -197,8 +197,8 @@
         endpoints.api = {
           port = 5001;
           # Proxy `/api/greetings` to `/greetings`
-          proxy.path = "/api/";
-          proxy.stripPrefix = true;
+          proxy.request.path = "/api/";
+          proxy.request.stripPrefix = true;
         };
 
         # Wait for `web` which runs `initdb` to create the `greetings` table.

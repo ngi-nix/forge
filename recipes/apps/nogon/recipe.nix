@@ -11,7 +11,7 @@ let
   port = toString app.parameters.port;
 
   # Nogon is served by the reverse proxy.
-  nogonUrl = app.services.reverseProxy.localUrl;
+  nogonUrl = app.services.reverseProxy.result.localUrl;
 in
 {
   pkgs.nogon = {
@@ -106,7 +106,7 @@ in
             "-a"
             "0.0.0.0:${port}"
             "-u"
-            app.services.reverseProxy.publicUrl
+            app.services.reverseProxy.result.publicUrl
           ];
           environment = {
             HOME = "/var/lib/nogon";
@@ -131,7 +131,7 @@ in
         endpoints = {
           web = {
             port = app.parameters.port;
-            proxy.path = "/";
+            proxy.request.path = "/";
           };
         };
       };

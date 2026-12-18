@@ -1,4 +1,4 @@
-# HTTPS reverse proxy of the app endpoints which set `proxy.path`.
+# HTTPS reverse proxy of the app endpoints which set `proxy.request.path`.
 #
 # Used as NixOS configuration of the `reverse-proxy` resource, in the container
 # and NixOS runtimes. The certificate of the app domain is provided by
@@ -53,10 +53,10 @@ in
             let
               scheme = if endpoint.appProtocol == "https" then "https" else "http";
             in
-            lib.nameValuePair endpoint.proxy.path {
+            lib.nameValuePair endpoint.proxy.request.path {
               proxyPass =
                 "${scheme}://${serviceName}:${toString endpoint.port}"
-                + lib.optionalString endpoint.proxy.stripPrefix "/";
+                + lib.optionalString endpoint.proxy.request.stripPrefix "/";
               proxyWebsockets = true;
               # The recommended headers, but with the port in `Host`, so that apps
               # accept requests from forwarded ports (the `Origin` has the port).

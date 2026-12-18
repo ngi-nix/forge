@@ -14,7 +14,7 @@ let
   operatorPassword = app.services.components.offen.secrets.operator-password.result.value;
 
   # Offen is served by the reverse proxy.
-  offenUrl = app.services.reverseProxy.localUrl;
+  offenUrl = app.services.reverseProxy.result.localUrl;
 in
 {
   apps.offen = {
@@ -125,7 +125,7 @@ in
           OFFEN_DATABASE_DIALECT = "sqlite3";
           OFFEN_DATABASE_CONNECTIONSTRING = "/var/lib/offen/offen.db";
           # Requests come from the reverse proxy, so disable rate limiting by IP address.
-          OFFEN_SERVER_REVERSEPROXY = lib.boolToString app.services.reverseProxy.enable;
+          OFFEN_SERVER_REVERSEPROXY = lib.boolToString app.services.reverseProxy.result.enable;
         };
 
         secrets.secret.request = {
@@ -158,7 +158,7 @@ in
         endpoints = {
           web = {
             port = app.parameters.port;
-            proxy.path = "/";
+            proxy.request.path = "/";
           };
         };
       };

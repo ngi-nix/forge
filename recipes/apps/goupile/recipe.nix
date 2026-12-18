@@ -9,7 +9,7 @@ let
   usageSnippets = forge-lib.snippets.usage app;
 
   # Goupile is served by the reverse proxy.
-  goupileUrl = app.services.reverseProxy.localUrl;
+  goupileUrl = app.services.reverseProxy.result.localUrl;
 in
 {
   pkgs.goupile = {
@@ -59,7 +59,7 @@ in
           endpoints = {
             web = {
               port = app.parameters.port;
-              proxy.path = "/";
+              proxy.request.path = "/";
             };
           };
         };

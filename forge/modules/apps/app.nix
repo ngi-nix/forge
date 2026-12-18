@@ -406,8 +406,8 @@
             endpointName: endpoint: lib.nameValuePair "${serviceName}.${endpointName}" endpoint
           ) service.endpoints
         ) services;
-        exposedEndpoints = lib.filterAttrs (_: endpoint: endpoint.proxy.path == null) allEndpoints;
-        proxiedEndpoints = lib.filterAttrs (_: endpoint: endpoint.proxy.path != null) allEndpoints;
+        exposedEndpoints = lib.filterAttrs (_: endpoint: endpoint.proxy.request.path == null) allEndpoints;
+        proxiedEndpoints = lib.filterAttrs (_: endpoint: endpoint.proxy.request.path != null) allEndpoints;
 
         # Names of the endpoints sharing the same `key`, eg. port and protocol.
         duplicates =
@@ -427,7 +427,7 @@
         # is used too.
         clashingPorts = duplicates (endpoint: "${toString endpoint.port}/${endpoint.protocol}") (
           allEndpoints
-          // lib.optionalAttrs reverseProxy.enable {
+          // lib.optionalAttrs reverseProxy.result.enable {
             "reverse-proxy.(http)" = {
               port = 80;
               protocol = "tcp";
@@ -456,13 +456,13 @@
           ) proxiedEndpoints
         );
 
-        clashingProxyPaths = duplicates (endpoint: endpoint.proxy.path) proxiedEndpoints;
+        clashingProxyPaths = duplicates (endpoint: endpoint.proxy.request.path) proxiedEndpoints;
 
-        # Nginx replaces `proxy.path` with `/`, hence `/api` would make `//items`
+        # Nginx replaces `proxy.request.path` with `/`, hence `/api` would make `//items`
         # from `/api/items`.
         invalidStripPrefixEndpoints = lib.attrNames (
           lib.filterAttrs (
-            _: endpoint: endpoint.proxy.stripPrefix && !lib.hasSuffix "/" endpoint.proxy.path
+            _: endpoint: endpoint.proxy.request.stripPrefix && !lib.hasSuffix "/" endpoint.proxy.request.path
           ) proxiedEndpoints
         );
       in
@@ -518,27 +518,27 @@
         {
           condition = invalidProxiedEndpoints == [ ];
           message = ''
-            App '${config.name}': services endpoints with `proxy.path` can't be proxied: ${prettyPrint invalidProxiedEndpoints}.
+            App '${config.name}': services endpoints with `proxy.request.path` can't be proxied: ${prettyPrint invalidProxiedEndpoints}.
             Proxied endpoints must be TCP endpoints with `http`, `https` or `websocket` application protocol.
           '';
         }
         {
           condition = clashingProxyPaths == [ ];
           message = ''
-            App '${config.name}': services endpoints use the same `proxy.path`: ${prettyPrint clashingProxyPaths}.
+            App '${config.name}': services endpoints use the same `proxy.request.path`: ${prettyPrint clashingProxyPaths}.
           '';
         }
         {
           condition = invalidStripPrefixEndpoints == [ ];
           message = ''
-            App '${config.name}': services endpoints with `proxy.stripPrefix` must have `proxy.path` ending with `/`: ${prettyPrint invalidStripPrefixEndpoints}.
+            App '${config.name}': services endpoints with `proxy.request.stripPrefix` must have `proxy.request.path` ending with `/`: ${prettyPrint invalidStripPrefixEndpoints}.
           '';
         }
         {
           condition = !(config.services.resources ? reverse-proxy);
           message = ''
             App '${config.name}': services.resources.reverse-proxy is reserved for the HTTPS reverse proxy.
-            Set `proxy.path` of the endpoints to serve them by the reverse proxy, or rename the resource.
+            Set `proxy.request.path` of the endpoints to serve them by the reverse proxy, or rename the resource.
           '';
         }
         {

@@ -72,4 +72,6 @@ in
   database = import ./contracts/database.nix { inherit lib mkContract; };
 
   certificate = import ./contracts/certificate.nix { inherit lib mkContract; };
+
+  proxy = import ./contracts/proxy.nix { inherit lib mkContract; };
 }

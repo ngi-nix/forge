@@ -10,7 +10,7 @@ let
   app = config.apps.krill;
 
   # Krill is served by the reverse proxy.
-  krillUrl = app.services.reverseProxy.localUrl;
+  krillUrl = app.services.reverseProxy.result.localUrl;
 
   unixSocket = "/var/lib/krill/krill.sock";
 
@@ -116,7 +116,7 @@ in
           web = {
             port = app.parameters.port;
             appProtocol = "https";
-            proxy.path = "/";
+            proxy.request.path = "/";
           };
         };
       };
