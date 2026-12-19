@@ -1,9 +1,9 @@
 # HTTPS reverse proxy of the app endpoints which set `proxy.path`.
 #
-# Used as NixOS configuration of the `reverse-proxy` resource, in the container
-# and NixOS runtimes. The ACME module first creates a self-signed certificate,
-# then orders a Let's Encrypt certificate for the domain. Containers, the NixOS
-# VM and tests keep the self-signed certificate.
+# Added to the NixOS configuration of the `reverse-proxy` resource, in the
+# container and NixOS runtimes. The ACME module first creates a self-signed
+# certificate, then orders a Let's Encrypt certificate for the domain.
+# Containers, the NixOS VM and tests keep the self-signed certificate.
 {
   app,
 

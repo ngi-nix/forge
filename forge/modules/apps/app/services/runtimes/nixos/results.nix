@@ -29,6 +29,12 @@ let
     resources = {
       imports = map (resource: resource.nixosConfig) (lib.attrValues enabledResources);
     };
+    # HTTPS reverse proxy, in the `reverse-proxy` resource.
+    reverseProxy = {
+      imports = lib.optional app.services.reverseProxy.enable (
+        lib.modules.importApply ../lib/reverse-proxy/nginx.nix { inherit app lib; }
+      );
+    };
     # Resolve component and resource names, as in the container network
     hosts = {
       networking.extraHosts =
@@ -60,6 +66,7 @@ in
       modules.nixosConfig
       modules.resources
       modules.hosts
+      modules.reverseProxy
     ];
   };
 
