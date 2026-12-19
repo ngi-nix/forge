@@ -20,7 +20,7 @@ let
   # NixOS module of the app (`nixosModules.default` output).
   nixosModule = {
     imports = [
-      (lib.modules.importApply ./modules/trial.nix args)
+      (lib.modules.importApply ../lib/trial.nix args)
       (lib.modules.importApply ./modules/firewall.nix args)
       (lib.modules.importApply ./modules/setup.nix args)
       (lib.modules.importApply ./modules/services.nix args)
