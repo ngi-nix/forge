@@ -78,7 +78,13 @@ let
         };
         runtimes = {
           container = pick [ "enable" ] a.services.runtimes.container;
-          nixos = pick [ "enable" "deployOptions" ] a.services.runtimes.nixos;
+          nixos = pick [ "enable" ] a.services.runtimes.nixos // {
+            # NixOS options of the app which deployments can set.
+            deployOptions = lib.mapAttrsToList (name: setting: {
+              name = "forge.apps.${a.name}.${name}";
+              inherit (setting) description;
+            }) a.services.result.deploySettings;
+          };
         };
       };
     };

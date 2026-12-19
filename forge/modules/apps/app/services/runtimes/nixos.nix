@@ -1,6 +1,5 @@
 {
   lib,
-  app,
   ...
 }:
 {
@@ -72,20 +71,6 @@
         description = "VM memory size in MiB.";
         example = 1024 * 4;
       };
-    };
-
-    deployOptions = lib.mkOption {
-      internal = true;
-      readOnly = true;
-      type = with lib.types; listOf (attrsOf str);
-      default = lib.mapAttrsToList (name: setting: {
-        name = "forge.apps.${app.name}.${name}";
-        inherit (setting) description;
-      }) app.services.result.deploySettings;
-      defaultText = lib.literalMD "NixOS system options used for deployment";
-      description = ''
-        NixOS system options of the app (`forge.apps.<name>`) used for deployment.
-      '';
     };
   };
 }
