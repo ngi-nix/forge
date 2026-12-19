@@ -1,7 +1,7 @@
 # OCI images of the service components, each running the supervised runner of
 # its component.
 {
-  config,
+  runtime,
   lib,
   pkgs,
 
@@ -20,8 +20,8 @@ lib.mapAttrs (
           runner = runners.${name};
         }
         // args
-        // lib.optionalAttrs (config.components ? ${name}) {
-          runtimeConfig = config.components.${name};
+        // lib.optionalAttrs (runtime.components ? ${name}) {
+          runtimeConfig = runtime.components.${name};
         }
       )
     );

@@ -1,7 +1,7 @@
 # OCI images of the enabled resources, each running a NixOS system with the
 # configuration of its resource.
 {
-  config,
+  runtime,
   forge-inputs,
   forge-lib,
   forgeConfig,
@@ -19,7 +19,7 @@ lib.mapAttrs (
       inherit system;
       modules = [
         (resource.nixosConfig)
-        (config.resources.${name}.nixosConfig or { })
+        (runtime.resources.${name}.nixosConfig or { })
         (lib.optionalAttrs (name == "reverse-proxy") {
           # Use a self-signed certificate.
           forge.apps.${app.name}.reverseProxy.orderCertificate = false;

@@ -1,12 +1,13 @@
 # Compose file which runs the containers of the service components and of the
 # enabled resources.
 {
-  config,
+  runtime,
   lib,
   pkgs,
 
   app,
   componentsWithSecrets,
+  images,
   secretsDir,
   ...
 }:
@@ -40,7 +41,7 @@ let
   componentServices = lib.mapAttrs (
     name: service:
     {
-      image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
+      image = "localhost/${app.name}-${name}:${images.${name}.tag}";
       ports = forwardedPorts name;
       # Backend resources start before components, components depend on them.
       depends_on = lib.genAttrs (service.dependsOn ++ resourceNamesByRole "backend") (depName: {
@@ -58,7 +59,7 @@ let
       ++ lib.optional (service.secrets != { }) "${name}-secrets:${secretsDir name}";
       labels = [ "ngi-forge.type=component" ];
     }
-    // lib.optionalAttrs (service.secrets != { } && !config.useDefaultSecrets) {
+    // lib.optionalAttrs (service.secrets != { } && !runtime.useDefaultSecrets) {
       environment.CREDENTIALS_DIRECTORY = secretsDir name;
     }
     // lib.optionalAttrs service.healthcheck.enable {
@@ -95,7 +96,7 @@ let
   };
 
   resourceServices = lib.mapAttrs (name: resource: {
-    image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
+    image = "localhost/${app.name}-${name}:${images.${name}.tag}";
     ports = forwardedPorts name;
     # Frontend resources start after all components so that upstream
     # hostnames are registered in the container network DNS before the
