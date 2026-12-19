@@ -15,10 +15,11 @@
     name = lib.mkOption {
       internal = true;
       readOnly = true;
-      # Used in names of systemd units, containers, volumes and in paths.
-      type = lib.types.strMatching "^(‹name›|[a-zA-Z0-9-]+)$";
+      # Used in names of systemd units, containers, volumes and in paths, and in
+      # NixOS option names, which need no quoting if it starts with a letter.
+      type = lib.types.strMatching "^(‹name›|[a-zA-Z][a-zA-Z0-9-]*)$";
       default = name;
-      description = "Name of service component. Only letters, numbers and hyphens are allowed.";
+      description = "Name of service component. Only letters, numbers and hyphens are allowed, and it must start with a letter.";
     };
 
     process = lib.mkOption {
@@ -48,7 +49,7 @@
         Each secret is a file in the `$CREDENTIALS_DIRECTORY` directory, named after the secret.
         On NixOS runtime, the secret is loaded with systemd's `LoadCredential`.
 
-        Names of secrets can contain only letters, digits, `_`, `.` and `-`, and can't start with `.`.
+        Names of secrets can contain only letters, digits, `_` and `-`, and must start with a letter or `_`.
       '';
       example = lib.literalExpression ''
         {

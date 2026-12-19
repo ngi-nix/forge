@@ -23,11 +23,10 @@ in
     domain = lib.mkOption {
       type = lib.types.str;
       default = "localhost";
-      description = ''
-        Domain name of the app, with a DNS record pointing to the server.
-        A Let's Encrypt certificate is ordered for it.
-      '';
-      example = "${app.name}.example.org";
+      inherit ((import ../../lib/deploy-settings.nix { inherit lib app; })."reverseProxy.domain")
+        description
+        example
+        ;
     };
 
     publicPort = lib.mkOption {

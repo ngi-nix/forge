@@ -1,8 +1,7 @@
 {
   lib,
-  app,
   ...
-}@args:
+}:
 {
   options = {
     enable = lib.mkEnableOption "the NixOS runtime";
@@ -72,37 +71,6 @@
         description = "VM memory size in MiB.";
         example = 1024 * 4;
       };
-    };
-
-    deployOptions = lib.mkOption {
-      internal = true;
-      readOnly = true;
-      type = with lib.types; listOf (attrsOf str);
-      default =
-        let
-          # Option declarations of the NixOS module of the app, without a full
-          # NixOS evaluation (its other definitions are not checked).
-          eval = lib.evalModules {
-            modules = [
-              (import ./nixos/results.nix (args // { runtime = args.config; })).deployment.nixosModule
-              { _module.check = false; }
-            ];
-          };
-        in
-        map
-          (option: {
-            inherit (option) name;
-            description = if option.description == null then "" else option.description;
-          })
-          (
-            lib.filter (option: option.visible != false && !option.internal) (
-              lib.optionAttrSetToDocList (eval.options.forge.apps.${app.name} or { })
-            )
-          );
-      defaultText = lib.literalMD "NixOS system options used for deployment";
-      description = ''
-        NixOS system options of the app (`forge.apps.<name>`) used for deployment.
-      '';
     };
   };
 }
