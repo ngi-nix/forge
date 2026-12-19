@@ -1,14 +1,14 @@
 # NixOS test which runs the app services as NixOS services
 # (`test-services-nixos` output).
 #
-# `config` is the test configuration (`apps.<name>.test.services`).
+# `test` is the test configuration (`apps.<name>.test.services`).
 # `nixos` is what the NixOS runtime built
 # (`../../services/runtimes/nixos/results.nix`).
 {
   lib,
 
   app,
-  config,
+  test,
   forgeConfig,
   nixos,
   pkgs,
@@ -19,13 +19,13 @@
   nodes.machine = {
     imports = [
       nixos.trial.module
-      config.nixosConfig
+      test.nixosConfig
     ];
     # Pass entropy from host to VM to prevent slow service startup due to entropy starvation.
     virtualisation.qemu.options = [ "-device virtio-rng-pci" ];
     system.stateVersion = forgeConfig.forge.nixosStateVersion;
-    environment.systemPackages = app.programs.packages ++ config.packages;
+    environment.systemPackages = app.programs.packages ++ test.packages;
   };
-  inherit (config) testScript;
+  inherit (test) testScript;
 }).overrideTestDerivation
-  (_: lib.optionalAttrs (!config.sandbox) { __noChroot = true; })
+  (_: lib.optionalAttrs (!test.sandbox) { __noChroot = true; })

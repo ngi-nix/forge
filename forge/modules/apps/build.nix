@@ -19,7 +19,7 @@ let
     args
     // {
       inherit app;
-      config = runtimes.container;
+      runtime = runtimes.container;
     }
   );
 
@@ -27,13 +27,13 @@ let
     args
     // {
       inherit app;
-      config = runtimes.nixos;
+      runtime = runtimes.nixos;
     }
   );
 
   testArgs = args // {
     inherit app container nixos;
-    config = app.test.services;
+    test = app.test.services;
   };
 in
 {

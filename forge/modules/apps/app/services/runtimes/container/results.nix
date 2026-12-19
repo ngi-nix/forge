@@ -1,10 +1,10 @@
 # Builds what the container runtime produces for an app: images, the script
 # which runs them, and sandboxed runners of service components.
 #
-# `config` is the container runtime configuration
+# `runtime` is the container runtime configuration
 # (`apps.<name>.services.runtimes.container`).
 {
-  config,
+  runtime,
   lib,
 
   app,
@@ -52,7 +52,7 @@ let
     import ../lib/mk-service-runner.nix {
       inherit lib pkgs service;
       name = "${app.name}-${serviceName}";
-      setup = config.components.${serviceName}.setup or "";
+      setup = runtime.components.${serviceName}.setup or "";
       generateSecrets = generateSecrets serviceName service;
       supervise = true;
     }

@@ -1,7 +1,7 @@
 # Compose file which runs the containers of the service components and of the
 # enabled resources.
 {
-  config,
+  runtime,
   lib,
   pkgs,
 
@@ -59,7 +59,7 @@ let
       ++ lib.optional (service.secrets != { }) "${name}-secrets:${secretsDir name}";
       labels = [ "ngi-forge.type=component" ];
     }
-    // lib.optionalAttrs (service.secrets != { } && !config.useDefaultSecrets) {
+    // lib.optionalAttrs (service.secrets != { } && !runtime.useDefaultSecrets) {
       environment.CREDENTIALS_DIRECTORY = secretsDir name;
     }
     // lib.optionalAttrs service.healthcheck.enable {

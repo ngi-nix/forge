@@ -1,14 +1,14 @@
 # NixOS test which runs the app services in containers
 # (`test-services-container` output).
 #
-# `config` is the test configuration (`apps.<name>.test.services`).
+# `test` is the test configuration (`apps.<name>.test.services`).
 # `container` is what the container runtime built
 # (`../../services/runtimes/container/results.nix`).
 {
   lib,
 
   app,
-  config,
+  test,
   container,
   forgeConfig,
   pkgs,
@@ -43,9 +43,9 @@ in
       virtualisation.containers.enable = true;
       virtualisation.diskSize = 4096;
       system.stateVersion = forgeConfig.forge.nixosStateVersion;
-      environment.systemPackages = app.programs.packages ++ config.packages ++ [ pkgs.podman-compose ];
+      environment.systemPackages = app.programs.packages ++ test.packages ++ [ pkgs.podman-compose ];
     }
-    config.nixosConfig
+    test.nixosConfig
   ];
   testScript = ''
     machine.start()
@@ -53,8 +53,8 @@ in
     machine.succeed("COMPOSE_OVERRIDE_FILE=${composeOverrideFile} ${lib.getExe container.build} --detach")
     machine.succeed("${pkgs.writeShellScript "${app.name}-container-test-script" ''
       set -euo pipefail
-      ${config.script}
+      ${test.script}
     ''}")
   '';
 }).overrideTestDerivation
-  (_: lib.optionalAttrs (!config.sandbox) { __noChroot = true; })
+  (_: lib.optionalAttrs (!test.sandbox) { __noChroot = true; })

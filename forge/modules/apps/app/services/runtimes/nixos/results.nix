@@ -4,12 +4,12 @@
 # - `trial`: the virtual machine and the module used by tests, for trying the
 #   app with insecure defaults (`./trial`).
 #
-# `config` is the NixOS runtime configuration
+# `runtime` is the NixOS runtime configuration
 # (`apps.<name>.services.runtimes.nixos`).
 {
   lib,
   forge-inputs,
-  config,
+  runtime,
   system,
   app,
   ...
@@ -25,8 +25,8 @@ let
       (lib.modules.importApply ./modules/setup.nix args)
       (lib.modules.importApply ./modules/services.nix args)
       (lib.modules.importApply ./modules/secrets.nix args)
-      config.nixosConfig
-      { environment.systemPackages = config.packages; }
+      runtime.nixosConfig
+      { environment.systemPackages = runtime.packages; }
       { imports = map (resource: resource.nixosConfig) (lib.attrValues enabledResources); }
       # Resolve component and resource names, as in the container network
       {
