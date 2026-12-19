@@ -10,11 +10,6 @@ let
 in
 
 {
-  imports = [
-    ./services/nixos.nix
-    ./services/container.nix
-  ];
-
   options = {
     inherit (testOptions)
       nixosConfig
@@ -28,6 +23,8 @@ in
       default = "";
       description = ''
         Script to test application services inside a NixOS machine or container.
+        Environment variable `FORGE_RUNTIME` is set to runtime of services,
+        `nixos` or `container`.
 
         Launch tests with:
 
@@ -39,18 +36,6 @@ in
       example = ''
         curl --fail http://localhost:5000 | grep "Hello"
       '';
-    };
-
-    result = {
-      # HACK:
-      # Prevent toJSON from attempting to convert the `nixos` and `container` options,
-      # which won't work because they are whole NixOS test evaluations.
-      __toString = lib.mkOption {
-        internal = true;
-        readOnly = true;
-        type = with lib.types; functionTo str;
-        default = self: "nixos-test";
-      };
     };
   };
 }

@@ -1,7 +1,7 @@
 # Runners of the service components on the host, without containers, each in a
 # bubblewrap sandbox.
 {
-  config,
+  runtime,
   lib,
   pkgs,
 
@@ -14,7 +14,7 @@ lib.mapAttrs (
   let
     inherit (service.process) stateDir;
     componentPackages = service.process.packages;
-    runtimeComponentPackages = config.components.${serviceName}.packages or [ ];
+    runtimeComponentPackages = runtime.components.${serviceName}.packages or [ ];
     binPaths = lib.makeBinPath ([ pkgs.coreutils ] ++ componentPackages ++ runtimeComponentPackages);
     environment = service.process.environment // {
       PATH = binPaths;

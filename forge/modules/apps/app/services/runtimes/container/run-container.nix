@@ -1,13 +1,14 @@
 # Script which builds the images and runs the app in containers with
 # podman-compose (`run-container`).
 {
-  config,
+  runtime,
   forgeConfig,
   lib,
   pkgs,
 
   app,
   componentsWithSecrets,
+  images,
   defaultSecretsWarning,
   ...
 }@args:
@@ -34,7 +35,7 @@ let
       else
         echo "Image already exists in cache: $IMAGE_TAR"
       fi
-    '') config.result.images
+    '') images
   );
 
   compose-file = pkgs.runCommand "compose-file" { } ''
@@ -48,7 +49,7 @@ let
     ${lib.concatMapAttrsStringSep "\n" (name: image: ''
       podman load --quiet < "${imageTar name image.tag}"
       podman tag ${app.name}-${name}:${image.tag} ${app.name}-${name}:latest
-    '') config.result.images}
+    '') images}
 
     ${lib.getExe pkgs.podman-compose} \
       -f ${compose-file}/${app.name}/compose.yaml \
@@ -60,7 +61,7 @@ let
     ${lib.getExe run-podman} "$@"
   '';
 in
-lib.warnIf (config.useDefaultSecrets && componentsWithSecrets != { }) defaultSecretsWarning
+lib.warnIf (runtime.useDefaultSecrets && componentsWithSecrets != { }) defaultSecretsWarning
   pkgs.symlinkJoin
   {
     name = "run-container";
