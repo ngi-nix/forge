@@ -26,6 +26,16 @@
     system.stateVersion = forgeConfig.forge.nixosStateVersion;
     environment.systemPackages = app.programs.packages ++ test.packages;
   };
-  inherit (test) testScript;
+  testScript = ''
+    machine.start()
+    machine.wait_for_unit("multi-user.target")
+    ${lib.concatMapAttrsStringSep "\n" (
+      name: _: "machine.wait_for_unit(\"${name}.service\")"
+    ) app.services.components}
+    machine.succeed("${pkgs.writeShellScript "${app.name}-test-script" ''
+      set -euo pipefail
+      ${test.script}
+    ''}")
+  '';
 }).overrideTestDerivation
   (_: lib.optionalAttrs (!test.sandbox) { __noChroot = true; })
