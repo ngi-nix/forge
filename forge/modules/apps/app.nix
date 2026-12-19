@@ -144,7 +144,12 @@
       '';
     };
     maintainers = lib.mkOption {
-      type = lib.types.listOf lib.types.anything;
+      type = lib.types.listOf (
+        lib.types.addCheck (lib.types.attrsOf lib.types.anything) (m: lib.isString (m.name or null))
+        // {
+          description = "maintainer (attribute set with `name`)";
+        }
+      );
       default = [ ];
       description = ''
         A list of the maintainers of this application.

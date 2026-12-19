@@ -23,7 +23,7 @@
     };
 
     value = lib.mkOption {
-      type = lib.types.str;
+      type = lib.types.singleLineStr;
       description = ''
         Insecure default value of the secret.
 
