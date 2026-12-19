@@ -30,13 +30,13 @@ let
     cfg.secrets.${componentName}.${secret.name} == generatedFile componentName secret;
 
   # A secret is generated if it is not set and default secrets are not used.
-  isGenerated = componentName: secret: !cfg.useDefaultSecrets && isNotSet componentName secret;
+  isGenerated = componentName: secret: !cfg.trial && isNotSet componentName secret;
 
   # File with the secret. Default secret files are in the Nix store, hence not
   # allowed in the secret options.
   secretFile =
     componentName: secret:
-    if cfg.useDefaultSecrets && isNotSet componentName secret then
+    if cfg.trial && isNotSet componentName secret then
       secret.defaultFile
     else
       cfg.secrets.${componentName}.${secret.name};
@@ -68,22 +68,10 @@ in
         }
       ) component.secrets
     ) componentsWithSecrets;
-
-    useDefaultSecrets = lib.mkOption {
-      type = lib.types.bool;
-      internal = true;
-      default = false;
-      description = ''
-        Whether to use the insecure default values of the secrets instead of
-        generated ones (e.g. in the NixOS VM and in tests).
-      '';
-    };
   };
 
   config = {
-    warnings = lib.optional (
-      cfg.useDefaultSecrets && componentsWithSecrets != { }
-    ) defaultSecretsWarning;
+    warnings = lib.optional (cfg.trial && componentsWithSecrets != { }) defaultSecretsWarning;
 
     systemd.services = lib.mkMerge [
       (lib.mapAttrs (componentName: component: {

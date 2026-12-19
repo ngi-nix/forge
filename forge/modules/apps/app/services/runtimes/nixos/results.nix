@@ -16,7 +16,11 @@ let
 
   modules = {
     general = lib.modules.importApply ./modules/general.nix args;
-    trial = lib.modules.importApply ./modules/trial.nix args;
+    trialOption = lib.modules.importApply ./modules/trial.nix args;
+    # Systems which try the app: the NixOS VM and tests.
+    trial = {
+      forge.apps.${app.name}.trial = true;
+    };
     firewall = lib.modules.importApply ./modules/firewall.nix args;
     setup = lib.modules.importApply ./modules/setup.nix args;
     services = lib.modules.importApply ./modules/services.nix args;
@@ -58,6 +62,7 @@ in
   # NixOS module of the app for deployments (`nixosModules.default` output).
   nixosModule = {
     imports = [
+      modules.trialOption
       modules.firewall
       modules.setup
       modules.services
