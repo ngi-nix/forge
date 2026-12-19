@@ -1,0 +1,46 @@
+# Builds everything produced from an app configuration: container images, the
+# NixOS module, the virtual machine and service tests.
+#
+# These results are kept out of the app configuration
+# (`config.forge.apps.<name>`), which only describes the app.
+{
+  lib,
+  pkgs,
+  forge-inputs,
+  forge-lib,
+  forgeConfig,
+  system,
+}@args:
+app:
+let
+  runtimes = app.services.runtimes;
+
+  container = import ./app/services/runtimes/container/results.nix (
+    args
+    // {
+      inherit app;
+      config = runtimes.container;
+    }
+  );
+
+  nixos = import ./app/services/runtimes/nixos/results.nix (
+    args
+    // {
+      inherit app;
+      config = runtimes.nixos;
+    }
+  );
+
+  testArgs = args // {
+    inherit app container nixos;
+    config = app.test.services;
+  };
+in
+{
+  inherit container nixos;
+
+  tests = {
+    container = import ./app/test/services/container.nix testArgs;
+    nixos = import ./app/test/services/nixos.nix testArgs;
+  };
+}

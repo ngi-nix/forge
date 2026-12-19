@@ -8,6 +8,7 @@
 
   app,
   componentsWithSecrets,
+  images,
   defaultSecretsWarning,
   ...
 }@args:
@@ -34,7 +35,7 @@ let
       else
         echo "Image already exists in cache: $IMAGE_TAR"
       fi
-    '') config.result.images
+    '') images
   );
 
   compose-file = pkgs.runCommand "compose-file" { } ''
@@ -48,7 +49,7 @@ let
     ${lib.concatMapAttrsStringSep "\n" (name: image: ''
       podman load --quiet < "${imageTar name image.tag}"
       podman tag ${app.name}-${name}:${image.tag} ${app.name}-${name}:latest
-    '') config.result.images}
+    '') images}
 
     ${lib.getExe pkgs.podman-compose} \
       -f ${compose-file}/${app.name}/compose.yaml \
