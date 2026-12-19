@@ -69,6 +69,7 @@
           forge.recipeType = app.recipeType;
           forge.broken = app.broken;
           forge.unfree = app.unfree;
+          forge.hasTests = tests != { };
           packages = app.packages;
           # Return a new version of the app with parameters overwritten.
           #
