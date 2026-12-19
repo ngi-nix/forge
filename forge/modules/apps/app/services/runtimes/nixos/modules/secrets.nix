@@ -19,6 +19,8 @@ let
     defaultSecretsWarning
     ;
 
+  inherit (app.services.result) deploySettings;
+
   generatedFile = componentName: secret: "${secretsDir componentName}/${secret.name}";
 
   # A secret is not set if its option still points to the generated file,
@@ -62,14 +64,7 @@ in
           type = lib.types.externalPath;
           default = generatedFile componentName secret;
           defaultText = lib.literalMD "`${secretsDir componentName}/${secretName}`, generated on first boot";
-          description = ''
-            Absolute path to the file with the `${secretName}` secret of the `${componentName}` service.
-
-            > [!WARNING]
-            > Application secrets are generated on the target machine on its first start.
-            > For production, manage the secrets with a secrets management tool, such as `agenix` or `sops-nix`.
-          '';
-          example = "/run/agenix/${app.name}-${secretName}";
+          inherit (deploySettings."secrets.${componentName}.${secretName}") description example;
         }
       ) component.secrets
     ) componentsWithSecrets;
