@@ -107,8 +107,8 @@
           services = build.container.sandboxRunners;
         }
         // lib.optionalAttrs app.services.runtimes.nixos.enable {
-          vm = build.nixos.build;
-          nixosModules.default = build.nixos.nixosModule;
+          vm = build.nixos.trial.vm;
+          nixosModules.default = build.nixos.deployment.nixosModule;
         }
         // tests
         // {

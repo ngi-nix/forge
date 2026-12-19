@@ -18,8 +18,7 @@
   name = "${app.name}-test";
   nodes.machine = {
     imports = [
-      nixos.nixosModule
-      nixos.modules.trial
+      nixos.trial.module
       config.nixosConfig
     ];
     # Pass entropy from host to VM to prevent slow service startup due to entropy starvation.
