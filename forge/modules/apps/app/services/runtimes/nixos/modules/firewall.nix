@@ -1,3 +1,4 @@
+# NixOS module part of the app: opens the exposed endpoints in the firewall.
 {
   app,
 

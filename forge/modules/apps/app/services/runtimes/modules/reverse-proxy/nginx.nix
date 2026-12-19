@@ -1,9 +1,9 @@
 # HTTPS reverse proxy of the app endpoints which set `proxy.path`.
 #
-# Used as NixOS configuration of the `reverse-proxy` resource, in the container
-# and NixOS runtimes. The ACME module first creates a self-signed certificate,
-# then orders a Let's Encrypt certificate for the domain. Containers, the NixOS
-# VM and tests keep the self-signed certificate.
+# Added to the NixOS configuration of the `reverse-proxy` resource, in the
+# container and NixOS runtimes. The ACME module first creates a self-signed
+# certificate, then orders a Let's Encrypt certificate for the domain. Systems
+# which only try the app (`trial`) keep the self-signed certificate.
 {
   app,
 
@@ -13,6 +13,7 @@
 { config, ... }:
 let
   cfg = config.forge.apps.${app.name}.reverseProxy;
+  inherit (config.forge.apps.${app.name}) trial;
 
   # Unique per app, nginx variables can't contain `-`.
   portVariable = "$forge_${lib.replaceStrings [ "-" ] [ "_" ] app.name}_request_port";
@@ -38,23 +39,13 @@ in
         of the proxy, which is reached on the host.
       '';
     };
-
-    orderCertificate = lib.mkOption {
-      type = lib.types.bool;
-      internal = true;
-      default = true;
-      description = ''
-        Whether to order a Let's Encrypt certificate. Otherwise, a self-signed
-        certificate is used (e.g. in containers, in the NixOS VM and in tests).
-      '';
-    };
   };
 
   config = lib.mkMerge [
     {
       assertions = [
         {
-          assertion = cfg.orderCertificate -> cfg.domain != "localhost";
+          assertion = !trial -> cfg.domain != "localhost";
           message = ''
             Set `forge.apps.${app.name}.reverseProxy.domain` to the domain name of ${app.name},
             to get a Let's Encrypt certificate.
@@ -111,7 +102,7 @@ in
     }
 
     # Keep the self-signed certificate.
-    (lib.mkIf (!cfg.orderCertificate) {
+    (lib.mkIf trial {
       security.acme.acceptTerms = true;
       systemd.services."acme-order-renew-${cfg.domain}".enable = false;
       systemd.timers."acme-renew-${cfg.domain}".enable = false;

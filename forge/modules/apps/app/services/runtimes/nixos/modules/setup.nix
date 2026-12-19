@@ -1,3 +1,5 @@
+# NixOS module part of the app: the `setup` script of the NixOS runtime, run
+# once before the services.
 {
   app,
 

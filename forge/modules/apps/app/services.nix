@@ -58,21 +58,6 @@ in
       description = "HTTPS reverse proxy of the endpoints which set `proxy.path`.";
     };
 
-    runtimeValues = lib.mkOption {
-      internal = true;
-      readOnly = true;
-      type = lib.types.functionTo (lib.types.attrsOf lib.types.str);
-      default = config.reverseProxy.runtimeValues;
-      defaultText = lib.literalMD "runtime values of the reverse proxy";
-      description = ''
-        Values known only in the runtime.
-
-        Runtimes replace each `@<name>@` placeholder in `process.argv`,
-        `process.environment` and in the `configData` files. Options like
-        `reverseProxy.publicUrl` give the placeholders to recipes.
-      '';
-    };
-
     result.enabledResources = lib.mkOption {
       internal = true;
       readOnly = true;

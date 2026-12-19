@@ -1,20 +1,31 @@
 # Put values known only in the runtime into a service component.
 #
-# Replaces each `@<name>@` placeholder of a runtime value (see
-# `services.runtimeValues`) in `process.argv`, `process.environment` and in the
-# `configData` files. A placeholder of an unknown runtime value is an error,
-# except in the `configData` files of an app without runtime values (e.g.
-# without the reverse proxy), which are not rewritten, nor checked.
+# Replaces each `@<name>@` placeholder of a runtime value in `process.argv`,
+# `process.environment` and in the `configData` files. A placeholder of an
+# unknown runtime value is an error, except in the `configData` files of an app
+# without runtime values (e.g. without the reverse proxy), which are not
+# rewritten, nor checked.
 #
 # Each file is rewritten to a new store file, thus it must be a text file.
 {
   lib,
   pkgs,
-  # Runtime values by name, e.g. `{ "reverseProxy.publicUrl" = "https://example.org"; }`.
-  values,
+
+  app,
+  # Domain and port on which users reach the reverse proxy in this runtime.
+  domain,
+  port,
 }:
 service:
 let
+  # Runtime values by name. Recipes use them through placeholders, which they
+  # read from `services.reverseProxy` options.
+  values = lib.optionalAttrs app.services.reverseProxy.enable {
+    "reverseProxy.publicUrl" =
+      "https://${domain}" + lib.optionalString (port != 443) ":${toString port}";
+    "reverseProxy.publicDomain" = domain;
+  };
+
   # Runtime values have a dot in the name, unlike parameters.
   placeholder = "@[A-Za-z0-9_-]+\\.[A-Za-z0-9_.-]+@";
 

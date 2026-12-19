@@ -21,8 +21,12 @@ lib.mapAttrs (
         (resource.nixosConfig)
         (runtime.resources.${name}.nixosConfig or { })
         (lib.optionalAttrs (name == "reverse-proxy") {
+          imports = [
+            (lib.modules.importApply ../modules/trial.nix { inherit app lib; })
+            (lib.modules.importApply ../modules/reverse-proxy/nginx.nix { inherit app lib; })
+          ];
           # Use a self-signed certificate.
-          forge.apps.${app.name}.reverseProxy.orderCertificate = false;
+          forge.apps.${app.name}.trial = true;
         })
         (pkgs.path + "/nixos/modules/profiles/minimal.nix")
         {

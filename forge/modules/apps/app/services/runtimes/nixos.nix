@@ -84,7 +84,7 @@
           # NixOS evaluation (its other definitions are not checked).
           eval = lib.evalModules {
             modules = [
-              (import ./nixos/results.nix (args // { runtime = args.config; })).nixosModule
+              (import ./nixos/results.nix (args // { runtime = args.config; })).deployment.nixosModule
               { _module.check = false; }
             ];
           };

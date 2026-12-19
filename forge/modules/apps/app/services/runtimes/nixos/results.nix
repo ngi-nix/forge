@@ -1,5 +1,8 @@
-# Builds what the NixOS runtime produces for an app: the NixOS module for
-# deployments, and the virtual machine which runs it.
+# Builds what the NixOS runtime produces for an app. There are two parts:
+#
+# - `deployment`: the NixOS module of the app, for real servers (`./modules`).
+# - `trial`: the virtual machine and the module used by tests, for trying the
+#   app with insecure defaults (`./trial`).
 #
 # `runtime` is the NixOS runtime configuration
 # (`apps.<name>.services.runtimes.nixos`).
@@ -14,58 +17,59 @@
 let
   enabledResources = app.services.result.enabledResources;
 
-  modules = {
-    general = lib.modules.importApply ./modules/general.nix args;
-    trial = lib.modules.importApply ./modules/trial.nix args;
-    firewall = lib.modules.importApply ./modules/firewall.nix args;
-    setup = lib.modules.importApply ./modules/setup.nix args;
-    services = lib.modules.importApply ./modules/services.nix args;
-    secrets = lib.modules.importApply ./modules/secrets.nix args;
-    virt = lib.modules.importApply ./modules/virt.nix args;
-    nixosConfig = runtime.nixosConfig;
-    packages = {
-      environment.systemPackages = runtime.packages;
-    };
-    resources = {
-      imports = map (resource: resource.nixosConfig) (lib.attrValues enabledResources);
-    };
-    # Resolve component and resource names, as in the container network
-    hosts = {
-      networking.extraHosts =
-        let
-          componentNames = lib.attrNames app.services.components;
-          resourceNames = lib.attrNames enabledResources;
-        in
-        lib.concatMapStringsSep "\n" (name: "127.0.0.1 ${name}") (componentNames ++ resourceNames);
-    };
+  # NixOS module of the app (`nixosModules.default` output).
+  nixosModule = {
+    imports = [
+      (lib.modules.importApply ../modules/trial.nix args)
+      (lib.modules.importApply ./modules/firewall.nix args)
+      (lib.modules.importApply ./modules/setup.nix args)
+      (lib.modules.importApply ./modules/services.nix args)
+      (lib.modules.importApply ./modules/secrets.nix args)
+      runtime.nixosConfig
+      { environment.systemPackages = runtime.packages; }
+      { imports = map (resource: resource.nixosConfig) (lib.attrValues enabledResources); }
+      # Resolve component and resource names, as in the container network
+      {
+        networking.extraHosts =
+          let
+            componentNames = lib.attrNames app.services.components;
+            resourceNames = lib.attrNames enabledResources;
+          in
+          lib.concatMapStringsSep "\n" (name: "127.0.0.1 ${name}") (componentNames ++ resourceNames);
+      }
+    ]
+    # HTTPS reverse proxy, in the `reverse-proxy` resource.
+    ++ lib.optional app.services.reverseProxy.enable (
+      lib.modules.importApply ../modules/reverse-proxy/nginx.nix { inherit app lib; }
+    );
   };
 
-  eval = forge-inputs.nixpkgs.lib.nixosSystem {
+  # The same module with trial enabled: default secrets and a self-signed
+  # certificate.
+  trialModule = {
+    imports = [ nixosModule ];
+    forge.apps.${app.name}.trial = true;
+  };
+
+  vm = forge-inputs.nixpkgs.lib.nixosSystem {
     inherit system;
-    modules = lib.attrValues modules;
+    modules = [
+      trialModule
+      (lib.modules.importApply ./trial/general.nix args)
+      (lib.modules.importApply ./trial/virt.nix args)
+    ];
   };
 in
 {
-  # NixOS modules of the virtual machine, by name.
-  inherit modules;
-
-  # NixOS module of the app for deployments (`nixosModules.default` output).
-  nixosModule = {
-    imports = [
-      modules.firewall
-      modules.setup
-      modules.services
-      modules.secrets
-      modules.packages
-      modules.nixosConfig
-      modules.resources
-      modules.hosts
-    ];
+  deployment = {
+    inherit nixosModule;
   };
 
-  # NixOS evaluation of the virtual machine.
-  inherit eval;
+  trial = {
+    # Used by the NixOS test.
+    module = trialModule;
 
-  # NixOS virtual machine which runs the app (`vm` output).
-  build = eval.config.system.build.vm;
+    # NixOS virtual machine which runs the app (`vm` output).
+    vm = vm.config.system.build.vm;
+  };
 }
