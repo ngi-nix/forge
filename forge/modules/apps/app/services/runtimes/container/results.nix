@@ -76,6 +76,6 @@ let
 in
 {
   inherit componentImages resourceImages images;
-  build = import ./build.nix containerArgs;
+  runContainer = import ./run-container.nix containerArgs;
   sandboxRunners = import ./sandbox-runners.nix containerArgs;
 }

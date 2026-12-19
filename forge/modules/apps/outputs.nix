@@ -103,7 +103,7 @@
           program = app.programs.mainPackage;
         }
         // lib.optionalAttrs app.services.runtimes.container.enable {
-          container = build.container.build;
+          container = build.container.runContainer;
           services = build.container.sandboxRunners;
         }
         // lib.optionalAttrs app.services.runtimes.nixos.enable {

@@ -50,7 +50,7 @@ in
   testScript = ''
     machine.start()
     machine.wait_for_unit("multi-user.target")
-    machine.succeed("COMPOSE_OVERRIDE_FILE=${composeOverrideFile} ${lib.getExe container.build} --detach")
+    machine.succeed("COMPOSE_OVERRIDE_FILE=${composeOverrideFile} ${lib.getExe container.runContainer} --detach")
     machine.succeed("${pkgs.writeShellScript "${app.name}-container-test-script" ''
       set -euo pipefail
       ${test.script}
