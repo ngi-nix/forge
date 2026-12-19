@@ -1,5 +1,30 @@
 # How to test
 
+## How to test Forge
+
+Tests of Forge itself are in `tests/` directory and run as flake checks:
+
+- `tests.eval` checks app configuration without building any app: assertions
+  for wrong recipes, option types, computed values and flake outputs
+  (`tests/eval.nix`). It runs in seconds.
+- `tests.features` runs a test app which uses all features of services
+  (`tests/fixtures/features/recipe.nix`) in container and NixOS runtimes.
+- `tests.deployment` deploys the same app with its NixOS module, as on a real
+  server (`tests/deployment.nix`).
+
+Run one of them:
+
+```bash
+nix build .#checks.x86_64-linux.\"tests.eval\" --print-build-logs
+```
+
+When changing Forge modules:
+
+- Add a wrong app and its expected message to `tests/eval.nix` for each new
+  assertion.
+- Use each new feature of services in the `features` app and check it in its
+  test script.
+
 ## How to test the UI
 
 There are two commands available to run the elm UI in the project devshell.

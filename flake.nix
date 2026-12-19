@@ -60,6 +60,7 @@
               ./forge/modules.nix
               ./flake/develop
               ./flake/checks.nix
+              ./tests
               ./flake/templates.nix
             ];
 
