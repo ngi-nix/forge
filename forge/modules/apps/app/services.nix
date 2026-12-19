@@ -167,6 +167,12 @@ in
       # volumes, images and hostnames), their names must not clash.
       clashingNames = lib.intersectLists resourceNames componentNames;
 
+      # Resource names are used in names of containers, volumes and as host
+      # names, like component names.
+      invalidResourceNames = lib.filter (name: lib.match "[a-zA-Z0-9-]+" name == null) (
+        lib.attrNames config.resources
+      );
+
       containerRuntime = config.runtimes.container;
       unknownContainerComponents = lib.subtractLists componentNames (
         lib.attrNames containerRuntime.components
@@ -253,6 +259,13 @@ in
       }
     ) config.components
     ++ [
+      {
+        condition = invalidResourceNames == [ ];
+        message = ''
+          App '${app.name}': services.resources have invalid names: ${prettyPrint invalidResourceNames}.
+          Only letters, numbers and hyphens are allowed.
+        '';
+      }
       {
         condition = clashingNames == [ ];
         message = ''

@@ -54,19 +54,19 @@
 
     vm = {
       cores = lib.mkOption {
-        type = lib.types.int;
+        type = lib.types.ints.positive;
         default = 4;
         description = "Number of CPU cores available to VM.";
         example = 8;
       };
       diskSize = lib.mkOption {
-        type = lib.types.int;
+        type = lib.types.ints.positive;
         default = 1024 * 4;
         description = "VM disk size in MiB.";
         example = 1024 * 10;
       };
       memorySize = lib.mkOption {
-        type = lib.types.int;
+        type = lib.types.ints.positive;
         default = 1024 * 2;
         description = "VM memory size in MiB.";
         example = 1024 * 4;
