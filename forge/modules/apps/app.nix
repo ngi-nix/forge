@@ -24,8 +24,9 @@
     name = lib.mkOption {
       default = name;
       defaultText = lib.literalExpression ''"<name>"'';
-      type = lib.types.strMatching "^(‹name›|[a-zA-Z0-9-]+)$";
-      description = "Application name. Only letters, numbers and hyphens are allowed.";
+      # Starts with a letter, so NixOS option names of app need no quoting.
+      type = lib.types.strMatching "^(‹name›|[a-zA-Z][a-zA-Z0-9-]*)$";
+      description = "Application name. Only letters, numbers and hyphens are allowed, and it must start with a letter.";
       example = "my-hello";
       readOnly = true;
     };

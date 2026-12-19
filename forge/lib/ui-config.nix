@@ -7,6 +7,10 @@
 let
   pick = lib.getAttrs;
 
+  # Settings which a deployment can change, as NixOS runtime declares them.
+  deploySettings =
+    app: import ../modules/apps/app/services/runtimes/lib/deploy-settings.nix { inherit lib app; };
+
   endpoint =
     e:
     pick [ "port" "forwardedPort" "protocol" "appProtocol" ] e
@@ -78,7 +82,13 @@ let
         };
         runtimes = {
           container = pick [ "enable" ] a.services.runtimes.container;
-          nixos = pick [ "enable" "deployOptions" ] a.services.runtimes.nixos;
+          nixos = pick [ "enable" ] a.services.runtimes.nixos // {
+            # NixOS options of the app which deployments can set.
+            deployOptions = lib.mapAttrsToList (name: setting: {
+              name = "forge.apps.${a.name}.${name}";
+              inherit (setting) description;
+            }) (deploySettings a);
+          };
         };
       };
     };
