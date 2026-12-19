@@ -7,9 +7,10 @@
 }:
 let
   # Read-only option with the placeholder of a runtime value `name` (see
-  # `services.runtimeValues`). Without the reverse proxy, the runtime value is
-  # unknown: its use in `process.argv` and `process.environment` is an error in
-  # the runtime, and it stays unreplaced in the `configData` files.
+  # `runtimes/lib/replace-runtime-values.nix`). Without the reverse proxy, the
+  # runtime value is unknown: using it in `process.argv` or
+  # `process.environment` is an error in the runtime, and in `configData` files
+  # it stays unreplaced.
   mkRuntimeOption =
     {
       name,
@@ -90,24 +91,6 @@ in
       example = "example.org";
     };
 
-    runtimeValues = lib.mkOption {
-      internal = true;
-      readOnly = true;
-      type = lib.types.functionTo (lib.types.attrsOf lib.types.str);
-      default =
-        { domain, port }:
-        lib.optionalAttrs config.enable {
-          "reverseProxy.publicUrl" =
-            "https://${domain}" + lib.optionalString (port != 443) ":${toString port}";
-          "reverseProxy.publicDomain" = domain;
-        };
-      defaultText = lib.literalMD "public URL and domain for the domain and port";
-      description = ''
-        Runtime values of the public URL and domain, for the domain and the port
-        where the proxy is reached in the runtime (see `services.runtimeValues`).
-      '';
-    };
-
     resource = lib.mkOption {
       internal = true;
       # Not shown with its sub-options in the options browser.
@@ -120,11 +103,10 @@ in
           port = 443;
           appProtocol = "https";
         };
-        nixosConfig = import ./reverse-proxy/modules/nginx.nix { inherit app lib; };
       };
       description = ''
         The `reverse-proxy` resource, added to the enabled resources if the proxy
-        is enabled.
+        is enabled. Runtimes add the NixOS configuration of the proxy to it.
       '';
     };
   };

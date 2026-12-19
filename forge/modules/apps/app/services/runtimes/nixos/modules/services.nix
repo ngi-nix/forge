@@ -8,12 +8,10 @@
 { config, ... }:
 let
   replaceRuntimeValues = import ../../lib/replace-runtime-values.nix {
-    inherit lib pkgs;
+    inherit lib pkgs app;
     # Defined only if the reverse proxy is enabled.
-    values = app.services.runtimeValues {
-      inherit (config.forge.apps.${app.name}.reverseProxy) domain;
-      port = config.forge.apps.${app.name}.reverseProxy.publicPort;
-    };
+    inherit (config.forge.apps.${app.name}.reverseProxy) domain;
+    port = config.forge.apps.${app.name}.reverseProxy.publicPort;
   };
 
   # Components which run as their own user, created for them (see `process.user`).

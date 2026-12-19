@@ -142,6 +142,9 @@
       else
         x;
 
+    # Forge configuration for UI (`forge-config.json`).
+    toUiConfig = import ./lib/ui-config.nix { inherit lib scrubNixContext; };
+
     isBroken =
       x: lib.attrByPath [ "forge" "broken" ] false x || lib.attrByPath [ "meta" "broken" ] false x;
 

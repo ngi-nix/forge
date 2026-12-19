@@ -1,5 +1,5 @@
 {
-  config,
+  runtime,
   lib,
   app,
   ...
@@ -16,7 +16,7 @@
   virtualisation = {
     graphics = false;
 
-    inherit (config.vm)
+    inherit (runtime.vm)
       cores
       diskSize
       memorySize
