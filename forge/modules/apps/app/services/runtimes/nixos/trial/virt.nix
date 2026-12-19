@@ -1,3 +1,5 @@
+# NixOS VM configuration for trying the app: QEMU resources from
+# `runtime.vm`, and exposed endpoints forwarded to the host.
 {
   runtime,
   lib,

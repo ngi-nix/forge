@@ -1,3 +1,6 @@
+# NixOS VM configuration for trying the app: root login (password `root`,
+# console autologin), DHCP, no firewall, and public port of the reverse proxy
+# set to its forwarded port.
 {
   app,
   forgeConfig,

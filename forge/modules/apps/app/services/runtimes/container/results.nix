@@ -41,11 +41,9 @@ let
   componentsWithRuntimeValues = lib.mapAttrs (
     _:
     import ../lib/replace-runtime-values.nix {
-      inherit lib pkgs;
-      values = app.services.runtimeValues {
-        domain = "localhost";
-        port = app.services.reverseProxy.endpoint.forwardedPort;
-      };
+      inherit lib pkgs app;
+      domain = "localhost";
+      port = app.services.reverseProxy.endpoint.forwardedPort;
     }
   ) app.services.components;
 
