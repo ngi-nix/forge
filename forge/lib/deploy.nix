@@ -7,9 +7,13 @@
   # disko configuration of the `device` disk: a GPT partition table with
   # a BIOS boot partition, an EFI system partition mounted to `/boot`,
   # and an `ext4` root partition with the remaining space.
+  # The image variants of `system.build.images` set their own file systems.
+  # Thus disko does not configure the system in these variants.
   defaultDiskoConfig =
     { device }:
+    { config, ... }:
     {
+      disko.enableConfig = lib.mkDefault (!(config.system.build ? image));
       disko.devices.disk.main = {
         type = "disk";
         inherit device;
@@ -45,10 +49,12 @@
 
   # Boot loader configuration supporting both legacy BIOS and UEFI machines
   # (with the partitions of `defaultDiskoConfig`).
+  # Priority 1100 (lower than `lib.mkDefault`) lets the image variants of
+  # `system.build.images` replace these values.
   defaultBootLoaderConfig = {
     boot.loader.grub = {
-      efiSupport = true;
-      efiInstallAsRemovable = true;
+      efiSupport = lib.mkOverride 1100 true;
+      efiInstallAsRemovable = lib.mkOverride 1100 true;
     };
   };
 

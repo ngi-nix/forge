@@ -601,6 +601,20 @@ After the deployment finishes, log in to the machine with:
 ssh root@<ip-address>
 ```
 
+### Disk image
+
+As an alternative to nixos-anywhere, build a disk image of the configuration
+with one of the image variants of
+[`nixos-rebuild build-image`](https://nixos.org/manual/nixos/stable/#sec-image-nixos-rebuild-build-image),
+for example `qemu`, `amazon` or `iso`:
+
+```bash
+nix build .#nixosConfigurations.my-app.config.system.build.images.qemu
+```
+
+The image is in the `./result` directory. Upload it to your hosting provider or
+write it to the disk of the target machine.
+
 ## Update
 
 To apply configuration changes to an already deployed machine, use

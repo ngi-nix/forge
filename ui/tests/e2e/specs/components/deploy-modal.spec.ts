@@ -44,6 +44,22 @@ test.describe("Deploy Modal and Hash State", () => {
     await expect(modal).toContainText("Create a server in Hetzner Cloud, and get machine IP address");
   });
 
+  test("deploy modal shows the disk image instruction for the selected variant", async ({ page }) => {
+    await page.goto(`${targetPage}#deploy-bare-metal`);
+    const modal = page.getByTestId("deploy-modal-container");
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText("Build a disk image of the configuration");
+
+    const variantSelect = modal.getByTestId("deploy-nixos-image-variant");
+    const imageCommand = "nix build .#nixosConfigurations." + TEST_APP_NAME + ".config.system.build.images.";
+    await expect(variantSelect).toHaveValue("qemu");
+    const imageCommandBlock = modal.locator("pre", { hasText: imageCommand });
+    await expect(imageCommandBlock).toContainText(imageCommand + "qemu");
+
+    await variantSelect.selectOption("amazon");
+    await expect(imageCommandBlock).toContainText(imageCommand + "amazon");
+  });
+
   test("modal closes via Escape, close button, and backdrop click", async ({ page }) => {
     const modal = page.getByTestId("deploy-modal-container");
 

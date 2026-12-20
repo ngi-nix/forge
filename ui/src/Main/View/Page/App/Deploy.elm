@@ -16,7 +16,7 @@ import Main.Model.Page exposing (..)
 import Main.Model.Route exposing (..)
 import Main.Update exposing (..)
 import Main.Update.Types exposing (..)
-import Main.View.Page.App.Run exposing (showForgeInputFlakesLatest)
+import Main.View.Page.App.Run exposing (selectedImageVariant, showForgeInputFlakesLatest, viewImageVariantSelect)
 
 
 nixosInstallerUrl : String
@@ -128,6 +128,7 @@ viewPageAppDeployInstructions model pageApp deployTarget =
             ([ viewPageAppDeployEnvironment
              , viewPageAppDeployPreparation pageApp deployTarget
              , viewPageAppDeployNixOSAnywhere pageApp
+             , viewPageAppDeployImage model pageApp
              ]
                 ++ (if List.isEmpty (listAppSecrets pageApp.pageApp_app) then
                         []
@@ -289,6 +290,19 @@ viewPageAppDeployDone pageApp =
             ]
             [ text "available endpoints" ]
         , text "."
+        ]
+
+
+viewPageAppDeployImage : Model -> PageApp -> Html Update
+viewPageAppDeployImage model pageApp =
+    div []
+        [ viewPageAppDeployStep "Build a disk image of the configuration (alternative to nixos-anywhere)" "Disk image"
+        , viewImageVariantSelect model pageApp "deploy-nixos-image-variant"
+        , bashCodeBlock <|
+            "nix build .#nixosConfigurations."
+                ++ pageApp.pageApp_app.app_name
+                ++ ".config.system.build.images."
+                ++ selectedImageVariant model pageApp
         ]
 
 
