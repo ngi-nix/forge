@@ -118,6 +118,11 @@ in
         value = 3902;
         description = "Port of the Garage admin API.";
       };
+      RUST_LOG = {
+        value = "netapp=info,garage=info";
+        description = "Log filter of the service, for example `garage=debug`.";
+        environment = true;
+      };
     };
 
     services = {
@@ -136,6 +141,7 @@ in
           description = "Secret shared by the nodes of the cluster, 32 bytes hex encoded.";
           environment = "GARAGE_RPC_SECRET";
         };
+        process.references.environment = "https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/";
         endpoints = {
           rpc = {
             port = app.parameters.rpcPort;
