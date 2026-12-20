@@ -12,8 +12,14 @@ let
     inherit (app.parameters) rpcPort s3ApiPort adminApiPort;
   };
 
-  # The default value of the RPC secret (in containers, in the NixOS VM and in tests).
-  rpcSecret = app.services.components.garage.secrets.rpc-secret.value;
+  # The default values of the secrets (in containers, in the NixOS VM and in tests).
+  inherit (app.services.components.garage) secrets;
+  rpcSecret = secrets.rpc-secret.value;
+  accessKey = secrets.default-access-key.value;
+  secretKey = secrets.default-secret-key.value;
+
+  # Only for the usage and the test, because the value can change at run time.
+  defaultBucket = app.parameterValues.GARAGE_DEFAULT_BUCKET;
 in
 {
   pkgs.garage = {
@@ -44,6 +50,18 @@ in
 
       ```
       export GARAGE_RPC_SECRET=${rpcSecret}
+      ```
+
+      #### Default bucket
+
+      By default, Garage runs as a single node and makes the
+      `${defaultBucket}` bucket and an S3 API key for it. The ID of the key is
+      `${accessKey}` and its secret is `${secretKey}`. NixOS deployments
+      generate both. The region is `garage`:
+
+      ```
+      curl --aws-sigv4 aws:amz:garage:s3 --user ${accessKey}:${secretKey} \
+        -T file.txt http://localhost:${toString app.parameters.s3ApiPort}/${defaultBucket}/file.txt
       ```
 
       #### Example
@@ -118,6 +136,15 @@ in
         value = 3902;
         description = "Port of the Garage admin API.";
       };
+      singleNode = {
+        value = true;
+        description = "Run as a single node with a default bucket and a default S3 API key.";
+      };
+      GARAGE_DEFAULT_BUCKET = {
+        value = "garage";
+        description = "Name of the default bucket (with `singleNode`).";
+        environment = true;
+      };
       RUST_LOG = {
         value = "netapp=info,garage=info";
         description = "Log filter of the service, for example `garage=debug`.";
@@ -135,11 +162,27 @@ in
           "-c"
           "${configFile}"
           "server"
+        ]
+        ++ lib.optionals app.parameters.singleNode [
+          "--single-node"
+          # Also makes the default key.
+          "--default-bucket"
         ];
         secrets.rpc-secret = {
           value = "1799bccfd7411eddcf9ebd316bc1f5287ad12a68094e1c6ac6abde7e6feae1ec";
           description = "Secret shared by the nodes of the cluster, 32 bytes hex encoded.";
           environment = "GARAGE_RPC_SECRET";
+        };
+        secrets.default-access-key = {
+          value = "GK0123456789abcdef01234567";
+          description = "ID of the default S3 API key (with `singleNode`), `GK` and 12 bytes hex encoded.";
+          environment = "GARAGE_DEFAULT_ACCESS_KEY";
+          generator = "printf 'GK%s' \"$(${pkgs.openssl}/bin/openssl rand -hex 12)\"";
+        };
+        secrets.default-secret-key = {
+          value = "f7a1c23ce7ca1e7cd2b4b8d4ad0fce4e2b1e9e1d6f4c3b2a1908f7e6d5c4b3a2";
+          description = "Secret of the default S3 API key (with `singleNode`), 32 bytes hex encoded.";
+          environment = "GARAGE_DEFAULT_SECRET_KEY";
         };
         process.references.environment = "https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/";
         endpoints = {
@@ -184,12 +227,24 @@ in
         EXEC="env GARAGE_RPC_SECRET=${rpcSecret}"
       fi
 
-      node_id=$($EXEC garage -c ${configFile} status | awk '/^[0-9a-f]{16}/ {print $1}')
-      $EXEC garage -c ${configFile} layout assign -z dc1 -c 1G "$node_id"
-      $EXEC garage -c ${configFile} layout apply --version 1
+      # Use the default key to write to the default bucket and to read from it.
+      S3="http://localhost:${toString app.parameters.s3ApiPort}/${defaultBucket}/hello.txt"
+      echo "hello garage" > /tmp/hello.txt
+      curl -s -f --aws-sigv4 aws:amz:garage:s3 --user ${accessKey}:${secretKey} -T /tmp/hello.txt "$S3"
+      curl -s -f --aws-sigv4 aws:amz:garage:s3 --user ${accessKey}:${secretKey} "$S3" | grep "hello garage"
 
       $EXEC garage -c ${configFile} bucket create test-bucket
       $EXEC garage -c ${configFile} bucket list | grep test-bucket
+
+      # Change a parameter without a rebuild (only NixOS has this file).
+      parameters=/etc/forge/garage/parameters.env
+      if [ -f "$parameters" ]; then
+        grep "^# GARAGE_DEFAULT_BUCKET=${defaultBucket}$" "$parameters"
+        echo "GARAGE_DEFAULT_BUCKET=other-bucket" >> "$parameters"
+        systemctl restart garage
+        curl -s -f --retry 10 --retry-max-time 120 --retry-all-errors http://localhost:${toString app.parameters.adminApiPort}/metrics > /dev/null
+        $EXEC garage -c ${configFile} bucket list | grep other-bucket
+      fi
     '';
   };
 }
