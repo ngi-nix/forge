@@ -39,6 +39,7 @@ type Update
     | Update_SetPreferences Preferences
     | Update_ShuffleApps
     | Update_ToggleAppsSortDropdown
+    | Update_ToggleAppsTypeDropdown
     | Update_CategorySearch String
     | Update_CategorySearchMove Int
     | Update_CategorySearchSelect
@@ -52,6 +53,7 @@ type Update
     | Update_Search Search
     | Update_SearchFocus Bool
     | Update_CategoryFilter (Maybe String)
+    | Update_TypeFilter (Maybe AppType)
     | Update_NoOp
 
 

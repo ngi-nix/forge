@@ -113,6 +113,7 @@ showRouteAppFocus x =
 
 type alias RouteApps =
     { routeApps_category : Maybe String
+    , routeApps_type : Maybe AppType
     , routeApps_search : String
     , routeApps_pagination : RoutePagination
     }
@@ -121,6 +122,7 @@ type alias RouteApps =
 defaultRouteApps : RouteApps
 defaultRouteApps =
     { routeApps_category = Nothing
+    , routeApps_type = Nothing
     , routeApps_search = ""
     , routeApps_pagination = defaultRoutePagination
     }
@@ -268,6 +270,14 @@ deployPath =
         |> List.filter (\seg -> seg /= "" && seg /= ":" ++ "baseUrl")
 
 
+appUrlToRouteAppsType : AppUrl -> Maybe AppType
+appUrlToRouteAppsType url =
+    url.queryParameters
+        |> Dict.get "t"
+        |> Maybe.andThen List.head
+        |> Maybe.andThen readAppTypeId
+
+
 appUrlToRoute : AppUrl -> Result ErrorRoute Route
 appUrlToRoute url =
     case url.path |> List.drop (List.length deployPath) of
@@ -275,6 +285,7 @@ appUrlToRoute url =
             Ok <|
                 Route_Apps
                     { routeApps_category = url.queryParameters |> Dict.get "c" |> Maybe.andThen List.uncons |> Maybe.map Tuple.first
+                    , routeApps_type = url |> appUrlToRouteAppsType
                     , routeApps_search = ""
                     , routeApps_pagination = url |> appUrlToRoutePagination
                     }
@@ -377,6 +388,7 @@ appUrlToRoute url =
                             url.queryParameters |> Dict.get "q" |> Maybe.andThen List.uncons |> Maybe.map Tuple.first |> Maybe.withDefault ""
                     in
                     { routeApps_category = cat
+                    , routeApps_type = url |> appUrlToRouteAppsType
                     , routeApps_search = search
                     , routeApps_pagination = url |> appUrlToRoutePagination
                     }
@@ -497,8 +509,16 @@ routeToAppUrl route =
                         Just c ->
                             [ ( "c", [ c ] ) ]
 
+                typeParam =
+                    case routeApps.routeApps_type of
+                        Nothing ->
+                            []
+
+                        Just t ->
+                            [ ( "t", [ showAppTypeId t ] ) ]
+
                 queryParams =
-                    (searchParam ++ catParam)
+                    (searchParam ++ catParam ++ typeParam)
                         |> Dict.fromList
                         |> Dict.union (routePaginationToQueryParameters routeApps.routeApps_pagination)
             in
