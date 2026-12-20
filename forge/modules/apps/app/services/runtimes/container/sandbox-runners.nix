@@ -16,7 +16,7 @@ lib.mapAttrs (
     componentPackages = service.process.packages;
     runtimeComponentPackages = config.components.${serviceName}.packages or [ ];
     binPaths = lib.makeBinPath ([ pkgs.coreutils ] ++ componentPackages ++ runtimeComponentPackages);
-    environment = service.process.environment // {
+    environment = service.process.environmentValues // {
       PATH = binPaths;
     };
     runner = runners.${serviceName};

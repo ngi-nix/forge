@@ -8,6 +8,10 @@
   pkgs,
   ...
 }:
+let
+  # The `parameters` before `apply`, which keeps only their values.
+  parameterSpecs = options.parameters.type.merge options.parameters.loc options.parameters.definitionsWithLocations;
+in
 {
   imports = [
     ../common/assertions-warnings.nix
@@ -161,12 +165,19 @@
       );
       default = { };
       # Recipes read the values directly, for example `app.parameters.port`.
-      apply = lib.mapAttrs (_: parameter: parameter.value);
+      # A value that can change at run time is not available to the recipe.
+      apply =
+        parameters:
+        lib.mapAttrs (_: parameter: parameter.value) (
+          lib.filterAttrs (_: parameter: !parameter.environment) parameters
+        );
       description = ''
         Parameters of the application, to use in the recipe.
 
         In the application configuration, each parameter is its value, for
-        example `config.apps.<name>.parameters.port`.
+        example `config.apps.<name>.parameters.port`. A parameter with
+        `environment` is not there, because its value can change at run time.
+        Use the environment variable instead.
 
         Users can change the values with the `override` function of the
         application output, for example `apps.<name>.override { port = 9090; }`.
@@ -188,14 +199,62 @@
         }
       '';
     };
+    parameterValues = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default = lib.mapAttrs (_: parameter: parameter.value) parameterSpecs;
+      defaultText = lib.literalMD "the `value` of each parameter";
+      description = "Values of all parameters, for the UI and the `override` function.";
+      readOnly = true;
+      internal = true;
+    };
     parameterDescriptions = lib.mkOption {
       type = lib.types.attrsOf lib.types.str;
-      # The `parameters` before `apply`, which keeps only their values.
-      default = lib.mapAttrs (_: parameter: parameter.description) (
-        options.parameters.type.merge options.parameters.loc options.parameters.definitionsWithLocations
-      );
+      default = lib.mapAttrs (_: parameter: parameter.description) parameterSpecs;
       defaultText = lib.literalMD "the `description` of each parameter";
       description = "Descriptions of the parameters, for the UI.";
+      readOnly = true;
+      internal = true;
+    };
+    environmentParameters = lib.mkOption {
+      type = lib.types.attrsOf lib.types.anything;
+      default =
+        let
+          check =
+            name: parameter:
+            let
+              where = "parameter `${name}` of the app `${config.name}`";
+              valueType =
+                if lib.isBool parameter.value then
+                  "boolean"
+                else if lib.isInt parameter.value then
+                  "integer"
+                else
+                  "string";
+            in
+            assert lib.assertMsg (
+              builtins.match "[A-Za-z_][A-Za-z0-9_]*" name != null
+            ) "${where}: with `environment`, the name must be a valid name of an environment variable.";
+            assert lib.assertMsg (
+              parameter.value != null -> valueType == parameter.type
+            ) "${where}: the value is of type `${valueType}`, not `${parameter.type}`.";
+            assert lib.assertMsg (
+              parameter.enum != null -> parameter.type == "string"
+            ) "${where}: `enum` needs `type = \"string\"`, not `${parameter.type}`.";
+            assert lib.assertMsg
+              (parameter.enum != null && parameter.value != null -> lib.elem parameter.value parameter.enum)
+              "${where}: the value `${toString parameter.value}` is not one of ${lib.concatStringsSep ", " parameter.enum}.";
+            {
+              inherit (parameter)
+                description
+                type
+                value
+                enum
+                ;
+            };
+        in
+        lib.mapAttrs check (lib.filterAttrs (_: parameter: parameter.environment) parameterSpecs);
+      defaultText = lib.literalMD "the parameters with `environment`";
+      description = "Parameters which set environment variables of the services.";
       readOnly = true;
       internal = true;
     };

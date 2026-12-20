@@ -6,6 +6,7 @@
   pkgs,
 
   componentsWithRuntimeValues,
+  imageName,
   runners,
   ...
 }@args:
@@ -20,6 +21,10 @@ lib.mapAttrs (
           runner = runners.${name};
         }
         // args
+        # After `args`, which has the function `imageName`.
+        // {
+          imageName = imageName name;
+        }
         // lib.optionalAttrs (config.components ? ${name}) {
           runtimeConfig = config.components.${name};
         }

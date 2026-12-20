@@ -78,7 +78,7 @@ type alias AppParameter =
     }
 
 
-{-| The values of the parameters are in `parameters`,
+{-| The values of the parameters are in `parameterValues`,
 and their descriptions in `parameterDescriptions`.
 -}
 decodeAppParameters : Decoder (Dict String AppParameter)
@@ -91,7 +91,7 @@ decodeAppParameters =
                         AppParameter value nixValue (Dict.get name descriptions |> Maybe.withDefault "")
                     )
         )
-        (Decode.field "parameters" (Decode.dict decodeAppParameterValue))
+        (Decode.field "parameterValues" (Decode.dict decodeAppParameterValue))
         (Decode.field "parameterDescriptions" (Decode.dict Decode.string))
 
 
@@ -115,6 +115,7 @@ decodeAppParameterValue =
                     else
                         same "false"
                 )
+        , Decode.null ( "", "null" )
         ]
 
 
