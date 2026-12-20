@@ -321,7 +321,8 @@ For a value that a user can change after build, use an application
 [parameter](#parameters) with `environment = true`. All services of the
 application get an environment variable with the name of the parameter. The user
 of a service sees the variable, for example in the labels of the container image,
-and can change its value at run time. Thus, the service must read the variable,
+and can change its value at run time: with `podman run --env` for a container,
+and in `/etc/forge/<app>/parameters.env` for NixOS. Thus, the service must read the variable,
 and `app.parameters` does not contain the parameter. If the program does not
 read the variable, use `$NAME` in `process.argv`. For a port, an endpoint or the
 `parameters` of a `process.configData` item, use a parameter without

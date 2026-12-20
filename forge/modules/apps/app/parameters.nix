@@ -30,7 +30,8 @@
         variable. The name of the parameter is the name of the variable.
 
         The user of a built service can change the value of the variable at
-        run time, for example with `podman run -e`. Thus, the recipe must use
+        run time, with `podman run -e` or, on NixOS, in the file
+        `/etc/forge/<app>/parameters.env`. Thus, the recipe must use
         the variable, and not the value of the parameter, to configure the
         service. For example, use `$NAME` in `process.argv`. The parameter is
         not in `app.parameters`.
