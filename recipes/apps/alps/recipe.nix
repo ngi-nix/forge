@@ -16,12 +16,7 @@ in
   pkgs.alps = {
     build.builders.identity = {
       enable = true;
-      derivation = pkgs.pkgsOriginal.alps.overrideAttrs (old: {
-        patches = (old.patches or [ ]) ++ [
-          # Accept the `https://` origin of requests from the reverse proxy
-          ./trust-forwarded-proto.patch
-        ];
-      });
+      derivation = pkgs.pkgsOriginal.alps;
     };
   };
   apps.alps = {
