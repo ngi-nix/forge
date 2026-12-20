@@ -1,6 +1,7 @@
 {
   lib,
   forge-inputs,
+  forgeImageVariants,
   config,
   system,
   app,
@@ -115,13 +116,14 @@ in
     # Outside of `result`, to be in the forge config of the UI.
     imageVariants = lib.mkOption {
       internal = true;
-      readOnly = true;
       type = with lib.types; listOf str;
-      default = lib.attrNames config.result.images;
-      defaultText = lib.literalMD "image variants of `system.build.images`";
+      default = forgeImageVariants;
+      defaultText = lib.literalMD "image variants of `image.modules` in a NixOS system without modules";
       description = ''
         Image variants supported by `nixos-rebuild build-image`.
         The images are available as `apps.<name>.images.<variant>`.
+        The default comes from one NixOS evaluation for all the apps.
+        If the app adds variants to `image.modules`, set this option.
       '';
     };
 
