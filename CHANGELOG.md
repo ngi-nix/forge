@@ -17,7 +17,12 @@ All notable changes to this project will be documented in this file.
 - *forge-update:* Missing pkgs namespace - ([067f71b](https://github.com/ngi-nix/forge/commit/067f71b7383800b4a820d98276d20b6d1e238e3d))
 - *forge-update:* Improve self-ref regex - ([97416b0](https://github.com/ngi-nix/forge/commit/97416b054d0b0d4a4a78984426393ffa1f424292))
 - *forge-update:* Fetch sources without `nix-prefetch-git` - ([632b03a](https://github.com/ngi-nix/forge/commit/632b03a6b5fe3dd8ef548f1abcf9959fba8d240a))
+- *forge-update:* Filter source - ([af79304](https://github.com/ngi-nix/forge/commit/af7930410e9860b6039b9bf64cc3ca1e473fd04b))
+- *forge-update:* Ignore non-directories in `--all` - ([e378cef](https://github.com/ngi-nix/forge/commit/e378cefeee8141ade0feae1aa8fe6b721ebfe980))
+- *forge-update:* Exit non-zero when any recipe fails - ([52a9b74](https://github.com/ngi-nix/forge/commit/52a9b7432bce7073d235fd3d90ba22291584c948))
+- *forge-update:* Report git failures as recipe errors - ([143643b](https://github.com/ngi-nix/forge/commit/143643bce3a3d56cc3f2f8cfaf08e64d7f29e6f3))
 - *lib:* Keep forge metadata of unfree apps - ([2e41e04](https://github.com/ngi-nix/forge/commit/2e41e04ab2ec8505a5ee84f472a16700e04af23f))
+- *pkgs:* Show one builder assertion message, with full option names - ([efd18d7](https://github.com/ngi-nix/forge/commit/efd18d7970d75006ec1da78a502ed2a00dd04bef))
 - *screenshots:* Fix config attribute for unfree apps - ([791b3cd](https://github.com/ngi-nix/forge/commit/791b3cd746fb8e44bd320b3d18158fe55f8db991))
 - *ui:* Make the screenshot scroll buttons scroll - ([f001720](https://github.com/ngi-nix/forge/commit/f001720c0fd43c25d181b33fa9e226afbc40cf0c))
 - *ui:* Make each screenshot as wide as its image - ([41c0668](https://github.com/ngi-nix/forge/commit/41c0668292c3490820ffa9b2ad8f7445a8687d8d))
@@ -33,12 +38,21 @@ All notable changes to this project will be documented in this file.
 ### CI/CD
 
 - *weekly-screenshots-check:* Simplify and write summary - ([9b74894](https://github.com/ngi-nix/forge/commit/9b74894a6268bbafe97a3b6bbd14915e7312572f))
+- Test forge-update and repository recipes - ([5fa07db](https://github.com/ngi-nix/forge/commit/5fa07db11e6e225df8b10ba5e771a9640835bf92))
 
 
 ### Documentation
 
+- *apps:* Fix descriptions of categories and packages options - ([9c8aae8](https://github.com/ngi-nix/forge/commit/9c8aae8632e7621454321855a3b46f98dbc7be21))
+- *apps:* Fix descriptions of runtime enable options - ([70e85fd](https://github.com/ngi-nix/forge/commit/70e85fdf7aa87a34231343df1cb94d380417d461))
+- *apps:* Describe runtime options and results the same way - ([58b7726](https://github.com/ngi-nix/forge/commit/58b7726f64656415f724fd83fff7dfd80e2102ba))
+- *pkgs:* Fix descriptions of outputName, unfree and test options - ([60a412b](https://github.com/ngi-nix/forge/commit/60a412bc41e09e35dfaf6cb0e57b7157d24794c1))
+- *readme:* Move badges to the top - ([f4417d3](https://github.com/ngi-nix/forge/commit/f4417d31e590370f3e54785b02d1840c90ff96f8))
 - Simplify the screenshots instructions - ([424f63a](https://github.com/ngi-nix/forge/commit/424f63a3c344f16431bf28c2cac81404d71858d2))
 - Update screenshots configuration instructions - ([9cd040d](https://github.com/ngi-nix/forge/commit/9cd040de94c65b3e5fe1b168fde3928706ce9aa6))
+- Buildbot-nix -> nixbot - ([824bb0a](https://github.com/ngi-nix/forge/commit/824bb0a6969c2dc7fb50ce03793a8f914056921b))
+- Add nixbot badge to readme - ([9f4e455](https://github.com/ngi-nix/forge/commit/9f4e4554f536a2bb3dd3ad3281716929014e168c))
+- Fix descriptions of test runner and sandbox options - ([701ad8f](https://github.com/ngi-nix/forge/commit/701ad8fe4aeedd034c9d5baace01c20fa62c1229))
 
 
 ### Features
@@ -47,6 +61,7 @@ All notable changes to this project will be documented in this file.
 - *ci:* Reduce number of checks - ([fe71dfd](https://github.com/ngi-nix/forge/commit/fe71dfd0142e71ec1887ae9613696e5015bc89dd))
 - *ci:* Check devshells in checks - ([24bc843](https://github.com/ngi-nix/forge/commit/24bc8431893d87ef194a5f071dfaa226f067b037))
 - *ci:* Move template tests to nix flake check - ([88b9470](https://github.com/ngi-nix/forge/commit/88b9470b90e246d6f4c9d3e8dbcfc60b039e3239))
+- *ci:* Add check during build time to prevent invalid forge json - ([4e532bd](https://github.com/ngi-nix/forge/commit/4e532bdfd941ef5c297a4cf52dc7849781efcde2))
 - *dev:* Use different color favicon for dev server - ([1227ebd](https://github.com/ngi-nix/forge/commit/1227ebddd0167319e2a5e57a4f8cd7ba44fd60be))
 - *forge-cli:* Add application parameters and forge-cli - ([288481f](https://github.com/ngi-nix/forge/commit/288481f832569809fd8c8525ed3d3338b87c1539))
 - *forge-screenshots:* Use metainfo of default branch, use URL hints last - ([76caf5f](https://github.com/ngi-nix/forge/commit/76caf5f83158ddb32cb043f93e237b575e0e2ac0))
@@ -66,12 +81,19 @@ All notable changes to this project will be documented in this file.
 - *forge-update:* Print stderr message with build failure - ([e0c53a1](https://github.com/ngi-nix/forge/commit/e0c53a188b9fd2c3150dd7af23c8b8c29ded8b69))
 - *forge-update:* Skip updating source when self-referencing - ([2e2d6db](https://github.com/ngi-nix/forge/commit/2e2d6dbe0bcc0397fb1d19f482b436baa3b5b1fa))
 - *forge-update:* Improve version-matching - ([7a2666e](https://github.com/ngi-nix/forge/commit/7a2666e201d5d9c1560d07b7b1b8f0904c9c4c70))
+- *forge-update:* Add arguments and return value to main - ([4b193ff](https://github.com/ngi-nix/forge/commit/4b193ff0f35815b6ef22094eddbf90ed596110ff))
+- *forge-update:* Turn Args into a proper dataclass - ([38ded30](https://github.com/ngi-nix/forge/commit/38ded30595c7d464e36accd8ba31d5329c64b5dd))
+- *forge-update:* Add protocols for injected types - ([008a786](https://github.com/ngi-nix/forge/commit/008a7866224bdbfab8c0c71c2acc6c2ec4dd233e))
+- *forge-update:* Init pytest - ([6b2f55f](https://github.com/ngi-nix/forge/commit/6b2f55f767324e327a12a79cae9846d720d94271))
 - *test/services/container:* Use original service ports for testing - ([9721a81](https://github.com/ngi-nix/forge/commit/9721a81bcc2b082c2dbf58a2a2da841f48fdcfa8))
 - *ui:* Run commands from local source code when running on localhost - ([c6b3cd7](https://github.com/ngi-nix/forge/commit/c6b3cd7e4ffbe2bd9c06487200901f33d7259f86))
 - *ui:* Show app screenshots - ([d275664](https://github.com/ngi-nix/forge/commit/d2756640e8365c5aea3c3b332ade1770a00cf864))
 - *ui:* Show screenshots in full size in a modal - ([dee8d26](https://github.com/ngi-nix/forge/commit/dee8d26d5fc17c306749b05ae9b0a31855efa8f4))
 - *ui:* Add instructions how to run customized service using available parameters - ([263c98b](https://github.com/ngi-nix/forge/commit/263c98b08ae8ffe8e4e7101c03a3160243d35a3a))
 - *ui:* Add contact links below footer - ([52deabd](https://github.com/ngi-nix/forge/commit/52deabd5a369b066f2ce200a63a7713cb51543ec))
+- *ui:* Add read-only options to the options browser - ([d7cdc65](https://github.com/ngi-nix/forge/commit/d7cdc659c7a7500d7bb00ca70907b7bc2593dc06))
+- *ui:* Show nixos system configuration options in deploy instructions - ([bd30d81](https://github.com/ngi-nix/forge/commit/bd30d81006ae4c96ff5c382e7fa26f25e9cb0393))
+- *ui:* Rename "Try" button to "Try it" - ([769e128](https://github.com/ngi-nix/forge/commit/769e128ea64f29d9976ea902e97df65b78637ad9))
 - Add endpoints option for service components and resources - ([65264bc](https://github.com/ngi-nix/forge/commit/65264bc72b57e698b24c81fbd990c5c51e4a5f55))
 - Make endpoint forwardedPort configurable - ([c319495](https://github.com/ngi-nix/forge/commit/c3194952c7bcf8fa2768ce679e6e19e115cf0ff5))
 - Expose recipe types in derivations - ([b12af0d](https://github.com/ngi-nix/forge/commit/b12af0d3e7a57daf8c5784001002c68a5a55202a))
@@ -84,6 +106,9 @@ All notable changes to this project will be documented in this file.
 - Open application firewall ports automatically in nixos runtime - ([5cd6747](https://github.com/ngi-nix/forge/commit/5cd6747692cc6cc93f630c1b35104c21f127e503))
 - Allow parameter values that use other parameters - ([f34bb28](https://github.com/ngi-nix/forge/commit/f34bb28a77c0cb2251bc19e62b81c797c2237471))
 - Pass app secrets and parameters to configuration file - ([f092bfa](https://github.com/ngi-nix/forge/commit/f092bfa635d92ba31ce16b3ea7ae0e5a2d88f40d))
+- Expose forge-update package in flake - ([768faaa](https://github.com/ngi-nix/forge/commit/768faaaf93ce9becf33fe111449f24599fcf66a6))
+- Add application reverse proxy configuration - ([31237eb](https://github.com/ngi-nix/forge/commit/31237eb9ada511c722495901c809e2638b6ed567))
+- [**breaking**] Update NixOS state version to 26.11 - ([7ef6dad](https://github.com/ngi-nix/forge/commit/7ef6dad6fe349f18629e851e8610c1b1ebe5eaa0))
 
 
 ### Flake
@@ -93,19 +118,25 @@ All notable changes to this project will be documented in this file.
 - Weekly nix flake update - ([bc6b65a](https://github.com/ngi-nix/forge/commit/bc6b65ad3af8f2aac3c973f657092d430ed89650))
 - Weekly nix flake update - ([7b9ed79](https://github.com/ngi-nix/forge/commit/7b9ed7965e6659c0f7bfa14204df687182e33c02))
 - Weekly nix flake update - ([a534a47](https://github.com/ngi-nix/forge/commit/a534a47d20eb0f2eca27db4243faac497af9aee6))
+- Update nixpkgs input - ([cc2d757](https://github.com/ngi-nix/forge/commit/cc2d7577c7cc5eb126a55c3ef386ffedf045f089))
+- Update flake inputs - ([f23e6be](https://github.com/ngi-nix/forge/commit/f23e6bea31b1c8c1803facae1889bef1188470bd))
+- Weekly nix flake update - ([4904c00](https://github.com/ngi-nix/forge/commit/4904c00ce530eedc5943f5171515cbf7f1648097))
 
 
 ### Miscellaneous Tasks
 
 - *BEAM:* Init `forge.pkgs.${pkg}.build.builders.beam` ([#636](https://github.com/ngi-nix/forge/issues/636)) - ([03cc4c7](https://github.com/ngi-nix/forge/commit/03cc4c7e72043981f0c60d4eac2a1ad591fa26fd))
+- *ci:* Use ngi-nix-bot for automated ci tasks - ([98f1a71](https://github.com/ngi-nix/forge/commit/98f1a713c9078fb2e166662d9b66a1a67805ccc5))
 - *dev:* Use elm-watch from nixpkgs - ([b0378cf](https://github.com/ngi-nix/forge/commit/b0378cfc25a154912aad67f60e6db11a72e49a04))
 - *forge.crossSystem:* Enable cross-compilation - ([f2d3c8f](https://github.com/ngi-nix/forge/commit/f2d3c8faa1aafcbcf40e1c29b38b5eb34cb6f800))
 - *forge.pkgs:* Fix `description` to match current option - ([7775d6e](https://github.com/ngi-nix/forge/commit/7775d6e3d6db2bb1a9d7bfc137dfcd5c1d048fff))
 - *forge.pkgs.${pkg}.build.builders.identity:* Propagate `meta.mainProgram` - ([890462a](https://github.com/ngi-nix/forge/commit/890462ae2cc99a3e67373bd462bb6fa782fa9b3f))
+- *pkgs.${pkg}.build.builders.identity:* Make test script and dev shell work - ([cf19f32](https://github.com/ngi-nix/forge/commit/cf19f32bb996f2f63cca2f773e5095c9af8415c6))
 - *pkgs.mustang:* Keep modules evaluable when `pkgs.electron` is absent - ([b66a212](https://github.com/ngi-nix/forge/commit/b66a2123d7c06eac8db0bd241378acf672dbc253))
 - *pkgs.pagedjs-cli:* Mark as broken when `pkgs.chromium` cannot be instantiated - ([e9c2254](https://github.com/ngi-nix/forge/commit/e9c22543080c52eaef53953e427f5fde4023fc86))
 - Skip changelog-updating commits in changelog - ([72f2e2e](https://github.com/ngi-nix/forge/commit/72f2e2eb0309681206243a8a78a4905880eb03b5))
 - Drop unused let binding - ([117062e](https://github.com/ngi-nix/forge/commit/117062eaba2c7fa0b3c36c211e25ce1baac11758))
+- Update insecure secret configuration warning - ([bdbb8e6](https://github.com/ngi-nix/forge/commit/bdbb8e663f468c6f901f7557dc6f4c0ac86183f3))
 
 
 ### Other
@@ -129,6 +160,7 @@ All notable changes to this project will be documented in this file.
 - Add `/usr/bin/env` to images - ([9e63850](https://github.com/ngi-nix/forge/commit/9e6385062dbfdf0507d896a0c154f9448eab743e))
 - Clean up messages during dev server start - ([60bb2e6](https://github.com/ngi-nix/forge/commit/60bb2e613302fb4cdc42f3a0dca2c6e31a5b6522))
 - Update announcement script ([#1207](https://github.com/ngi-nix/forge/issues/1207)) - ([160a2d6](https://github.com/ngi-nix/forge/commit/160a2d667505755b6d82fe10f26267dd7b222fd9))
+- Maintainers, ui: update survey link - ([76653de](https://github.com/ngi-nix/forge/commit/76653de95d98791d5564f94863bfcb25bbb08053))
 
 
 ### Recipes
@@ -136,12 +168,15 @@ All notable changes to this project will be documented in this file.
 - *app.stalwart:* Fix longDescription - ([db0eff1](https://github.com/ngi-nix/forge/commit/db0eff15f753e81c5c644dbd73e243ead6a0b430))
 - *apps.*:* Update all screenshots configuration - ([4ca419a](https://github.com/ngi-nix/forge/commit/4ca419a39530c321dcef974e72217b07180541ec))
 - *apps.datalab:* Add new grant - ([95c8553](https://github.com/ngi-nix/forge/commit/95c85534a240679031738279fcbd25bdd0110778))
+- *apps.dep-scan:* Init - ([c1128c9](https://github.com/ngi-nix/forge/commit/c1128c955721151c14d092a8dd3c62d8793eb504))
 - *apps.dokieli:* Add grant - ([0b849b6](https://github.com/ngi-nix/forge/commit/0b849b69b78ba0afa5856346ec2ab94b0b325c81))
+- *apps.emerge:* Remove program runtime - ([5c6fc49](https://github.com/ngi-nix/forge/commit/5c6fc49ac6924bc01778250bc5a24a0780032081))
 - *apps.formulas:* Init - ([ab6c026](https://github.com/ngi-nix/forge/commit/ab6c0265fa6da2ccc7525d3da13969b7a9ba2413))
 - *apps.goupile:* Drop override - ([e261109](https://github.com/ngi-nix/forge/commit/e26110968a98cda17f98583e73a8db5fa9107f18))
 - *apps.graphite:* Init - ([7445747](https://github.com/ngi-nix/forge/commit/7445747ae1e90277dc82b231f9929008504a24fe))
 - *apps.himalaya:* Use from nixpkgs - ([7b2839d](https://github.com/ngi-nix/forge/commit/7b2839dff1be4c7363914ea0fe205d30ac91f7e0))
 - *apps.hister:* Init - ([5c5aa3d](https://github.com/ngi-nix/forge/commit/5c5aa3df911e24d4b9cc685b413ef237c27e6192))
+- *apps.hister:* Rename to nogon and fix service HOME - ([c60c4b1](https://github.com/ngi-nix/forge/commit/c60c4b159e6f887acd89fb9f7d8f26c0ad02d571))
 - *apps.ironcalc:* Fix subgrants - ([bde1de3](https://github.com/ngi-nix/forge/commit/bde1de33d1937e9efb3f650c744f158544415228))
 - *apps.kicad:* Fix screenshot hashes - ([c1cf88e](https://github.com/ngi-nix/forge/commit/c1cf88e229cbb2969d83eb2200c940c7e4b9a2a2))
 - *apps.libvips:* Init - ([2557989](https://github.com/ngi-nix/forge/commit/2557989a9332597f7fab2b700bd3d1c39edc23d1))
@@ -150,8 +185,10 @@ All notable changes to this project will be documented in this file.
 - *apps.livebook:* Add endpoints configuration - ([0da9eb2](https://github.com/ngi-nix/forge/commit/0da9eb29c089c34c2ae35f620b29348f69a199f2))
 - *apps.livebook:* Add port parameter - ([faff59e](https://github.com/ngi-nix/forge/commit/faff59e1efe1c8910a8920adbf7ad7ff80baa22e))
 - *apps.offen:* Add port parameter - ([51d9006](https://github.com/ngi-nix/forge/commit/51d900643551b979194433bc2978a46190e8c75b))
+- *apps.parula:* Add identity build for parula - ([9cd8dc3](https://github.com/ngi-nix/forge/commit/9cd8dc33a318ecdf340aea27a48347c3ed237849))
 - *apps.pdfding:* Init - ([d1737e1](https://github.com/ngi-nix/forge/commit/d1737e16e2d5375eb9bf8cb7187e7b01a8a98aa0))
 - *apps.qlever:* Fix grant - ([26c3012](https://github.com/ngi-nix/forge/commit/26c30124bb4d73287a58caf706c8cc36b7f3e2e7))
+- *apps.repath-studio:* Improve usage - ([58ee0ed](https://github.com/ngi-nix/forge/commit/58ee0ed14eb66005e57ad2d9063da3c29444310a))
 - *apps.ricochet-refresh:* Init - ([959c4d2](https://github.com/ngi-nix/forge/commit/959c4d2ac8ed3e83db456329040ffa3e436dc0e7))
 - *apps.ricochet-refresh:* Update icon - ([229c43a](https://github.com/ngi-nix/forge/commit/229c43a25349788c0145cb18dca0a11f85e90147))
 - *apps.ricochet-refresh:* Fix usage - ([ff51e5d](https://github.com/ngi-nix/forge/commit/ff51e5dcba951d43639d61efd10d9d38ed51c4fa))
@@ -160,6 +197,7 @@ All notable changes to this project will be documented in this file.
 - *apps.slipshow:* Improve instrucions and add screenshots - ([94d9f32](https://github.com/ngi-nix/forge/commit/94d9f321909de22970a44814c31b17329add5ca8))
 - *apps.stalwart:* Init - ([6906216](https://github.com/ngi-nix/forge/commit/69062164b644f0ac66adc34f0d74a8c4190e577e))
 - *apps.tau:* Add port parameters - ([a8f68d1](https://github.com/ngi-nix/forge/commit/a8f68d147ccf83cb5612525d6376fd4b59247da6))
+- *apps.vg:* Add custom hex icon - ([9cc66e4](https://github.com/ngi-nix/forge/commit/9cc66e4ff79c4c169966b0eda11db0d86bc7d72b))
 - *bang:* 0-unstable-2026-10-26 -> 0-unstable-2026-11-04 - ([0f22f87](https://github.com/ngi-nix/forge/commit/0f22f870f9b150dca5576eca3e58f8f79ae749ec))
 - *beacondb:* Fix version - ([ece72e8](https://github.com/ngi-nix/forge/commit/ece72e844357d4dd72e9ab45e54e0b45c1dad560))
 - *kikit:* Mark package and app as broken - ([2fc039b](https://github.com/ngi-nix/forge/commit/2fc039b4fa7f9f89339ca1c92e624eed0a73d8a6))
@@ -178,9 +216,11 @@ All notable changes to this project will be documented in this file.
 - *pkgs.cardamum:* 0.3.0 -> 1.0.0 - ([d2d21a2](https://github.com/ngi-nix/forge/commit/d2d21a2d5efb67128c5090d54d98ffa7b9b36916))
 - *pkgs.docspec:* 1.21.9 -> 1.21.11 - ([89a884c](https://github.com/ngi-nix/forge/commit/89a884cea8d70a07973f4a272a10ab8c5f0dfe53))
 - *pkgs.docspec:* Fix build - ([fbb4ef1](https://github.com/ngi-nix/forge/commit/fbb4ef10d8d757791940cb834fcf5cc7c8876fa6))
+- *pkgs.esp-*:* Replace removed pkgs.libz with pkgs.zlib - ([45505ac](https://github.com/ngi-nix/forge/commit/45505ac63e1b5d0aac174086a619bd555d2a8d99))
 - *pkgs.esp-clang:* Use build.phases options - ([cd718ad](https://github.com/ngi-nix/forge/commit/cd718adc696240d5e686b4d3cce623197c3dad35))
 - *pkgs.esp-idf-monitor:* Use build.phases options - ([54cb32d](https://github.com/ngi-nix/forge/commit/54cb32d53128c27155603d3edcc053ea1fde6382))
 - *pkgs.esptool:* Use build.phases options - ([8519877](https://github.com/ngi-nix/forge/commit/8519877e289234f7bb4cef7ee84e3a6c3f3809fd))
+- *pkgs.esptool:* Fix error with breaking dependency bump - ([af9c6e4](https://github.com/ngi-nix/forge/commit/af9c6e4d9e5b446fdf626a4f9dc0768630f0f5fb))
 - *pkgs.himalaya:* 1.2.0 -> 2.2.1 - ([a337db1](https://github.com/ngi-nix/forge/commit/a337db17ee4e046569cd1a6954dc4e65cbd59c77))
 - *pkgs.himalaya:* Fix build - ([a78ef47](https://github.com/ngi-nix/forge/commit/a78ef4712e98d49c70a9679f30c0d6bfd0189b02))
 - *pkgs.kepler-formal:* Use build.phases options - ([7d5b42f](https://github.com/ngi-nix/forge/commit/7d5b42f4a78fd6a660ca631c563df7dcfb0a6891))
@@ -193,6 +233,7 @@ All notable changes to this project will be documented in this file.
 - *pkgs.neverest:* 0.3.0 -> 1.0.0 - ([a6f31c5](https://github.com/ngi-nix/forge/commit/a6f31c5070528368bafb0153111533e83d9497d1))
 - *pkgs.offen:* 1.4.2-unstable-2026-06-11 -> 1.4.2-unstable-2026-03-04 - ([1ef4785](https://github.com/ngi-nix/forge/commit/1ef478544f0c9987512e51fcfb8cb6afc7df20bc))
 - *pkgs.openocd-esp32:* Use build.phases options - ([30b52ba](https://github.com/ngi-nix/forge/commit/30b52babb0e2ed68900af90232a52fedac03bbe5))
+- *pkgs.parula:* Reuse from nixpkgs - ([6304243](https://github.com/ngi-nix/forge/commit/6304243e2f8b53b24320dbb943850c36585143b4))
 - *pkgs.prismafs:* 1.8.0 -> 1.9.0 - ([57b8a75](https://github.com/ngi-nix/forge/commit/57b8a757cbd4ad524a64dfac1b34d9c7914950aa))
 - *pkgs.prismafs:* Use build.phases options - ([e871ccb](https://github.com/ngi-nix/forge/commit/e871ccbf09fa7f3bffa9d00a2b983a7fd5302a09))
 - *pkgs.repath-studio:* Use from nixpkgs - ([bbe848a](https://github.com/ngi-nix/forge/commit/bbe848aad37351349ec2f3b39abdfa835b826920))
@@ -232,10 +273,34 @@ All notable changes to this project will be documented in this file.
 - Add curl to healthcheck packages - ([8a98a65](https://github.com/ngi-nix/forge/commit/8a98a65b1b06fd5fd5c7ce101aed9ea27b27b519))
 - Use application secrets - ([22ae241](https://github.com/ngi-nix/forge/commit/22ae241975b5f6c3c06b8d3cf7401e64ff41500c))
 - Pass secrets and parameters to configuration file - ([fef584a](https://github.com/ngi-nix/forge/commit/fef584a46a1f48f762603cc28ae8a1385264edd4))
+- Use reverse proxy - ([ded12e5](https://github.com/ngi-nix/forge/commit/ded12e58b759a117291805f6e128f38669fcf828))
 
 
 ### Refactor
 
+- *apps:* Rename services.result.endpoints to exposedEndpoints - ([b467598](https://github.com/ngi-nix/forge/commit/b467598393bffab9c40fa730b0d07c7fd3ff0a89))
+- *apps:* Rename test.services result options to nixos and container - ([f8d8638](https://github.com/ngi-nix/forge/commit/f8d86386ae31f66e93a6d6d57b1a48894e1deb55))
+- *apps:* Rename container images options to componentImages and resourceImages - ([058ca02](https://github.com/ngi-nix/forge/commit/058ca02af58df2f0c24bb1c06dfd478e5a350ca0))
+- *apps:* Rename container shellRunner option to serviceRunners - ([b39cce8](https://github.com/ngi-nix/forge/commit/b39cce87888ad05b9324b80f09954d14bdbd0dbf))
+- *apps:* Rename programs.runProgram option to mainProgram - ([f64141f](https://github.com/ngi-nix/forge/commit/f64141fc00a1d5da3cc330aae0ba9583b2e25fe3))
+- *apps:* Rename secrets generateScript option to generatorScript - ([b73fd46](https://github.com/ngi-nix/forge/commit/b73fd464e2c8c36b6da55c0af90419cccab6ee2b))
+- *apps:* Remove unused result option of the app - ([a48f533](https://github.com/ngi-nix/forge/commit/a48f53352178098710a626b4124736d0f7025faa))
+- *apps:* Make container images and NixOS test result options read-only - ([663eadf](https://github.com/ngi-nix/forge/commit/663eadfca731b73d9e8922222318206ca370c190))
+- *apps:* Remove redundant comments of internal reverse proxy options - ([423164d](https://github.com/ngi-nix/forge/commit/423164daddbfe5fc117024201c24637f3e686747))
+- *apps:* Make container runtime build and serviceRunners read-only - ([b4f4459](https://github.com/ngi-nix/forge/commit/b4f445994fefebe029cc4ebf0c8060c41fdf6943))
+- *apps:* Make container test result read-only - ([c98be05](https://github.com/ngi-nix/forge/commit/c98be0532fc16cf353f13eecee376c485a0ecf13))
+- *apps:* Remove unused lib.fix of the app passthru - ([2cc9577](https://github.com/ngi-nix/forge/commit/2cc9577cf28daabaccfbb72de1ecaafadb82d607))
+- *apps:* Use forge-lib module argument for default category - ([9185111](https://github.com/ngi-nix/forge/commit/91851113f72a69d9f9159318064d777ae419bde9))
+- *apps:* Define users of NixOS services from one list - ([14b1b4c](https://github.com/ngi-nix/forge/commit/14b1b4c22c70ade26cb0c49b5a346200462113d0))
+- *apps:* Simplify services of the container compose file - ([d9a8a40](https://github.com/ngi-nix/forge/commit/d9a8a40e313dab873b1cec6ca9a0c62a653bc4e0))
+- *apps:* Split container runtime into files, like the NixOS runtime - ([57f032c](https://github.com/ngi-nix/forge/commit/57f032cf8f99f79478946744460affb0d44e691d))
+- *apps:* Share secrets helpers of the runtimes - ([d444413](https://github.com/ngi-nix/forge/commit/d444413b3587213eae72fa2cd4edb2bdb3c3d709))
+- *apps:* Remove nixos output of the apps - ([06688a1](https://github.com/ngi-nix/forge/commit/06688a1829576b237eb5979d1250613d25bb2a99))
+- *apps:* Use kebab-case names of the runtimes lib files - ([e6f8e38](https://github.com/ngi-nix/forge/commit/e6f8e38bbecec0f1e536f76da482ecdbdb347ca9))
+- *apps:* Define runtime results in the same way and order - ([9bbcd0e](https://github.com/ngi-nix/forge/commit/9bbcd0ebb61601d9e5b5ba2ff27b4bc3fcf70b4d))
+- *apps:* Read forge config from module argument in container runtime - ([18f8473](https://github.com/ngi-nix/forge/commit/18f84737fa631db250a56c3e3f3aea60782549de))
+- *apps:* Use raw type for unchecked runtime results - ([117a399](https://github.com/ngi-nix/forge/commit/117a399ca173d16c3a5b99122f12c191c44c2364))
+- *apps:* Rename serviceRunners to sandboxRunners - ([f6f5aea](https://github.com/ngi-nix/forge/commit/f6f5aeaff6e08177023145eb8bc193c3313adb47))
 - *forge-screenshots:* Properly package screenshots script - ([a2e0d3e](https://github.com/ngi-nix/forge/commit/a2e0d3ed52e99edb9d74a21e92de5c355e20e4f2))
 - *forge-screenshots:* Split code to multiple python modules - ([f404b4b](https://github.com/ngi-nix/forge/commit/f404b4bbd27b66b3b49930ad6a2e66e4ac6afc8a))
 - *forge-screenshots:* Remove support of remote screenshots - ([16955be](https://github.com/ngi-nix/forge/commit/16955be93c4353f2a756577895bb4d224c5636c2))
@@ -244,6 +309,8 @@ All notable changes to this project will be documented in this file.
 - *forge-ui:* Write `ExecStart=` for the screenshots command in the unit - ([a831018](https://github.com/ngi-nix/forge/commit/a8310186073d47d5c66ff1489637f0bfc9057692))
 - *forge-update:* Rename things for better readability - ([9e320b6](https://github.com/ngi-nix/forge/commit/9e320b6edf9b4dbb2a274ba83ab56dcd17b198ac))
 - *forge-update:* Make regexes more readable - ([a8269bf](https://github.com/ngi-nix/forge/commit/a8269bfbb453622abbf8ecffd24f81811348d141))
+- *forge-update:* Replace deprecated iterator - ([0bb20d8](https://github.com/ngi-nix/forge/commit/0bb20d84f078bf4ed19d08954391d003013c55ff))
+- *forge-update:* Return from main on the help path - ([0bfa014](https://github.com/ngi-nix/forge/commit/0bfa014e96f260635a266e035c7b2ffcc8af451c))
 - *ui:* Show list of endpoints in separate section - ([fe87fe2](https://github.com/ngi-nix/forge/commit/fe87fe2d95911cd12b2343a8ab432118db2efdbe))
 - *ui:* Refactor endpoints functions - ([62c7c6a](https://github.com/ngi-nix/forge/commit/62c7c6a698f23b38f76de6316a08d2a569b9c78a))
 - *ui:* Move packages and apps count to search - ([37077cf](https://github.com/ngi-nix/forge/commit/37077cfd86054d6a8288a3043b591865cb956081))
@@ -251,6 +318,7 @@ All notable changes to this project will be documented in this file.
 - *ui:* Use `onClickStopPropagation` in place of `onClickOnly` - ([bd9cd71](https://github.com/ngi-nix/forge/commit/bd9cd718fce5bac4e49956eea51a41d041e7b37a))
 - *ui:* Use favicon from assets dir - ([348a372](https://github.com/ngi-nix/forge/commit/348a372763aff13712a32692757943c260be3eca))
 - *ui:* Use deployment disk and boot loader config from forge lib - ([cf70d40](https://github.com/ngi-nix/forge/commit/cf70d402962e26becd1f75a316431d4419a808d5))
+- *ui:* In Deploy flake, move ssh key check to lib - ([a5a9556](https://github.com/ngi-nix/forge/commit/a5a955699f14bc23c675fe374af65e1de2699cfa))
 - Replace service component and resource ports option with forwardedPort option - ([b2d1c3a](https://github.com/ngi-nix/forge/commit/b2d1c3a34c01b979f437372b5d9482d6a6370ad4))
 - Remove visibility endpoints option - ([cd18a87](https://github.com/ngi-nix/forge/commit/cd18a87b1e2b6d6d0558a535674adaeda053497c))
 - Add internal services endpoints option - ([b2fe275](https://github.com/ngi-nix/forge/commit/b2fe27549cebe0dab7823f35dce7955f20df05b0))
@@ -266,11 +334,21 @@ All notable changes to this project will be documented in this file.
 - Refactor directory layout of package modules - ([42cdd27](https://github.com/ngi-nix/forge/commit/42cdd276b4b21fd9bfc52db8278e972ca51a9068))
 - Refactor directory layout of forge modules - ([15c6007](https://github.com/ngi-nix/forge/commit/15c600771f5f141584b91e68d3b9fa82f9820eab))
 - Move forge packages from flake to forge directory - ([99abbf2](https://github.com/ngi-nix/forge/commit/99abbf2bf498f36602711c1bb09d2668be772c8a))
+- Move deploy functions to a separate lib namespace - ([a285500](https://github.com/ngi-nix/forge/commit/a285500aabcc4486aba939a5041896e900779120))
+- Rename _recipeType option to recipeType - ([a752e16](https://github.com/ngi-nix/forge/commit/a752e166392c4c25a01f16751b54f932abd5b7e2))
+- Use lib instead of builtins in recipe metadata - ([c27e83f](https://github.com/ngi-nix/forge/commit/c27e83f8850ee33d026bc7dd5f0900fb4d96f89a))
+- Set NixOS state version in one place - ([bcaac1b](https://github.com/ngi-nix/forge/commit/bcaac1bf57eeff45a78c116d7a58f9487662dd8b))
+- Use kebab-case names of files and directories in forge - ([f3e2d8f](https://github.com/ngi-nix/forge/commit/f3e2d8fe750a31d2306facf44a634216ed057ba5))
+- Move snippets to forge lib directory - ([b072a8a](https://github.com/ngi-nix/forge/commit/b072a8ae4534c1b71721ec6a2b410a6eca4c6a27))
+- Move application categories to forge lib directory - ([ea431e1](https://github.com/ngi-nix/forge/commit/ea431e14f5a1b718139b17adbe9a87131f698bb6))
+- Move report and announcement to forge packages directory - ([a487bbd](https://github.com/ngi-nix/forge/commit/a487bbd5658417c01b840ed0cc53984bc2ec828a))
+- Move nixpkgs maintenance tools to dev shell commands - ([1cd01eb](https://github.com/ngi-nix/forge/commit/1cd01eb5cb38b6d6d8b3918e8c1e9f853be727e8))
 
 
 ### Styling
 
 - *ui:* Use fonts based on nixos branding guide - ([51a004c](https://github.com/ngi-nix/forge/commit/51a004c00d0eed4369fabbd0abf24784eed982ae))
+- Fmt tree with treefmt - ([06f286c](https://github.com/ngi-nix/forge/commit/06f286c6f9f64a9fa4c9e72218fe021157a18270))
 
 
 ### Templates
@@ -283,7 +361,16 @@ All notable changes to this project will be documented in this file.
 
 ### Testing
 
+- *forge-update:* Add test fixtures and helpers - ([f35838a](https://github.com/ngi-nix/forge/commit/f35838a988dc348911420596acbbf664d6cdf1aa))
+- *forge-update:* Add cli tests - ([b1236a5](https://github.com/ngi-nix/forge/commit/b1236a5fecda97fab3d46833b0dbde8d03cf29d4))
+- *forge-update:* Add main flow tests - ([e137e59](https://github.com/ngi-nix/forge/commit/e137e59baf2d4ecc0414b47c7cdde166bf82daed))
+- *forge-update:* Add snapshot tests - ([b575e15](https://github.com/ngi-nix/forge/commit/b575e1588a2a7e672ce5d5df8b90cc189d3741f4))
+- *forge-update:* Add failure-recovery tests - ([26c6d42](https://github.com/ngi-nix/forge/commit/26c6d4216e6cca04e9a952889a79a4cd03de09ca))
+- *forge-update:* Add git tests - ([67fc374](https://github.com/ngi-nix/forge/commit/67fc37492468a426e8e26dede543848f88467e62))
+- *forge-update:* Add builder, recipe and version tests - ([e7b5989](https://github.com/ngi-nix/forge/commit/e7b5989ab19abf7fea1b25e498f6f45ed8571691))
+- *forge-update:* Add repo-wide recipe contract tests - ([295d43a](https://github.com/ngi-nix/forge/commit/295d43af64f6f67a1639c978bd441dff2c7bc2a5))
 - Fix ui test - ([3c72e88](https://github.com/ngi-nix/forge/commit/3c72e88477d9ff6f7ad0c094158fdf065540710e))
+- Fix ambient search tests - ([3e9617a](https://github.com/ngi-nix/forge/commit/3e9617a63af1860bc7970d35fe46e863e1855f69))
 
 
 ### User Interface
@@ -293,6 +380,7 @@ All notable changes to this project will be documented in this file.
 - Update deployment done message - ([f53d9a3](https://github.com/ngi-nix/forge/commit/f53d9a3723c173b983daa69f4dfb25a0fafe0f9e))
 - Add link to verify Mastodon account - ([39e65ff](https://github.com/ngi-nix/forge/commit/39e65ff051b74b307d56aefbd4ded79294771779))
 - Replace favicon with new Forge logo - ([79633ae](https://github.com/ngi-nix/forge/commit/79633aec7d195707876fc18fdedc85515bff475b))
+- Rename "Run" button to "Try" - ([1df6e87](https://github.com/ngi-nix/forge/commit/1df6e87c2630497f7202f89c0456b1a0d098d1a4))
 
 
 ## [0.3.0](https://github.com/ngi-nix/forge/compare/0.2.0..0.3.0) - 2026-11-05
