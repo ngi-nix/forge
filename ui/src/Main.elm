@@ -53,6 +53,7 @@ init flags =
             , model_weeklySeed = flags.flags_weeklySeed
             , model_ephemeralSeed = flags.flags_weeklySeed
             , model_appsSortDropdownOpen = False
+            , model_appsTypeDropdownOpen = False
             , model_appsCategorySearch = ""
             , model_appsCategorySearchIndex = 0
             , model_appsCategoryDropdownOpen = False

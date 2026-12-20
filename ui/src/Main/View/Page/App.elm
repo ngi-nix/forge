@@ -573,7 +573,29 @@ viewPageAppConfiguration model pageApp =
             (listAppRuntimeAvailable pageApp.pageApp_app
                 |> List.map
                     (\r ->
-                        viewRuntimeBadge r
+                        let
+                            route =
+                                Route_Apps { defaultRouteApps | routeApps_type = Just (appTypeOfRuntime r) }
+                        in
+                        a
+                            [ class "has-tooltip d-inline-block me-1 text-decoration-none"
+                            , attribute "data-testid" ("runtime-link-" ++ showAppRuntimeId r)
+                            , href (routeToString route)
+                            , custom "click"
+                                (Decode.succeed
+                                    { message = Update_Route route
+                                    , stopPropagation = True
+                                    , preventDefault = True
+                                    }
+                                )
+                            ]
+                            [ span [ class "badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle" ]
+                                [ text (showAppRuntime r |> String.toLower) ]
+                            , div [ class "tooltip bs-tooltip-top", attribute "role" "tooltip" ]
+                                [ div [ class "tooltip-inner" ]
+                                    [ text (showAppRuntimeDescription r ++ ". Show other " ++ (appTypeOfRuntime r |> showAppType |> String.toLower) ++ ".") ]
+                                ]
+                            ]
                     )
             )
         , let
