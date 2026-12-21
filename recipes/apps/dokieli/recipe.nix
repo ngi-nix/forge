@@ -28,12 +28,14 @@ in
 
       Open any HTML document in the interface to start authoring, or open an
       existing dokieli document to annotate or edit it directly in the browser.
+
+      Also see the [Dokieli Wiki](https://github.com/dokieli/dokieli/wiki) for examples of usage in the wild.
     '';
 
     links = {
       website = "https://dokie.li";
       source = "https://github.com/dokieli/dokieli";
-      docs = "https://github.com/dokieli/dokieli/wiki";
+      docs = "https://dokie.li/docs";
     };
 
     icon = ./icon.svg;
