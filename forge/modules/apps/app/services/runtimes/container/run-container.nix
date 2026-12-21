@@ -23,6 +23,7 @@ let
 
   build-oci-images = pkgs.writeShellScriptBin "build-oci-images" (
     ''
+      set -euo pipefail
       CACHE_DIR="${cacheDir}"
       mkdir -p "$CACHE_DIR"
     ''
@@ -43,6 +44,7 @@ let
   '';
 
   run-podman = pkgs.writeShellScriptBin "run-podman" ''
+    set -euo pipefail
     CACHE_DIR="${cacheDir}"
     ${lib.getExe build-oci-images}
 
