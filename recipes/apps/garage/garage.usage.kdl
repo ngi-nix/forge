@@ -1,0 +1,293 @@
+// Made by `usage-spec structopt garage garage src/garage/main.rs 'let opt = Opt::from_clap(' 'Opt::clap()'` from the source of garage 2.6.0.
+version "2.6.0"
+bin "garage"
+about "Structure for secret values or paths that are passed as CLI arguments or environment variables, instead of in the config file"
+subcommand_required #true
+flag "-h --rpc-host <rpc-host>" help="Host to connect to for admin operations, in the format: `<full-node-id>@<ip>:<port>`" env="GARAGE_RPC_HOST"
+flag "--allow-world-readable-secrets <allow-world-readable-secrets>" help="Skip permission check on files containing secrets" env="GARAGE_ALLOW_WORLD_READABLE_SECRETS"
+flag "-s --rpc-secret <rpc-secret>" help="RPC secret network key, used to replace `rpc_secret` in config.toml when running the daemon or doing admin operations" env="GARAGE_RPC_SECRET"
+flag "--rpc-secret-file <rpc-secret-file>" help="RPC secret network key, used to replace `rpc_secret` in config.toml and rpc-secret when running the daemon or doing admin operations" env="GARAGE_RPC_SECRET_FILE"
+flag "--admin-token <admin-token>" help="Admin API authentication token, replaces `admin.admin_token` in config.toml when running the Garage daemon" env="GARAGE_ADMIN_TOKEN"
+flag "--admin-token-file <admin-token-file>" help="Admin API authentication token file path, replaces `admin.admin_token` in config.toml and admin-token when running the Garage daemon" env="GARAGE_ADMIN_TOKEN_FILE"
+flag "--metrics-token <metrics-token>" help="Metrics API authentication token, replaces `admin.metrics_token` in config.toml when running the Garage daemon" env="GARAGE_METRICS_TOKEN"
+flag "--metrics-token-file <metrics-token-file>" help="Metrics API authentication token file path, replaces `admin.metrics_token` in config.toml and metrics-token when running the Garage daemon" env="GARAGE_METRICS_TOKEN_FILE"
+flag "-c --config <config-file>" help="Path to configuration file" env="GARAGE_CONFIG_FILE" default="/etc/garage.toml"
+cmd "server" help="Run Garage server" {
+    flag "--single-node" help="Automatically configure a single-node layout in the cluster. Garage will refuse to run if the cluster already has other nodes"
+    flag "--default-access-key" help="Configure a default S3 API key using environment variables `GARAGE_DEFAULT_ACCESS_KEY` and `GARAGE_DEFAULT_SECRET_KEY`. Requires `--single-node`"
+    flag "--default-bucket" help="Configure a default bucket using environment variable `GARAGE_DEFAULT_BUCKET`. Implies `--default-access-key`. Requires `--single-node`"
+}
+cmd "health" help="Check the cluster health and set the exit code to 1 if it is unavailable" {
+    flag "-q --quiet" help="Do not print healthyness to stdout"
+}
+cmd "status" help="Get network status" {
+}
+cmd "node" help="Operations on individual Garage nodes" subcommand_required=#true {
+    cmd "id" help="Print the full node ID (public key) of this Garage node, and its publicly reachable IP address and port if they are specified in config file under `rpc_public_addr`" {
+        flag "-q --quiet" help="Do not print usage instructions to stderr"
+    }
+    cmd "connect" help="Connect to Garage node that is currently isolated from the system" {
+        arg "<node>" help="Full node ID (public key) and IP address and port, in the format: `<full node ID>@<ip or hostname>:<port>`. You can retrieve this information on the target node using `garage node id`"
+    }
+}
+cmd "layout" help="Operations on the assignment of node roles in the cluster layout" subcommand_required=#true {
+    cmd "assign" help="Assign role to Garage node" {
+        flag "-g --gateway" help="Gateway-only node"
+        flag "-z --zone <zone>" help="Location (zone or datacenter) of the node"
+        flag "-c --capacity <capacity>" help="Storage capacity, in bytes (supported suffixes: B, KB, MB, GB, TB, PB)"
+        flag "-t --tag <tags>" help="Optional tags to add to node" var=#true
+        flag "--replace <replace>" help="Replaced node(s): list of node IDs that will be removed from the current cluster" var=#true
+        arg "<node-ids>" help="Node(s) to which to assign role (prefix of hexadecimal node id)" var=#true
+    }
+    cmd "remove" help="Remove role from Garage cluster node" {
+        arg "<node-id>" help="Node whose role to remove (prefix of hexadecimal node id)"
+    }
+    cmd "config" help="Configure parameters value for the layout computation" {
+        flag "-r --redundancy <redundancy>" help="Zone redundancy parameter ('none'/'max' or integer)"
+    }
+    cmd "show" help="Show roles currently assigned to nodes and changes staged for commit" {
+    }
+    cmd "apply" help="Apply staged changes to cluster layout" {
+        flag "--version <version>" help="Version number of new configuration: this command will fail if it is not exactly 1 + the previous configuration's version"
+    }
+    cmd "revert" help="Revert staged changes to cluster layout" {
+        flag "--yes" help="The revert operation will not be ran unless this flag is added"
+    }
+    cmd "history" help="View the history of layouts in the cluster" {
+    }
+    cmd "skip-dead-nodes" help="Skip dead nodes when awaiting for a new layout version to be synchronized" {
+        flag "--allow-missing-data" help="Allow the skip even if a quorum of nodes could not be found for the data among the remaining nodes"
+        flag "--version <version>" help="Version number of the layout to assume is currently up-to-date. This will generally be the current layout version" required=#true
+    }
+}
+cmd "bucket" help="Operations on buckets" subcommand_required=#true {
+    cmd "list" help="List buckets" {
+    }
+    cmd "info" help="Get bucket info" {
+        arg "<name>" help="Bucket name"
+    }
+    cmd "create" help="Create bucket" {
+        arg "<name>" help="Bucket name"
+    }
+    cmd "delete" help="Delete bucket" {
+        flag "--yes" help="If this flag is not given, the bucket won't be deleted"
+        arg "<name>" help="Bucket name"
+    }
+    cmd "alias" help="Alias bucket under new name" {
+        flag "--local <local>" help="Make this alias local to the specified access key"
+        arg "<existing-bucket>" help="Existing bucket name (its alias in global namespace or its full hex uuid)"
+        arg "<new-name>" help="New bucket name"
+    }
+    cmd "unalias" help="Remove bucket alias" {
+        flag "--local <local>" help="Unalias in bucket namespace local to this access key"
+        arg "<name>" help="Bucket name"
+    }
+    cmd "allow" help="Allow key to read or write to bucket" {
+        flag "--read" help="Allow/deny read operations"
+        flag "--write" help="Allow/deny write operations"
+        flag "--owner" help="Allow/deny administrative operations (such as deleting bucket or changing bucket website configuration)"
+        flag "--key <key-pattern>" help="Access key name or ID" required=#true
+        arg "<bucket>" help="Bucket name"
+    }
+    cmd "deny" help="Deny key from reading or writing to bucket" {
+        flag "--read" help="Allow/deny read operations"
+        flag "--write" help="Allow/deny write operations"
+        flag "--owner" help="Allow/deny administrative operations (such as deleting bucket or changing bucket website configuration)"
+        flag "--key <key-pattern>" help="Access key name or ID" required=#true
+        arg "<bucket>" help="Bucket name"
+    }
+    cmd "website" help="Expose as website or not" {
+        flag "--allow" help="Create"
+        flag "--deny" help="Delete"
+        flag "-i --index-document <index-document>" help="Index document: the suffix appended to request paths ending by /" default="index.html"
+        flag "-e --error-document <error-document>" help="Error document: the optional document returned when an error occurs"
+        arg "<bucket>" help="Bucket name"
+    }
+    cmd "set-quotas" help="Set the quotas for this bucket" {
+        flag "--max-size <max-size>" help="Set a maximum size for the bucket (specify a size e.g. in MiB or GiB, or `none` for no size restriction)"
+        flag "--max-objects <max-objects>" help="Set a maximum number of objects for the bucket (or `none` for no restriction)"
+        arg "<bucket>" help="Bucket name"
+    }
+    cmd "cleanup-incomplete-uploads" help="Clean up (abort) old incomplete multipart uploads" {
+        flag "--older-than <older-than>" help="Abort multipart uploads older than this value" default="1d"
+        arg "<buckets>" help="Name of bucket(s) to clean up" var=#true
+    }
+    cmd "inspect-object" help="Inspect an object in a bucket" {
+        arg "<bucket>" help="Name or ID of bucket"
+        arg "<key>" help="Key of object to inspect"
+    }
+}
+cmd "key" help="Operations on S3 access keys" subcommand_required=#true {
+    cmd "list" help="List keys" {
+    }
+    cmd "info" help="Get key info" {
+        flag "--show-secret" help="Whether to display the secret key"
+        flag "--key-id" help="Whether to display the key ID and only the key ID (without the secret key)"
+        flag "--secret-key" help="Whether to display the secret key and only the secret key (without the key ID)"
+        arg "<key-pattern>" help="ID or name of the key"
+    }
+    cmd "create" help="Create new key" {
+        flag "--expires-in <expires-in>" help="Set an expiration time for the access key (see `docs.rs/fundu-systemd` for date format)"
+        arg "[name]" help="Name of the key" default="Unnamed key"
+    }
+    cmd "rename" help="Rename key" {
+        arg "<key-pattern>" help="ID or name of the key"
+        arg "<new-name>" help="New name of the key"
+    }
+    cmd "delete" help="Delete key" {
+        flag "--yes" help="Confirm deletion"
+        arg "<key-pattern>" help="ID or name of the key"
+    }
+    cmd "allow" help="Set permission flags for key" {
+        flag "--create-bucket" help="Flag that allows key to create buckets using S3's `CreateBucket` call"
+        arg "<key-pattern>" help="ID or name of the key"
+    }
+    cmd "deny" help="Unset permission flags for key" {
+        flag "--create-bucket" help="Flag that allows key to create buckets using S3's `CreateBucket` call"
+        arg "<key-pattern>" help="ID or name of the key"
+    }
+    cmd "import" help="Import key" {
+        flag "--yes" help="Confirm key import"
+        flag "-n <name>" help="Key name" default="Imported key"
+        arg "<key-id>" help="Access key ID"
+        arg "<secret-key>" help="Secret access key"
+    }
+    cmd "set" help="Set parameters for an access key" {
+        flag "--never-expires" help="Set the access key to never expire"
+        flag "--expires-in <expires-in>" help="Set an expiration time for the access key (see `docs.rs/fundu-systemd` for date format)"
+        arg "<key-pattern>" help="ID or name of the key"
+    }
+    cmd "delete-expired" help="Delete all expired access keys" {
+        flag "--yes" help="Confirm deletion"
+    }
+    cmd "export-env" help="Generate a file with all information to use garage as a client (e.g ~/.awsrc)" {
+        flag "--prefix <prefix>" help="Use a prefix for the environment variables. Default: \"AWS_\" (e.g. `GARAGE_` for `GARAGE_ACCESS_KEY_ID` and `GARAGE_SECRET_ACCESS_KEY`)" default="AWS_"
+        arg "<key>" help="ID or name of the key"
+    }
+}
+cmd "admin-token" help="Operations on admin API tokens" subcommand_required=#true {
+    cmd "list" help="List all admin API tokens" {
+    }
+    cmd "info" help="Fetch info about a specific admin API token" {
+        arg "<api-token>" help="Name or prefix of the ID of the token to look up"
+    }
+    cmd "create" help="Create new admin API token" {
+        flag "-q --quiet" help="Print only the newly generated API token to stdout"
+        flag "--expires-in <expires-in>" help="Set an expiration time for the token (see `docs.rs/fundu-systemd` for date format)"
+        flag "--scope <scope>" help="Set a limited scope for the token, as a comma-separated list of admin API functions (e.g. `GetClusterStatus`, etc.). The default scope is `*`, which allows access to all admin API functions. Note that granting a scope that allows `CreateAdminToken` or `UpdateAdminToken` allows for privilege escalation, and is therefore equivalent to `*`"
+        arg "[name]" help="Set a name for the token"
+    }
+    cmd "rename" help="Rename an admin API token" {
+        arg "<api-token>" help="Name or prefix of the ID of the token to rename"
+        arg "<new-name>" help="New name of the admintoken"
+    }
+    cmd "set" help="Set parameters for an admin API token" {
+        flag "--never-expires" help="Set the token to never expire"
+        flag "--expires-in <expires-in>" help="Set an expiration time for the token (see `docs.rs/fundu-systemd` for date format)"
+        flag "--scope <scope>" help="Set a limited scope for the token, as a comma-separated list of admin API functions (e.g. `GetClusterStatus`, etc.), or `*` to allow all admin API functions. Use `--scope=+Scope1,Scope2` to add scopes to the existing list, and `--scope=-Scope1,Scope2` to remove scopes from the existing list. Note that granting a scope that allows `CreateAdminToken` or `UpdateAdminToken` allows for privilege escalation, and is therefore equivalent to `*`"
+        arg "<api-token>" help="Name or prefix of the ID of the token to modify"
+    }
+    cmd "delete" help="Delete an admin API token" {
+        flag "--yes" help="Confirm deletion"
+        arg "<api-token>" help="Name or prefix of the ID of the token to delete"
+    }
+    cmd "delete-expired" help="Delete all expired admin API tokens" {
+        flag "--yes" help="Confirm deletion"
+    }
+}
+cmd "repair" help="Start repair of node data on remote node" subcommand_required=#true {
+    flag "-a --all-nodes" help="Launch repair operation on all nodes"
+    flag "--yes" help="Confirm the launch of the repair operation"
+    cmd "tables" help="Do a full sync of metadata tables" {
+    }
+    cmd "blocks" help="Repair (resync/rebalance) the set of stored blocks in the cluster" {
+    }
+    cmd "clear-resync-queue" help="Clear the block resync queue. The list of blocks in errored state is cleared as well. You MUST run `garage repair blocks` after invoking this" {
+    }
+    cmd "versions" help="Repropagate object deletions to the version table" {
+    }
+    cmd "mpu" help="Repropagate object deletions to the multipart upload table" {
+    }
+    cmd "block-refs" help="Repropagate version deletions to the block ref table" {
+    }
+    cmd "block-rc" help="Recalculate block reference counters" {
+    }
+    cmd "aliases" help="Fix inconsistency in bucket aliases (WARNING: EXPERIMENTAL)" {
+    }
+    cmd "scrub" help="Verify integrity of all blocks on disc" subcommand_required=#true {
+        cmd "start" help="Start scrub" {
+        }
+        cmd "pause" help="Pause scrub (it will resume automatically after 24 hours)" {
+        }
+        cmd "resume" help="Resume paused scrub" {
+        }
+        cmd "cancel" help="Cancel scrub in progress" {
+        }
+    }
+    cmd "rebalance" help="Rebalance data blocks among HDDs on individual nodes" {
+    }
+}
+cmd "offline-repair" help="Offline reparation of node data (these repairs must be run offline directly on the server node)" subcommand_required=#true {
+    flag "--yes" help="Confirm the launch of the repair operation"
+    cmd "k2v_item_counters" help="Repair K2V item counters" {
+    }
+    cmd "object_counters" help="Repair object counters" {
+    }
+}
+cmd "stats" help="Gather node statistics" {
+    flag "-a --all-nodes" help="Gather statistics from all nodes"
+}
+cmd "worker" help="Manage background workers" subcommand_required=#true {
+    cmd "list" help="List all workers on Garage node" {
+        flag "-b --busy" help="Show only busy workers"
+        flag "-e --errors" help="Show only workers with errors"
+    }
+    cmd "info" help="Get detailed information about a worker" {
+        arg "<tid>"
+    }
+    cmd "get" help="Get worker parameter" {
+        flag "-a --all-nodes" help="Gather variable values from all nodes"
+        arg "[variable]" help="Variable name to get, or none to get all variables"
+    }
+    cmd "set" help="Set worker parameter" {
+        flag "-a --all-nodes" help="Set variable values on all nodes"
+        arg "<variable>" help="Variable node to set"
+        arg "<value>" help="Value to set the variable to"
+    }
+}
+cmd "block" help="Low-level node-local debug operations on data blocks" subcommand_required=#true {
+    cmd "list-errors" help="List all blocks that currently have a resync error" {
+    }
+    cmd "info" help="Get detailed information about a single block" {
+        arg "<hash>" help="Hash of the block for which to retrieve information"
+    }
+    cmd "retry-now" help="Retry now the resync of one or many blocks" {
+        flag "--all" help="Retry all blocks that have a resync error"
+        arg "[blocks]" help="Hashes of the block to retry to resync now" var=#true
+    }
+    cmd "purge" help="Delete all objects referencing a missing block" {
+        flag "--yes" help="Mandatory to confirm this operation"
+        arg "<blocks>" help="Hashes of the block to purge" var=#true
+    }
+}
+cmd "meta" help="Operations on the metadata db" subcommand_required=#true {
+    cmd "snapshot" help="Save a snapshot of the metadata db file" {
+        flag "--all" help="Run on all nodes instead of only local node"
+    }
+}
+cmd "convert-db" help="Convert metadata db between database engine formats" {
+    flag "-i <input-path>" help="Input database path (not the same as `metadata_dir`, see <https://garagehq.deuxfleurs.fr/documentation/reference-manual/configuration/#db_engine>" required=#true
+    flag "-a <input-engine>" help="Input database engine (lmdb or sqlite; limited by db engines enabled in this build)" required=#true
+    flag "-o <output-path>" help="Output database path" required=#true
+    flag "-b <output-engine>" help="Output database engine" required=#true
+    flag "--lmdb-map-size <bytes>" help="LMDB map size override (supported suffixes: B, KiB, MiB, GiB, TiB, PiB)"
+}
+cmd "admin-api-schema" help="Output openapi JSON schema for admin api" hide=#true {
+}
+cmd "json-api" help="Directly invoke the admin API using a JSON payload. The result is printed to `stdout` in JSON format" {
+    arg "<endpoint>" help="The admin API endpoint to invoke, e.g. `GetClusterStatus`"
+    arg "[payload]" help="The JSON payload, or `-` to read from `stdin`"
+}
+cmd "completions" help="Generate completions for a shell" {
+    arg "<shell>"
+}

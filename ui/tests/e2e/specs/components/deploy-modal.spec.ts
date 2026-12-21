@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { TEST_APP_NAME } from "../constants";
+import { TEST_APP_NAME, TEST_PARAMETER_APP_NAME, TEST_PARAMETER_OPTION } from "../constants";
 
 test.describe("Deploy Modal and Hash State", () => {
   const targetPage = `./app/${TEST_APP_NAME}`;
@@ -23,6 +23,22 @@ test.describe("Deploy Modal and Hash State", () => {
     await expect(modal).toBeVisible();
     await expect(modal).toContainText("Create a NixOS system configuration in flake.nix file");
     await expect(modal.locator("pre").first()).toContainText("flake.nix");
+  });
+
+  test("a changed value of the configuration form is in the flake.nix snippet", async ({ page }) => {
+    await page.goto(`./app/${TEST_PARAMETER_APP_NAME}#deploy-bare-metal`);
+    const modal = page.getByTestId("deploy-modal-container");
+    const flake = modal.locator("pre").first();
+    const placeholder = "<name>.process.argv = lib.mkForce";
+    await expect(flake).toContainText(placeholder);
+    await expect(flake).not.toContainText(`"${TEST_PARAMETER_OPTION}"`);
+
+    const configure = modal.getByTestId("deploy-configure");
+    await configure.getByText("Configure services").click();
+    await configure.locator("forge-config-form").first().getByLabel(TEST_PARAMETER_OPTION, { exact: true }).click();
+    await expect(flake).toContainText("argv = lib.mkForce [");
+    await expect(flake).toContainText(`"${TEST_PARAMETER_OPTION}"`);
+    await expect(flake).not.toContainText(placeholder);
   });
 
   test("deploy modal shows the check configuration instruction", async ({ page }) => {

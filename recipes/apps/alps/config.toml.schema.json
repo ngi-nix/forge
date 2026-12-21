@@ -1,0 +1,389 @@
+{
+  "$comment": "Made by `config-schema go alps config.toml cmd/alps Config toml` from the source of alps 1.3.1.",
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "properties": {
+    "server": {
+      "properties": {
+        "addr": {
+          "type": "string"
+        },
+        "debug": {
+          "type": "boolean"
+        },
+        "login_key": {
+          "type": "string"
+        },
+        "dav_allow_private_servers": {
+          "type": "boolean",
+          "description": "Let personal CalDAV/CardDAV servers use plain HTTP and private addresses"
+        },
+        "temp_dir": {
+          "type": "string"
+        },
+        "trusted_proxies": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Trust X-Forwarded-For/Proto/Host headers from these proxy IPs/CIDRs"
+        },
+        "trusted_origins": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "Extra origins accepted by the CSRF check, e.g. \"https://webmail.example.com\" (for TLS-terminating reverse proxies)"
+        },
+        "session_minutes": {
+          "type": "integer",
+          "description": "Session timeout in minutes (default: 30)"
+        },
+        "max_session_minutes": {
+          "type": "integer",
+          "description": "Maximum session duration users can set (0 = no limit)"
+        },
+        "absolute_session_hours": {
+          "type": "integer",
+          "description": "Hard ceiling on a session's total life regardless of activity (default: 168 = 7 days; -1 disables)"
+        },
+        "max_sessions": {
+          "type": "integer",
+          "description": "Maximum total concurrent sessions (default: 10000, also for 0; a negative value, such as -1, disables the cap)"
+        },
+        "max_sessions_per_user": {
+          "type": "integer",
+          "description": "Maximum sessions per username (default: 10, also for 0; a negative value, such as -1, disables the cap)"
+        },
+        "max_attachment_mib": {
+          "type": "integer",
+          "description": "Max attachment size per composer in MiB (default: 32)"
+        },
+        "max_session_attachment_mib": {
+          "type": "integer",
+          "description": "Max attachment size per session in MiB (default: 128)"
+        },
+        "max_global_attachment_mib": {
+          "type": "integer",
+          "description": "Max global attachment size in MiB (default: 1024)"
+        },
+        "rate_limit": {
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "description": "Enable rate limiting (default: true if nil)"
+            },
+            "ip_requests_per_minute": {
+              "type": "integer",
+              "description": "Max login attempts per IP per minute (default: 5)"
+            },
+            "ip_requests_per_hour": {
+              "type": "integer",
+              "description": "Max login attempts per IP per hour (default: 20)"
+            },
+            "username_fails_per_quarter": {
+              "type": "integer",
+              "description": "Max failed attempts per username per 15min (default: 5)"
+            },
+            "username_fails_per_hour": {
+              "type": "integer",
+              "description": "Max failed attempts per username per hour (default: 10)"
+            },
+            "global_requests_per_second": {
+              "type": "integer",
+              "description": "Max login attempts globally per second (default: 100)"
+            },
+            "lockout_minutes": {
+              "type": "integer",
+              "description": "Lockout duration in minutes (default: 15)"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object",
+          "description": "Rate limiting configuration"
+        },
+        "read_timeout_sec": {
+          "type": "integer",
+          "description": "HTTP read timeout in seconds (default: 10)"
+        },
+        "write_timeout_sec": {
+          "type": "integer",
+          "description": "HTTP write timeout in seconds (default: 60)"
+        },
+        "idle_timeout_sec": {
+          "type": "integer",
+          "description": "HTTP idle timeout in seconds (default: 120)"
+        },
+        "imap_timeout_sec": {
+          "type": "integer",
+          "description": "Fallback for [provider] timeout_sec with the imap provider (default: 30 seconds)"
+        },
+        "smtp_timeout_sec": {
+          "type": "integer",
+          "description": "SMTP operation timeout in seconds (default: 30)"
+        },
+        "background_connection": {
+          "type": "boolean",
+          "description": "A second mail connection per session for background work (default: true)"
+        },
+        "push_new_mail": {
+          "type": "boolean",
+          "description": "Wait on that connection for news of the Inbox (IMAP IDLE) and push it to the pages (default: false)"
+        },
+        "condstore": {
+          "type": "boolean",
+          "description": "Have the IMAP server number its changes (CONDSTORE) and patch listings with the flags that changed (default: false)"
+        },
+        "push_subscribed_folders": {
+          "type": "boolean",
+          "description": "With push_new_mail, news of the subscribed folders too, where the mail server has NOTIFY (default: false)"
+        },
+        "master_user_separator": {
+          "type": "string",
+          "description": "Between the mailbox and a master user's name in a login, e.g. \"@\" (sora) or \"*\" (Dovecot) (default: none, no master logins)"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "cache": {
+      "properties": {
+        "ttl_minutes": {
+          "type": "integer"
+        },
+        "max_part_kib": {
+          "type": "integer",
+          "description": "The largest message part, in KiB, the session cache keeps (default\n1024). See alps.Options.CacheMaxPartBytes."
+        },
+        "enabled": {
+          "type": "boolean",
+          "description": "A pointer so that leaving it out is not the same as saying false: the\nsession cache is on unless a config turns it off."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "logging": {
+      "properties": {
+        "output": {
+          "type": "string",
+          "description": "\"stderr\", \"stdout\", \"syslog\", or file path"
+        },
+        "format": {
+          "type": "string",
+          "description": "\"json\" or \"console\""
+        },
+        "level": {
+          "type": "string",
+          "description": "\"debug\", \"info\", \"warn\", \"error\""
+        },
+        "access": {
+          "type": "boolean",
+          "description": "One line per request. A pointer so that leaving it out keeps it on."
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "tls": {
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "provider": {
+          "type": "string",
+          "description": "\"file\" or \"letsencrypt\""
+        },
+        "cert_file": {
+          "type": "string"
+        },
+        "key_file": {
+          "type": "string"
+        },
+        "letsencrypt": {
+          "properties": {
+            "email": {
+              "type": "string"
+            },
+            "domains": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "default_domain": {
+              "type": "string",
+              "description": "Fallback for SNI-less connections"
+            },
+            "storage_provider": {
+              "type": "string",
+              "description": "\"s3\" or \"file\" (default: s3)"
+            },
+            "cache_dir": {
+              "type": "string",
+              "description": "Directory for local file cache"
+            },
+            "sync_interval_minutes": {
+              "type": "integer",
+              "description": "Interval for syncing local cache to S3"
+            },
+            "acme_http_addr": {
+              "type": "string",
+              "description": "Address for HTTP-01 challenges (default: \":80\")"
+            },
+            "directory_url": {
+              "type": "string",
+              "description": "ACME directory URL; empty = Let's Encrypt production. Non-production URLs get an isolated, namespaced cert store."
+            },
+            "warm_rsa_certs": {
+              "type": "boolean",
+              "description": "Also pre-issue legacy RSA certificates (default: ECDSA only)"
+            },
+            "s3": {
+              "properties": {
+                "endpoint": {
+                  "type": "string"
+                },
+                "bucket": {
+                  "type": "string"
+                },
+                "access_key": {
+                  "type": "string"
+                },
+                "secret_key": {
+                  "type": "string"
+                },
+                "region": {
+                  "type": "string"
+                },
+                "prefix": {
+                  "type": "string"
+                }
+              },
+              "additionalProperties": false,
+              "type": "object"
+            }
+          },
+          "additionalProperties": false,
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "provider": {
+      "properties": {},
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "smtp": {
+      "properties": {
+        "server": {
+          "type": "string",
+          "description": "Server URL (e.g., \"smtps://smtp.example.com:465\")"
+        },
+        "insecure": {
+          "type": "boolean",
+          "description": "Allow insecure connections"
+        },
+        "client_cert_file": {
+          "type": "string",
+          "description": "TLS client certificate presented to the server (PEM)"
+        },
+        "client_key_file": {
+          "type": "string",
+          "description": "Its private key (PEM)"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "webauthn": {
+      "properties": {
+        "rpid": {
+          "type": "string"
+        },
+        "display_name": {
+          "type": "string"
+        },
+        "origins": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "branding": {
+      "properties": {
+        "default_theme": {
+          "type": "string",
+          "description": "Colour theme for anyone who has not picked one (default: alps)"
+        },
+        "logo": {
+          "type": "string",
+          "description": "A built-in logo by name, or a folder holding a favicon package (default: the default theme's own logo, else the edelweiss)"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "cluster": {
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "node_id": {
+          "type": "string"
+        },
+        "bind": {
+          "type": "string",
+          "description": "e.g., \"0.0.0.0\" or \"0.0.0.0:7946\""
+        },
+        "port": {
+          "type": "integer",
+          "description": "default: 7946"
+        },
+        "secret_key": {
+          "type": "string",
+          "description": "base64 encoded 32-byte key"
+        },
+        "allow_insecure": {
+          "type": "boolean",
+          "description": "permit running without secret_key (unencrypted gossip)"
+        },
+        "peers": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array",
+          "description": "List of peer addresses"
+        }
+      },
+      "additionalProperties": false,
+      "type": "object"
+    },
+    "plugin": {
+      "additionalProperties": {
+        "properties": {
+          "enabled": {
+            "type": "boolean"
+          },
+          "server": {
+            "type": "string"
+          },
+          "options": {
+            "type": "object"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object"
+      },
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "type": "object",
+  "description": "Config represents the TOML configuration file structure"
+}

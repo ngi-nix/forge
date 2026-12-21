@@ -6,12 +6,56 @@
   pkgs,
 }:
 { lib, ... }:
+let
+  module-schema = import (forge-inputs.module-schema + "/lib/module-schema.nix") { inherit lib; };
+
+  usage = import ../../../../../lib/usage.nix { inherit lib; };
+
+  configFiles = import ../../../../../upstream/pkgs/pkgs-lib/config-files.nix {
+    inherit lib;
+    pkgs = pkgs // {
+      generatedFiles = import ../../../../../upstream/pkgs/pkgs-lib/generated-files.nix {
+        inherit lib pkgs;
+      };
+    };
+  };
+in
 {
   imports = [
     (lib.modules.importApply (forge-inputs.nixpkgs + "/lib/services/config-data.nix") {
       inherit pkgs;
     })
     (lib.modules.importApply ./process/config-data.nix { inherit app component pkgs; })
+    (lib.modules.importApply ./process/environment.nix app)
+    (lib.modules.importApply ./process/command-module.nix { inherit app; })
+    (lib.modules.importApply ./process/config-module.nix { inherit module-schema configFiles; })
+    ./process/config-files.nix
+    ./process/references.nix
+    (
+      { config, ... }:
+      {
+        options.argvValue = lib.mkOption {
+          internal = true;
+          readOnly = true;
+          type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+          default =
+            let
+              parsed = usage.parseCommandLine config.usageSpec.cmd config.argv;
+            in
+            if config.usageSpec == null then
+              null
+            else
+              lib.throwIf (parsed.errors != [ ])
+                "${component.name}: `process.usageSpec` does not accept `process.argv`: ${lib.concatStringsSep ", " parsed.errors}"
+                parsed.value;
+          description = ''
+            Value of `argv` for `usageSpec`, in the format of
+            `forge/lib/usage.nix`. The form of the command line
+            gets its value from this option.
+          '';
+        };
+      }
+    )
   ];
 
   options = {
@@ -28,28 +72,29 @@
     argv = lib.mkOption {
       type = lib.types.listOf lib.types.singleLineStr;
       default = [ ];
-      description = "List of arguments that will be passed to the main program.";
+      description = ''
+        Default arguments of the main program. If the runner of the
+        service gets arguments, these arguments replace `argv`. In
+        these arguments, the runner replaces `$XDG_CONFIG_HOME` and
+        `''${XDG_CONFIG_HOME}` with the directory of the configuration
+        files.
+      '';
       example = [
         "--config"
         "service.toml"
       ];
     };
 
-    environment = lib.mkOption {
-      type = lib.types.attrsOf (lib.types.coercedTo lib.types.int toString lib.types.str);
-      default = { };
+    usageSpec = lib.mkOption {
+      type = lib.types.nullOr (lib.types.attrsOf lib.types.anything);
+      default = null;
       description = ''
-        Environment variables passed to the service.
+        Specification of the command line of `command`, in the JSON
+        format of the `usage` tool (`usage generate json`).
 
-        Integers are converted to strings, for example
-        `PORT = app.parameters.port`.
-      '';
-      example = lib.literalExpression ''
-        {
-          DEBUG = "1";
-          LOG_LEVEL = "info";
-          PORT = 8080;
-        }
+        A user interface uses it to show fields for the arguments of
+        `command`. Then `argv` must not refer to the variables of app
+        parameters, because arguments of a user replace `argv`.
       '';
     };
 

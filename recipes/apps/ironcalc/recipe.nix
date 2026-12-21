@@ -49,21 +49,20 @@ in
       ];
     };
 
-    parameters = {
-      port = {
-        value = 8000;
-        description = "Port of the IronCalc web interface.";
-      };
-    };
+    parameters = lib.mkMerge [
+      (lib.importJSON ./ironcalc.env.json)
+      {
+        port = {
+          value = 8000;
+          description = "Port of the IronCalc web interface.";
+        };
+      }
+    ];
 
     services = {
       components.ironcalc = {
         process.command = lib.getExe pkgs.ironcalc;
-        process.environment = {
-          ROCKET_ADDRESS = "0.0.0.0";
-          ROCKET_PORT = app.parameters.port;
-          IRONCALC_DB_PATH = "/var/lib/ironcalc/ironcalc.sqlite";
-        };
+        process.environment.ROCKET_PORT = app.parameters.port;
         endpoints = {
           web = {
             port = app.parameters.port;

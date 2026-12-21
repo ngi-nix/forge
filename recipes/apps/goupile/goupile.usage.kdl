@@ -1,0 +1,27 @@
+// The command line of the Goupile service. `goupile.usage.json` is made from
+// this file with `usage generate json --file goupile.usage.kdl`. The source of
+// the command line is `src/goupile/server/goupile.cc` and
+// `src/goupile/server/admin.cc`. Without a command, Goupile runs the `serve`
+// command, which has the flags of the root command.
+// Written from the source of goupile 3.12.10.
+version "3.12.10"
+name "Goupile"
+bin "goupile"
+about "Design tool for secure forms"
+flag "-C --config_file <filename>" help="Set configuration file. If the value is a directory, Goupile uses `goupile.ini` in that directory" default="goupile.ini"
+flag "-p --port <port>" help="Change web server port"
+flag "--bind <IP>" help="Bind to specific IP"
+flag "--sandbox" help="Run sandboxed (on supported platforms)"
+flag "--version" help="Print version"
+cmd "init" help="Create empty new domain" {
+  arg "[directory]" help="Directory of the new domain" default="."
+}
+cmd "keys" help="Generate archive key pairs" {
+  flag "-k --decrypt_key <key>" help="Use existing decryption key"
+}
+cmd "unseal" help="Unseal domain archive" {
+  flag "-O --output_file <filename>" help="Set output file"
+  flag "-k --key <key>" help="Set decryption key"
+  flag "--check" help="Only check that key is valid"
+  arg "<archive_file>" help="Domain archive to unseal"
+}

@@ -2,6 +2,7 @@ module Main exposing (main)
 
 import AppUrl
 import Browser
+import Dict
 import Json.Decode
 import Json.Encode
 import Main.Config
@@ -61,6 +62,7 @@ init flags =
                     |> Url.fromString
                     |> Maybe.map (\url -> List.member url.host [ "localhost", "127.0.0.1" ])
                     |> Maybe.withDefault False
+            , model_configForms = Dict.empty
             }
     in
     case flags.href |> Url.fromString of

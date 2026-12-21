@@ -78,6 +78,7 @@ in
     services = {
       components.rotonda = {
         process.command = pkgs.rotonda;
+        process.usageSpec = lib.importJSON ./rotonda.usage.json;
         process.argv = [
           "-c"
           "${pkgs.replaceVars ./rotonda.conf { inherit (app.parameters) apiPort bmpPort; }}"

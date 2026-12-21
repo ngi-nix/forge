@@ -28,6 +28,9 @@ let
     forge.lib.parametersFromStrings {
       appName = app;
       declaredParameters = forgeApp.config.parameters;
+      declaredTypes = lib.mapAttrs' (
+        _: parameter: lib.nameValuePair parameter.parameter parameter.type
+      ) forgeApp.config.environmentParameters;
       parameterStrings = lib.fromJSON parameters;
     }
   );
