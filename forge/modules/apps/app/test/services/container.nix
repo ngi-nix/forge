@@ -41,7 +41,8 @@ in
     {
       virtualisation.podman.enable = true;
       virtualisation.containers.enable = true;
-      virtualisation.diskSize = 4096;
+      # Images are stored twice: as archives and loaded in podman.
+      virtualisation.diskSize = 8192;
       system.stateVersion = forgeConfig.forge.nixosStateVersion;
       environment.systemPackages = app.programs.packages ++ test.packages ++ [ pkgs.podman-compose ];
     }
