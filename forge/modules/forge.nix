@@ -24,6 +24,14 @@ in
         inherit system forgeConfig;
         inputs = self-inputs;
         inherit forge-inputs;
+        # Evaluate the image variants one time for all the apps.
+        # A NixOS evaluation for each app uses too much memory.
+        forgeImageVariants =
+          lib.attrNames
+            (forge-inputs.nixpkgs.lib.nixosSystem {
+              inherit system;
+              modules = [ ];
+            }).config.image.modules;
         # Avoid an infinite recursion when generating `options`
         # (eg. with `forge-lib.mkAliasOptionModule`)
         # from a `forge-lib` that would otherwise be taken from `config._module.args.forge-lib`.

@@ -357,14 +357,16 @@ decodeAppServicesRuntimesContainer =
 type alias AppServicesRuntimesNixos =
     { enable : Bool
     , deployOptions : List AppDeployOption
+    , imageVariants : List String
     }
 
 
 decodeAppServicesRuntimesNixos : Decoder AppServicesRuntimesNixos
 decodeAppServicesRuntimesNixos =
-    Decode.map2 AppServicesRuntimesNixos
+    Decode.map3 AppServicesRuntimesNixos
         (Decode.field "enable" Decode.bool)
         (Decode.field "deployOptions" (Decode.list decodeAppDeployOption))
+        (Decode.field "imageVariants" (Decode.list Decode.string))
 
 
 {-| User facing NixOS option of the app, set in the NixOS configuration of
@@ -381,17 +383,6 @@ decodeAppDeployOption =
     Decode.map2 AppDeployOption
         (Decode.field "name" Decode.string)
         (Decode.field "description" Decode.string)
-
-
-decodeAppContainer : Decoder AppServicesRuntimesContainer
-decodeAppContainer =
-    Decode.map AppServicesRuntimesContainer
-        (Decode.field "enable" Decode.bool)
-
-
-decodeAppNixos : Decoder AppServicesRuntimesNixos
-decodeAppNixos =
-    decodeAppServicesRuntimesNixos
 
 
 type alias Ngi =
