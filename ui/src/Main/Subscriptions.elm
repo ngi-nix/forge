@@ -50,7 +50,7 @@ subscriptions model =
                             Sub.none
 
             _ ->
-                if model.model_appsCategoryDropdownOpen || model.model_appsSortDropdownOpen then
+                if model.model_appsCategoryDropdownOpen || model.model_appsSortDropdownOpen || model.model_appsTypeDropdownOpen then
                     Browser.Events.onKeyDown
                         (decodeEscapeKey
                             |> Decode.map
@@ -70,6 +70,11 @@ subscriptions model =
                                                 Update_NoOp
                                             , if model.model_appsSortDropdownOpen then
                                                 Update_ToggleAppsSortDropdown
+
+                                              else
+                                                Update_NoOp
+                                            , if model.model_appsTypeDropdownOpen then
+                                                Update_ToggleAppsTypeDropdown
 
                                               else
                                                 Update_NoOp

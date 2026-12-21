@@ -46,7 +46,9 @@ updateRouteApps route =
                                 desc_matches =
                                     String.contains search app_description
                             in
-                            (name_matches || desc_matches) && appInCategory route.routeApps_category app
+                            (name_matches || desc_matches)
+                                && appInCategory route.routeApps_category app
+                                && appHasType route.routeApps_type app
                         )
 
                 availableItems =

@@ -96,6 +96,9 @@ update upd modelInit =
         Update_ToggleAppsSortDropdown ->
             ( { model | model_appsSortDropdownOpen = not model.model_appsSortDropdownOpen }, Cmd.none )
 
+        Update_ToggleAppsTypeDropdown ->
+            ( { model | model_appsTypeDropdownOpen = not model.model_appsTypeDropdownOpen }, Cmd.none )
+
         Update_CategorySearch text ->
             ( { model | model_appsCategorySearch = text, model_appsCategorySearchIndex = 0 }, Cmd.none )
 
@@ -296,6 +299,22 @@ update upd modelInit =
 
                         _ ->
                             Route_Apps { defaultRouteApps | routeApps_category = category }
+            in
+            update (Update_Route newRoute) model
+
+        Update_TypeFilter appType ->
+            let
+                newRoute =
+                    case model.model_page of
+                        Page_Apps pageApps ->
+                            let
+                                routeApps =
+                                    pageApps.pageApps_route
+                            in
+                            Route_Apps { routeApps | routeApps_type = appType, routeApps_pagination = defaultRoutePagination }
+
+                        _ ->
+                            Route_Apps { defaultRouteApps | routeApps_type = appType }
             in
             update (Update_Route newRoute) model
 

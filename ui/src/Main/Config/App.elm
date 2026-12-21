@@ -34,6 +34,13 @@ appInCategory category app =
     category |> Maybe.map (\c -> List.member c app.app_categories) |> Maybe.withDefault True
 
 
+{-| Whether the app has the type, or `True` if there is no type.
+-}
+appHasType : Maybe AppType -> App -> Bool
+appHasType appType app =
+    appType |> Maybe.map (\t -> appTypeRuntimes t |> List.any (\r -> hasAppRuntime r app)) |> Maybe.withDefault True
+
+
 decodeApp : Decoder App
 decodeApp =
     App
@@ -532,6 +539,93 @@ showAppRuntimeDescription r =
 
         AppRuntime_NixOS ->
             "Run application in a NixOS system"
+
+
+{-| Type of application, to filter apps by the runtimes that they supply.
+-}
+type AppType
+    = AppType_Desktop
+    | AppType_Cli
+    | AppType_Service
+
+
+listAppType : List AppType
+listAppType =
+    [ AppType_Desktop
+    , AppType_Cli
+    , AppType_Service
+    ]
+
+
+{-| The runtimes of the type. An app has the type if it supplies one of them.
+-}
+appTypeRuntimes : AppType -> List AppRuntime
+appTypeRuntimes t =
+    case t of
+        AppType_Desktop ->
+            [ AppRuntime_Program ]
+
+        AppType_Cli ->
+            [ AppRuntime_Shell ]
+
+        AppType_Service ->
+            [ AppRuntime_Container, AppRuntime_NixOS ]
+
+
+appTypeOfRuntime : AppRuntime -> AppType
+appTypeOfRuntime r =
+    case r of
+        AppRuntime_Program ->
+            AppType_Desktop
+
+        AppRuntime_Shell ->
+            AppType_Cli
+
+        AppRuntime_Container ->
+            AppType_Service
+
+        AppRuntime_NixOS ->
+            AppType_Service
+
+
+showAppType : AppType -> String
+showAppType t =
+    case t of
+        AppType_Desktop ->
+            "Desktop Applications"
+
+        AppType_Cli ->
+            "CLI Applications"
+
+        AppType_Service ->
+            "Services"
+
+
+{-| Identifier of the type, used in URLs and element ids.
+-}
+showAppTypeId : AppType -> String
+showAppTypeId t =
+    case t of
+        AppType_Desktop ->
+            "desktop"
+
+        AppType_Cli ->
+            "cli"
+
+        AppType_Service ->
+            "service"
+
+
+readAppTypeId : String -> Maybe AppType
+readAppTypeId s =
+    listAppType |> List.filter (\t -> showAppTypeId t == s) |> List.head
+
+
+showAppTypeDescription : AppType -> String
+showAppTypeDescription t =
+    "Applications that supply a "
+        ++ (appTypeRuntimes t |> List.map (showAppRuntime >> String.toLower) |> String.join " or ")
+        ++ " runtime"
 
 
 type alias AppLinks =

@@ -45,6 +45,7 @@ viewPageApps model pageApps =
                     , style "flex-basis" "0"
                     ]
                     [ viewCategoryDropdown model pageApps
+                    , viewTypeDropdown model pageApps
                     , viewSortDropdown model pageApps
                     ]
                 , div [ class "flex-shrink-0" ]
@@ -334,6 +335,108 @@ viewSortDropdown model pageApps =
 
           else
             Html.text ""
+        ]
+
+
+viewTypeDropdown : Model -> PageApps -> Html Update
+viewTypeDropdown model pageApps =
+    let
+        isDropdownOpen =
+            model.model_appsTypeDropdownOpen
+
+        currentType =
+            pageApps.pageApps_route.routeApps_type
+
+        zIndex =
+            if isDropdownOpen then
+                "1050"
+
+            else
+                "auto"
+
+        overlay =
+            if isDropdownOpen then
+                div
+                    [ class "position-fixed top-0 start-0 w-100 h-100"
+                    , style "z-index" "1040"
+                    , onClick Update_ToggleAppsTypeDropdown
+                    ]
+                    []
+
+            else
+                Html.text ""
+
+        viewOption typeMaybe =
+            Html.li []
+                [ Html.button
+                    [ class <|
+                        "dropdown-item"
+                            ++ (if currentType == typeMaybe then
+                                    " active"
+
+                                else
+                                    ""
+                               )
+                    , attribute "type" "button"
+                    , attribute "data-testid" ("type-filter-" ++ (typeMaybe |> Maybe.map showAppTypeId |> Maybe.withDefault "all"))
+                    , title (typeMaybe |> Maybe.map showAppTypeDescription |> Maybe.withDefault "All applications without type filter")
+                    , onClick
+                        (Update_Chain
+                            [ Update_ToggleAppsTypeDropdown
+                            , Update_TypeFilter typeMaybe
+                            ]
+                        )
+                    ]
+                    [ Html.text (typeMaybe |> Maybe.map showAppType |> Maybe.withDefault "All Types") ]
+                ]
+    in
+    div [ class "dropdown d-inline-block" ]
+        [ overlay
+        , Html.button
+            [ class <|
+                "btn btn-sm border text-body text-nowrap d-inline-flex align-items-center"
+                    ++ (if currentType == Nothing then
+                            " dropdown-toggle"
+
+                        else
+                            ""
+                       )
+            , attribute "type" "button"
+            , Html.Attributes.id "type-dropdown-button"
+            , attribute "data-testid" "type-dropdown-button"
+            , style "position" "relative"
+            , style "z-index" zIndex
+            , onClick Update_ToggleAppsTypeDropdown
+            ]
+            [ Html.text ("Type: " ++ (currentType |> Maybe.map showAppType |> Maybe.withDefault "All"))
+            , if currentType /= Nothing then
+                Html.span [ class "category-clear-wrapper" ]
+                    [ Html.span
+                        [ class "category-clear-btn d-inline-flex align-items-center justify-content-center"
+                        , style "padding" "0.3rem"
+                        , attribute "title" "Clear type filter"
+                        , attribute "data-testid" "clear-type-button"
+                        , Html.Events.stopPropagationOn "click" (Decode.succeed ( Update_TypeFilter Nothing, True ))
+                        ]
+                        [ iconX ]
+                    ]
+
+              else
+                Html.text ""
+            ]
+        , Html.ul
+            [ class <|
+                "dropdown-menu shadow"
+                    ++ (if isDropdownOpen then
+                            " show"
+
+                        else
+                            ""
+                       )
+            , style "position" "absolute"
+            , style "z-index" zIndex
+            ]
+            ((Nothing :: List.map Just listAppType) |> List.map viewOption)
         ]
 
 

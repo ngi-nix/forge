@@ -627,7 +627,8 @@ a:link {
     transition: max-width 0.5s ease-out, opacity 0.4s ease-out, margin 0.5s ease-out;
     margin-left: 0;
   }
-  #category-dropdown-button:hover .category-clear-wrapper {
+  #category-dropdown-button:hover .category-clear-wrapper,
+  #type-dropdown-button:hover .category-clear-wrapper {
     max-width: 2rem;
     opacity: 1;
     margin-left: 0.25rem;
