@@ -1,0 +1,20 @@
+# Credentials of the tau-tower source stream.
+username = "@username@"
+password = "@password@"
+
+# Address of the tau-tower server, without a scheme and without the stream path.
+url = "@url@"
+
+# Port of tau-tower to which the stream is sent (its source port).
+upstream_port = @upstreamPort@
+
+# Audio input device, matched by its exact name. `pipewire` captures the monitor
+# of the default output device on Linux.
+audio_interface = "@audioInterface@"
+
+# Local recording of the stream, written to `$HOME/tau/recordings`.
+file = "@recordFile@"
+
+# Connect to tau-tower over TLS. Disable it for a direct connection, without a
+# reverse proxy.
+tls = @tls@
