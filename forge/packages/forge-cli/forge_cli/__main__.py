@@ -15,6 +15,7 @@ examples:
   forge build livebook.vm --set port=9090
   forge eval livebook.config.parameters --set port=9090 -- --json
   forge shell livebook --set port=9090
+  forge run graphite.program --allow-unfree
 """
 
 
@@ -37,7 +38,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(
         prog="forge",
         usage="%(prog)s {eval,build,run,shell} <app>[.<output>]"
-        " [--set <name>=<value>]... [-v] [-- <nix options>]",
+        " [--set <name>=<value>]... [--allow-unfree] [-v] [-- <nix options>]",
         description="Run, build, evaluate or enter a shell of an application,"
         " with its parameters set.",
         epilog=EXAMPLES,
@@ -63,6 +64,11 @@ def main() -> None:
         help="Set the parameter <name> of the application.",
     )
     parser.add_argument(
+        "--allow-unfree",
+        action="store_true",
+        help="Allow unfree packages and applications.",
+    )
+    parser.add_argument(
         "-v",
         "--verbose",
         action="store_true",
@@ -75,7 +81,14 @@ def main() -> None:
     log.set_verbose(parsed.verbose)
 
     app, _, output = parsed.target.partition(".")
-    run(parsed.command, app, output, dict(parsed.parameters), nix_options)
+    run(
+        parsed.command,
+        app,
+        output,
+        dict(parsed.parameters),
+        parsed.allow_unfree,
+        nix_options,
+    )
 
 
 if __name__ == "__main__":

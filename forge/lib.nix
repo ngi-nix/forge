@@ -198,7 +198,7 @@
 
           ```
           nix build .#unfree.${drvName}
-          ```
+          ```${lib.optionalString isApp "\n\nor with `forge` command:\n\n```\nnix run .#forge -- build ${drv.name} --allow-unfree\n```"}
 
           To always build it, allow unfree packages in your forge flake:
 
