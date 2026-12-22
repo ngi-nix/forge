@@ -3,7 +3,8 @@
 #
 # `test` is the test configuration (`apps.<name>.test.services`).
 # `container` is what the container runtime built
-# (`../../services/runtimes/container/results.nix`).
+# (`../../services/runtimes/container/results.nix`); the test runs its
+# `trial`.
 {
   lib,
 
@@ -51,7 +52,7 @@ in
   testScript = ''
     machine.start()
     machine.wait_for_unit("multi-user.target")
-    machine.succeed("COMPOSE_OVERRIDE_FILE=${composeOverrideFile} ${lib.getExe container.runContainer} --detach")
+    machine.succeed("COMPOSE_OVERRIDE_FILE=${composeOverrideFile} ${lib.getExe container.trial.runContainer} --detach")
     machine.succeed("${pkgs.writeShellScript "${app.name}-container-test-script" ''
       set -euo pipefail
       export FORGE_RUNTIME=container

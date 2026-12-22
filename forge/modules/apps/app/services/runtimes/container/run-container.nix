@@ -1,7 +1,7 @@
 # Script which builds the images and runs the app in containers with
 # podman-compose (`run-container`).
 {
-  runtime,
+  trial,
   forgeConfig,
   lib,
   pkgs,
@@ -63,15 +63,13 @@ let
     ${lib.getExe run-podman} "$@"
   '';
 in
-lib.warnIf (runtime.useDefaultSecrets && componentsWithSecrets != { }) defaultSecretsWarning
-  pkgs.symlinkJoin
-  {
-    name = "run-container";
-    paths = [
-      build-oci-images
-      compose-file
-      run-podman
-      run-container
-    ];
-    meta.mainProgram = "run-container";
-  }
+lib.warnIf (trial && componentsWithSecrets != { }) defaultSecretsWarning pkgs.symlinkJoin {
+  name = "run-container";
+  paths = [
+    build-oci-images
+    compose-file
+    run-podman
+    run-container
+  ];
+  meta.mainProgram = "run-container";
+}

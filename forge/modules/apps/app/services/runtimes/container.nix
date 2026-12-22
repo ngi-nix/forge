@@ -7,17 +7,6 @@
   options = {
     enable = lib.mkEnableOption "the container runtime";
 
-    useDefaultSecrets = lib.mkOption {
-      type = lib.types.bool;
-      internal = true;
-      default = false;
-      description = ''
-        Whether to use the insecure default values of the secrets instead of
-        generated ones (generated on the first start of each container, in its
-        `<component>-secrets` volume).
-      '';
-    };
-
     components = lib.mkOption {
       type = lib.types.attrsOf (
         lib.types.submoduleWith {
