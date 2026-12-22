@@ -103,8 +103,8 @@
           program = app.programs.mainPackage;
         }
         // lib.optionalAttrs app.services.runtimes.container.enable {
-          container = build.container.runContainer;
-          services = build.container.sandboxRunners;
+          container = build.container.trial.runContainer;
+          services = build.container.trial.sandboxRunners;
         }
         // lib.optionalAttrs app.services.runtimes.nixos.enable {
           vm = build.nixos.trial.vm;

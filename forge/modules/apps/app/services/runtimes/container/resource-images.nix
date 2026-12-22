@@ -2,6 +2,7 @@
 # configuration of its resource.
 {
   runtime,
+  trial,
   forge-inputs,
   forge-lib,
   forgeConfig,
@@ -25,8 +26,8 @@ lib.mapAttrs (
             (lib.modules.importApply ../modules/trial.nix { inherit app lib; })
             (lib.modules.importApply ../modules/reverse-proxy/nginx.nix { inherit app lib; })
           ];
-          # Use a self-signed certificate.
-          forge.apps.${app.name}.trial = true;
+          # Self-signed certificate in trial.
+          forge.apps.${app.name}.trial = trial;
         })
         (pkgs.path + "/nixos/modules/profiles/minimal.nix")
         {

@@ -3,8 +3,13 @@
 #
 # `runtime` is the container runtime configuration
 # (`apps.<name>.services.runtimes.container`).
+#
+# If `trial` is true, it is built for trying the app: secrets have their
+# insecure default values and the reverse proxy uses a self-signed certificate.
+# Otherwise, secrets are generated on the first start of each container.
 {
   runtime,
+  trial,
   lib,
 
   app,
@@ -21,7 +26,7 @@ let
     ;
 
   # On container start, generate missing secrets in `secretsDir`, but only if
-  # `CREDENTIALS_DIRECTORY` is set to it (see `useDefaultSecrets`).
+  # `CREDENTIALS_DIRECTORY` is set to it (not in trial, see `compose.nix`).
   generateSecrets =
     serviceName: service:
     lib.optionalString (service.secrets != { }) ''

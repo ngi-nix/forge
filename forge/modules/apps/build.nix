@@ -3,6 +3,9 @@
 #
 # These results are kept out of the app configuration
 # (`config.forge.apps.<name>`), which only describes the app.
+#
+# Runtimes are built for `trial` (trying the app, with insecure defaults) and,
+# for NixOS, for `deployment`. Containers are built only for trial yet.
 {
   lib,
   pkgs,
@@ -15,13 +18,16 @@ app:
 let
   runtimes = app.services.runtimes;
 
-  container = import ./app/services/runtimes/container/results.nix (
-    args
-    // {
-      inherit app;
-      runtime = runtimes.container;
-    }
-  );
+  container = {
+    trial = import ./app/services/runtimes/container/results.nix (
+      args
+      // {
+        inherit app;
+        runtime = runtimes.container;
+        trial = true;
+      }
+    );
+  };
 
   nixos = import ./app/services/runtimes/nixos/results.nix (
     args
