@@ -337,18 +337,18 @@ testLib.mkEvalCheck "forge-tests-eval" (
         };
       };
       testProxiedEndpoints = {
-        expr = endpointNames services.result.proxiedEndpoints;
+        expr = endpointNames services.derived.proxiedEndpoints;
         expected = [ "web.http" ];
       };
       testEnabledResources = {
-        expr = lib.attrNames services.result.enabledResources;
+        expr = lib.attrNames services.derived.enabledResources;
         expected = [
           "db"
           "reverse-proxy"
         ];
       };
       testExposedEndpoints = {
-        expr = ports services.result.exposedEndpoints;
+        expr = ports services.derived.exposedEndpoints;
         expected = {
           db = [ 5432 ];
           reverse-proxy = [ 443 ];

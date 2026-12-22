@@ -15,7 +15,7 @@
   ...
 }@args:
 let
-  enabledResources = app.services.result.enabledResources;
+  enabledResources = app.services.derived.enabledResources;
 
   # NixOS module of the app (`nixosModules.default` output).
   nixosModule = {

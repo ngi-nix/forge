@@ -6,7 +6,7 @@
   ...
 }:
 let
-  endpoints = lib.concatLists (lib.attrValues app.services.result.exposedEndpoints);
+  endpoints = lib.concatLists (lib.attrValues app.services.derived.exposedEndpoints);
 
   # Ports of the endpoints with the transport-level `protocol`.
   ports =

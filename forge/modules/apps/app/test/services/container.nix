@@ -31,7 +31,7 @@ let
       services = lib.filterAttrs (_: service: service.ports != [ ]) (
         lib.mapAttrs (_: endpoints: {
           ports = originalPorts endpoints;
-        }) app.services.result.exposedEndpoints
+        }) app.services.derived.exposedEndpoints
       );
     }
   );

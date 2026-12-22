@@ -12,7 +12,7 @@
   ...
 }:
 let
-  enabledResources = app.services.result.enabledResources;
+  enabledResources = app.services.derived.enabledResources;
 
   componentNames = lib.attrNames app.services.components;
 
@@ -28,7 +28,7 @@ let
       endpoint:
       "${toString endpoint.forwardedPort}:${toString endpoint.port}"
       + lib.optionalString (endpoint.protocol == "udp") "/udp"
-    ) app.services.result.exposedEndpoints.${name};
+    ) app.services.derived.exposedEndpoints.${name};
 
   dependsOnCondition =
     depName:

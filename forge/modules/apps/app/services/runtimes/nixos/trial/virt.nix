@@ -33,6 +33,6 @@
       proto = endpoint.protocol;
       host.port = endpoint.forwardedPort;
       guest.port = endpoint.port;
-    }) (lib.concatLists (lib.attrValues app.services.result.exposedEndpoints));
+    }) (lib.concatLists (lib.attrValues app.services.derived.exposedEndpoints));
   };
 }
