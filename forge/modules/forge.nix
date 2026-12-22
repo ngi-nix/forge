@@ -10,7 +10,7 @@
 let
   forge-lib = (import ../lib.nix { inherit lib; }).flake.lib;
 
-  # Outside of `getTestOptions`, which takes another `config`.
+  # Forge configuration, for submodules which have their own `config`.
   forgeConfig = config;
 in
 {
@@ -64,13 +64,7 @@ in
             // lib.foldl' (acc: path: acc // import path) { } config.forge.maintainers;
         };
         getTestOptions =
-          config: type:
-          lib.types.submodule (
-            lib.modules.importApply ./common/test-options.nix {
-              inherit config type;
-              inherit (forgeConfig.forge) nixosStateVersion;
-            }
-          );
+          type: lib.types.submodule (lib.modules.importApply ./common/test-options.nix { inherit type; });
       };
       modules = [
         ./cross-system.nix

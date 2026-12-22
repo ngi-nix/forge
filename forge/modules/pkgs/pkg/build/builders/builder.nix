@@ -11,6 +11,7 @@
   config,
   forge-inputs,
   forge-lib,
+  forgeConfig,
   lib,
   pkgs,
   ...
@@ -100,7 +101,15 @@ in
                 };
               }
               // lib.optionalAttrs (!config.test.broken) {
-                test = config.test.derivation { inherit pkgs finalAttrs; };
+                test = import ../../test/package.nix {
+                  inherit
+                    lib
+                    finalAttrs
+                    forgeConfig
+                    pkgs
+                    ;
+                  test = config.test;
+                };
               };
 
               meta = {
