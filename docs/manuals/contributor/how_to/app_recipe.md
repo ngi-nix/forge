@@ -223,7 +223,8 @@ forge.apps.my-app.parameters.port.value = lib.mkForce 9090;
 
 On the command line, use the `forge` command. It takes the same application
 outputs as `nix run .#apps.my-app.<output>`, and converts each value to the type
-of the parameter. Options after `--` are passed to Nix.
+of the parameter. Options after `--` are passed to Nix. Unfree applications run
+with `--allow-unfree`.
 
 ```bash
 # From local source code
@@ -231,6 +232,7 @@ nix run .#forge -- run my-app.container --set port=9090
 nix run .#forge -- build my-app.vm --set port=9090
 nix run .#forge -- eval my-app.config.parameters --set port=9090 -- --json
 nix run .#forge -- shell my-app --set port=9090
+nix run .#forge -- run my-app.program --allow-unfree
 
 # Or from GitHub
 nix run github:ngi-nix/forge#forge -- run my-app.container --set port=9090
