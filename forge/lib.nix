@@ -194,16 +194,18 @@
         warnedDrv = warnOnBuild ''
           '${drvName}' is unfree or depends on an unfree package.
 
-          To build it, you must allow unfree packages in your forge flake:
+          To build it once, use its output with unfree packages allowed:
 
           ```
-          perSystem =
-            { config, pkgs, ... }:
-            {
-              forge {
-                allowUnfree = true;
-              };
-            };
+          nix build .#unfree.${drvName}
+          ```
+
+          To always build it, allow unfree packages in your forge flake:
+
+          ```
+          perSystem = {
+            forge.allowUnfree = true;
+          };
           ```
         '' pkgs.emptyFile;
       in
