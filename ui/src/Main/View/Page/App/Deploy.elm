@@ -412,7 +412,32 @@ viewPageAppDeployFlake model pageApp deployTarget =
             , "      perSystem ="
             , "        { config, pkgs, lib, ... }:"
             , "        {"
-            , "          # Application configuration"
+            ]
+
+        -- Unfree packages of the NixOS system, eg. of NixOS services enabled
+        -- by the application.
+        unfreeSystemConfig =
+            if pageApp.pageApp_app.app_unfree then
+                [ ""
+                , "            # Allow unfree packages of the system, required by this application"
+                , "            nixpkgs.config.allowUnfree = true;"
+                ]
+
+            else
+                []
+
+        unfreeConfig =
+            if pageApp.pageApp_app.app_unfree then
+                [ "          # Allow unfree packages, required by this application"
+                , "          forge.allowUnfree = true;"
+                , ""
+                ]
+
+            else
+                []
+
+        flakeAppConfigHead =
+            [ "          # Application configuration"
             , "          forge.apps." ++ pageApp.pageApp_app.app_name ++ " = {"
             , "            enable = true;"
             ]
@@ -444,7 +469,7 @@ viewPageAppDeployFlake model pageApp deployTarget =
         , style "resize" "vertical"
         ]
         [ nixCodeBlock <|
-            String.join "\n" (flakeHead ++ flakeTargetModules ++ flakeTail ++ reverseProxyConfig ++ flakeAppModule ++ parametersConfig ++ flakeAppConfig ++ devShellTargetPackages ++ flakeEnd)
+            String.join "\n" (flakeHead ++ flakeTargetModules ++ flakeTail ++ reverseProxyConfig ++ unfreeSystemConfig ++ flakeAppModule ++ unfreeConfig ++ flakeAppConfigHead ++ parametersConfig ++ flakeAppConfig ++ devShellTargetPackages ++ flakeEnd)
         ]
 
 
