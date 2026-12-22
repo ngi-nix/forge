@@ -1,5 +1,6 @@
-# Builds everything produced from an app configuration: container images, the
-# NixOS module, the virtual machine and service tests.
+# Builds everything produced from an app configuration: shell bundle and
+# program of the programs, container images, NixOS module, virtual machine,
+# and program and service tests.
 #
 # These results are kept out of the app configuration
 # (`config.forge.apps.<name>`), which only describes the app.
@@ -17,6 +18,16 @@
 app:
 let
   runtimes = app.services.runtimes;
+
+  programs = {
+    # Packages of the shell runtime, in one package (the app package).
+    shell = pkgs.symlinkJoin {
+      name = app.name;
+      paths = app.programs.packages;
+    };
+    # Package launched by the program runtime.
+    program = app.programs.mainPackage;
+  };
 
   container = {
     trial = import ./app/services/runtimes/container/results.nix (
@@ -43,9 +54,16 @@ let
   };
 in
 {
-  inherit container nixos;
+  inherit programs container nixos;
 
   tests = {
+    programs = import ./app/test/programs/program.nix (
+      args
+      // {
+        inherit app programs;
+        test = app.test.programs;
+      }
+    );
     container = import ./app/test/services/container.nix testArgs;
     nixos = import ./app/test/services/nixos.nix testArgs;
   };
