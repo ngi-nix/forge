@@ -2,16 +2,18 @@
 
 ## Forge backend
 
-Three types of backend Forge tests are implemented in `tests/` directory and run
-as a flake checks:
+Backend Forge tests are implemented in `tests/` directory and run as flake
+checks.
 
-- `tests-eval` checks app configuration without building any app: assertions
-  for wrong recipes, option types, computed values and flake outputs
-  (`tests/eval.nix`). It runs in seconds.
-- `tests-features` runs a test app which uses all features of services
-  (`tests/fixtures/features/recipe.nix`) in container and NixOS runtimes.
-- `tests-deployment` deploys the same app with its NixOS module, as on a real
-  server (`tests/deployment.nix`).
+App tests (`tests/apps/`):
+
+- `tests-apps-eval` checks app configuration without building any app:
+  assertions for wrong recipes, option types, computed values and flake
+  outputs (`tests/apps/eval.nix`). It runs in seconds.
+- `tests-apps-features` runs a test app which uses all features of services
+  (`tests/apps/fixtures/features/recipe.nix`) in container and NixOS runtimes.
+- `tests-apps-deployment` deploys the same app with its NixOS module, as on a
+  real server (`tests/apps/deployment.nix`).
 
 To run tests, enter a project development environment first:
 
@@ -25,11 +27,12 @@ Then, run all tests:
 test-backend
 ```
 
-Run only selected type of tests:
+Run only selected tests, or all tests of a group (`apps`):
 
 ```bash
-test-backend eval
-test-backend features deployment
+test-backend apps-eval
+test-backend apps-features apps-deployment
+test-backend apps
 ```
 
 ::: {note} `test-backend` is a shell wrapper around

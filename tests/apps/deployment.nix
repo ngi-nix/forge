@@ -19,7 +19,7 @@ let
   };
 in
 pkgs.testers.runNixOSTest {
-  name = "forge-tests-deployment";
+  name = "forge-tests-apps-deployment";
 
   # Secrets are generated on first boot.
   nodes.generated = common;
