@@ -1,17 +1,18 @@
 # Compose file which runs the containers of the service components and of the
 # enabled resources.
 {
-  config,
+  trial,
   lib,
   pkgs,
 
   app,
   componentsWithSecrets,
+  images,
   secretsDir,
   ...
 }:
 let
-  enabledResources = app.services.result.enabledResources;
+  enabledResources = app.services.derived.enabledResources;
 
   componentNames = lib.attrNames app.services.components;
 
@@ -27,7 +28,7 @@ let
       endpoint:
       "${toString endpoint.forwardedPort}:${toString endpoint.port}"
       + lib.optionalString (endpoint.protocol == "udp") "/udp"
-    ) app.services.result.exposedEndpoints.${name};
+    ) app.services.derived.exposedEndpoints.${name};
 
   dependsOnCondition =
     depName:
@@ -40,7 +41,7 @@ let
   componentServices = lib.mapAttrs (
     name: service:
     {
-      image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
+      image = "localhost/${app.name}-${name}:${images.${name}.tag}";
       ports = forwardedPorts name;
       # Backend resources start before components, components depend on them.
       depends_on = lib.genAttrs (service.dependsOn ++ resourceNamesByRole "backend") (depName: {
@@ -58,7 +59,7 @@ let
       ++ lib.optional (service.secrets != { }) "${name}-secrets:${secretsDir name}";
       labels = [ "ngi-forge.type=component" ];
     }
-    // lib.optionalAttrs (service.secrets != { } && !config.useDefaultSecrets) {
+    // lib.optionalAttrs (service.secrets != { } && !trial) {
       environment.CREDENTIALS_DIRECTORY = secretsDir name;
     }
     // lib.optionalAttrs service.healthcheck.enable {
@@ -95,7 +96,7 @@ let
   };
 
   resourceServices = lib.mapAttrs (name: resource: {
-    image = "localhost/${app.name}-${name}:${config.result.images.${name}.tag}";
+    image = "localhost/${app.name}-${name}:${images.${name}.tag}";
     ports = forwardedPorts name;
     # Frontend resources start after all components so that upstream
     # hostnames are registered in the container network DNS before the

@@ -1,11 +1,10 @@
 {
-  config,
   lib,
-  forge-lib,
-  pkgs,
   ...
 }:
 {
+  imports = [ ./pkgs/outputs.nix ];
+
   options.forge = lib.mkOption {
     type = lib.types.submoduleWith {
       modules = [
@@ -37,20 +36,4 @@
       ];
     };
   };
-
-  # Flake `packages` outputs of enabled packages.
-  config =
-    let
-      enabledPkgs = lib.filterAttrs (_: pkg: !pkg.broken && pkg.enable) config.forge.pkgs;
-
-      handleUnfree = forge-lib.handleUnfree pkgs;
-
-      packagesWithNamespace = pkgs.callPackage (forge-lib.flakePackagesWithNamespace {
-        namespace = "pkgs";
-        derivations = lib.mapAttrs (_packageName: handleUnfree) enabledPkgs;
-      }) { };
-    in
-    {
-      inherit (packagesWithNamespace) packages;
-    };
 }

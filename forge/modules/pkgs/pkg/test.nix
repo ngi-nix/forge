@@ -1,12 +1,11 @@
 {
   getTestOptions,
-  config,
   lib,
   ...
 }:
 
 let
-  testOptions = (getTestOptions config "pkg").getSubOptions { };
+  testOptions = (getTestOptions "pkg").getSubOptions { };
 in
 
 {
@@ -17,7 +16,6 @@ in
       runner
       sandbox
       broken
-      derivation
       ;
 
     script = lib.mkOption {

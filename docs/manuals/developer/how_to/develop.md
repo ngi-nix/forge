@@ -46,3 +46,20 @@ systemctl --user status ngi_nix_dev-'*'.service
 
 For convenience `systemd-manager-tui` is also provisioned by the development
 shell to do the same.
+
+### UI configuration file
+
+Forge UI is configured using `forge-config.json`. Build it with:
+
+```bash
+nix build .#_forge.config
+```
+
+This file contains only configuration values listed in
+`forge/lib/ui-config.nix`.
+
+To use a new configuration value in UI:
+
+1. Add it to `forge/lib/ui-config.nix`.
+2. Add it to Elm decoder in `ui/src/Main/Config.elm` or `ui/src/Main/Config/`.
+3. Run `nix build .#_forge.ui`. Build fails if decoders don't match the file.

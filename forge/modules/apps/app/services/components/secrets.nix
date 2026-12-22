@@ -13,16 +13,17 @@
     # The name of a systemd credential and of a file in the
     # `$CREDENTIALS_DIRECTORY` directory.
     name = lib.mkOption {
-      # Not starting with `.`, so not `.` or `..`, which are not file names.
-      type = lib.types.strMatching "[A-Za-z0-9_-][A-Za-z0-9_.-]*";
+      # A Nix identifier, so NixOS option name of secret needs no quoting. Hence
+      # also not `.` or `..`, which are not file names.
+      type = lib.types.strMatching "[A-Za-z_][A-Za-z0-9_-]*";
       default = name;
-      description = "Name of the secret. Only letters, digits, `_`, `.` and `-` are allowed, and it can't start with `.`.";
+      description = "Name of the secret. Only letters, digits, `_` and `-` are allowed, and it must start with a letter or `_`.";
       readOnly = true;
       internal = true;
     };
 
     value = lib.mkOption {
-      type = lib.types.str;
+      type = lib.types.singleLineStr;
       description = ''
         Insecure default value of the secret.
 
