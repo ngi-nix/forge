@@ -23,26 +23,21 @@
         forgeConfig = config;
       };
 
+      # The app package is the shell bundle, with the other outputs in passthru.
       shellBundle =
         app:
         let
-          appDrv = pkgs.symlinkJoin {
-            name = app.name;
-            paths = app.programs.packages;
-          };
+          build = buildApp app;
         in
-        # Passthru
-        appDrv.overrideAttrs (_: {
-          passthru = mkPassthru app appDrv;
+        build.programs.shell.overrideAttrs (_: {
+          passthru = mkPassthru app build;
         });
 
       mkPassthru =
-        app: finalApp:
+        app: build:
         let
           inherit (app) test;
           inherit (app.services) runtimes;
-
-          build = buildApp app;
 
           isRunnable = t: t.script != "" && !t.broken;
 
@@ -57,10 +52,7 @@
               test-services-nixos = build.tests.nixos;
             })
             (lib.optionalAttrs hasProgramsTest {
-              test-programs = test.programs.derivation {
-                inherit pkgs finalApp;
-                inherit (app.programs) mainPackage;
-              };
+              test-programs = build.tests.programs;
             })
           ];
         in
@@ -100,7 +92,7 @@
             lib.seq checkedParameters newApp;
         }
         // lib.optionalAttrs app.programs.runtimes.program.enable {
-          program = app.programs.mainPackage;
+          program = build.programs.program;
         }
         // lib.optionalAttrs app.services.runtimes.container.enable {
           container = build.container.trial.runContainer;

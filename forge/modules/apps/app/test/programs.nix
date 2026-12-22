@@ -17,7 +17,6 @@ in
       runner
       sandbox
       broken
-      derivation
       ;
 
     script = lib.mkOption {
