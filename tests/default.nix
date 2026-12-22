@@ -24,6 +24,7 @@
     {
       checks = {
         tests-apps-eval = import ./apps/eval.nix { inherit lib pkgs testLib; };
+        tests-pkgs-eval = import ./pkgs/eval.nix { inherit lib pkgs testLib; };
         tests-apps-features = features.test;
         # Without nested derivations, as other checks (see `flake/checks.nix`).
         tests-apps-deployment = lib.removeAttrs (import ./apps/deployment.nix { inherit pkgs features; }) [

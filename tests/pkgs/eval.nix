@@ -1,0 +1,444 @@
+# Evaluation tests of package configuration: assertions, warnings, option
+# types, sources, builders, test runners, unfree handling and flake outputs.
+# No package is built.
+#
+# All packages are evaluated in one Forge instance. `good` is valid. Each wrong
+# package is `base` with one thing changed, and is named after what is wrong
+# with it.
+{
+  lib,
+  pkgs,
+  testLib,
+}:
+let
+  # Valid package, base of all other packages.
+  base = {
+    description = "Good package.";
+    homePage = "https://example.org/good";
+    license = lib.licenses.mit;
+    mainProgram = "good";
+    source.path = pkgs.emptyDirectory;
+    build.builders.standard.enable = true;
+  };
+
+  # Wrong packages which must fail exactly one assertion, with a part of its
+  # message.
+  failingAssertions = {
+    no-source = {
+      config.source.path = lib.mkForce null;
+      message = "one of sources options must be defined";
+    };
+    two-builders = {
+      config.build.builders.python.enable = true;
+      message = "only one builder can be enabled at a time";
+    };
+    no-builder = {
+      config.build.builders.standard.enable = lib.mkForce false;
+      message = "one of builder options must be enabled";
+    };
+  };
+
+  # Packages which must have exactly one warning, with a part of its message.
+  activeWarnings = {
+    empty-hash = {
+      config.source = {
+        path = lib.mkForce null;
+        url = "https://example.org/good.tar.gz";
+      };
+      message = "source.hash is empty";
+    };
+    empty-license = {
+      config.license = lib.mkForce [ ];
+      message = "license is empty";
+    };
+  };
+
+  # Wrong packages which must fail on the type of an option.
+  #
+  # A case is the `option` name and its wrong `value`, or its `config` and
+  # `read` which returns the checked value. An option name which does not
+  # exist stops the check, instead of passing the test.
+  failingTypes = {
+    description-without-dot = {
+      option = "description";
+      value = "No dot";
+    };
+    long-description = {
+      option = "description";
+      value = lib.strings.replicate 120 "a" + ".";
+    };
+    long-long-description = {
+      option = "longDescription";
+      value = lib.strings.replicate 421 "a";
+    };
+    home-page-without-scheme = {
+      option = "homePage";
+      value = "example.org";
+    };
+    git-source-without-forge = {
+      option = "source.git";
+      value = "owner/repo/v1";
+    };
+    url-source-without-scheme = {
+      option = "source.url";
+      value = "example.org/good.tar.gz";
+    };
+    maintainer-without-name = {
+      option = "maintainers";
+      value = [ { github = "nobody"; } ];
+    };
+  };
+
+  typeCases = lib.mapAttrs (
+    _: case:
+    let
+      path = lib.splitString "." case.option;
+    in
+    {
+      config = lib.setAttrByPath path case.value;
+      read = lib.getAttrFromPath path;
+    }
+  ) failingTypes;
+
+  # Sources of each type, without `source.path` of `base`.
+  source = config: {
+    source = {
+      path = lib.mkForce null;
+    }
+    // config;
+  };
+  sources = {
+    source-github = source { git = "github:owner/repo/v1"; };
+    source-forgejo = source { git = "forgejo:git.example.org/owner/repo/v1"; };
+    source-git = source { git = "git:https://git.example.org/repo?tag=v1"; };
+    source-url = source { url = "https://example.org/good.tar.gz"; };
+  };
+
+  # Each builder with its minimal configuration.
+  builderNames = [
+    "beam"
+    "go"
+    "identity"
+    "npm"
+    "ocaml"
+    "pnpm"
+    "python"
+    "rust"
+    "standard"
+  ];
+  builders = lib.listToAttrs (
+    map (
+      name:
+      lib.nameValuePair "builder-${name}" {
+        # Builder of `base` is disabled.
+        build.builders =
+          lib.optionalAttrs (name != "standard") { standard.enable = lib.mkForce false; }
+          // {
+            ${name} = {
+              enable = true;
+            }
+            // lib.optionalAttrs (name == "identity") { derivation = pkgs.hello; };
+          };
+      }
+    ) builderNames
+  );
+
+  forge = testLib.evalForge (
+    { pkgs, ... }:
+    {
+      pkgs = {
+        good = base;
+        disabled = lib.mkMerge [
+          base
+          { enable = false; }
+        ];
+        broken = lib.mkMerge [
+          base
+          { broken = true; }
+        ];
+        unfree = lib.mkMerge [
+          base
+          { unfree = true; }
+        ];
+        test-broken = lib.mkMerge [
+          base
+          { test.broken = true; }
+        ];
+        test-nixos = lib.mkMerge [
+          base
+          { test.runner = "nixos"; }
+        ];
+        test-no-sandbox = lib.mkMerge [
+          base
+          {
+            test = {
+              runner = "nixos";
+              sandbox = false;
+            };
+          }
+        ];
+        # Wrong name: only letters, numbers and hyphens are allowed.
+        bad_name = base;
+      }
+      // lib.mapAttrs (
+        _: case:
+        lib.mkMerge [
+          base
+          case.config
+        ]
+      ) (failingAssertions // activeWarnings // typeCases)
+      // lib.mapAttrs (
+        _: config:
+        lib.mkMerge [
+          base
+          config
+        ]
+      ) (sources // builders);
+
+      # Package of Forge, used by an app recipe.
+      apps.uses-good = {
+        programs = {
+          mainPackage = pkgs.good;
+          runtimes.program.enable = true;
+        };
+      };
+    }
+  );
+
+  packages = forge.config.forge.pkgs;
+  package = name: forge.packages."pkgs.${name}";
+  derivation = name: packages.${name}.result.derivation;
+
+  failed = items: map (a: a.message) (lib.filter (a: !a.condition) items);
+  active = items: map (w: w.message) (lib.filter (w: w.condition) items);
+
+  # `message` if it is a part of the only message of `messages`, otherwise all
+  # messages, to show them in the test failure.
+  only =
+    message: messages:
+    if lib.length messages == 1 && lib.hasInfix message (lib.head messages) then message else messages;
+
+  fails = value: !(builtins.tryEval (lib.deepSeq value value)).success;
+
+  # Whether NixOS test of a package runs without Nix sandbox.
+  noChroot = name: (package name).test.config.rawTestDerivation.__noChroot or false;
+
+  sourceOf =
+    name:
+    lib.filterAttrs (
+      attr: _:
+      lib.elem attr [
+        "owner"
+        "repo"
+        "rev"
+        "tag"
+        "url"
+      ]
+    ) (derivation name).src;
+in
+testLib.mkEvalCheck "forge-tests-pkgs-eval" (
+  lib.runTests (
+    # Assertions
+    {
+      testGoodPackageHasNoFailedAssertions = {
+        expr = failed packages.good.assertions;
+        expected = [ ];
+      };
+      testWrongPackageFailsToEvaluate = {
+        expr = fails (package "no-source").drvPath;
+        expected = true;
+      };
+    }
+    // lib.mapAttrs' (
+      name: case:
+      lib.nameValuePair "testAssertion-${name}" {
+        expr = only case.message (failed packages.${name}.assertions);
+        expected = case.message;
+      }
+    ) failingAssertions
+
+    # Warnings
+    // {
+      testGoodPackageHasNoWarnings = {
+        expr = active packages.good.warnings;
+        expected = [ ];
+      };
+    }
+    // lib.mapAttrs' (
+      name: case:
+      lib.nameValuePair "testWarning-${name}" {
+        expr = only case.message (active packages.${name}.warnings);
+        expected = case.message;
+      }
+    ) activeWarnings
+
+    # Option types
+    // {
+      testType-name = {
+        expr = {
+          wrong = fails packages.bad_name.pname;
+          good = fails packages.good.pname;
+        };
+        expected = {
+          wrong = true;
+          good = false;
+        };
+      };
+    }
+    // lib.mapAttrs' (
+      name: case:
+      lib.nameValuePair "testType-${name}" {
+        expr = {
+          wrong = fails (case.read packages.${name});
+          good = fails (case.read packages.good);
+        };
+        expected = {
+          wrong = true;
+          good = false;
+        };
+      }
+    ) typeCases
+
+    # Sources
+    // {
+      testSourcePath = {
+        expr = (derivation "good").src == pkgs.emptyDirectory;
+        expected = true;
+      };
+      testSourceGithub = {
+        expr = sourceOf "source-github";
+        expected = {
+          owner = "owner";
+          repo = "repo";
+          rev = "v1";
+          tag = null;
+          url = "https://github.com/owner/repo/archive/v1.tar.gz";
+        };
+      };
+      testSourceForgejo = {
+        expr = sourceOf "source-forgejo";
+        expected = {
+          owner = "owner";
+          repo = "repo";
+          rev = "v1";
+          tag = null;
+          url = "https://git.example.org/owner/repo/archive/v1.tar.gz";
+        };
+      };
+      testSourceGit = {
+        expr = sourceOf "source-git";
+        expected = {
+          rev = "refs/tags/v1";
+          tag = "v1";
+          url = "https://git.example.org/repo";
+        };
+      };
+      testSourceUrl = {
+        expr = sourceOf "source-url";
+        expected.url = "https://example.org/good.tar.gz";
+      };
+    }
+
+    # Builders
+    // {
+      testBuildersEvaluate = {
+        expr = lib.filter (name: fails (package "builder-${name}").drvPath) builderNames;
+        expected = [ ];
+      };
+    }
+
+    # Test runners
+    // {
+      testBashRunner = {
+        expr = lib.hasPrefix "good-test" (package "good").test.name;
+        expected = true;
+      };
+      testNixosRunner = {
+        expr = (package "test-nixos").test.name;
+        expected = "vm-test-run-test-nixos-test";
+      };
+      testSandbox = {
+        expr = {
+          sandbox = noChroot "test-nixos";
+          no-sandbox = noChroot "test-no-sandbox";
+        };
+        expected = {
+          sandbox = false;
+          no-sandbox = true;
+        };
+      };
+      testBrokenTestIsLeftOut = {
+        expr = (package "test-broken") ? test;
+        expected = false;
+      };
+    }
+
+    # Flake outputs
+    // {
+      testOutputsOfEnabledPackages = {
+        expr = lib.genAttrs [ "good" "disabled" "broken" ] (name: forge.packages ? "pkgs.${name}");
+        expected = {
+          good = true;
+          disabled = false;
+          broken = false;
+        };
+      };
+      testPassthru = {
+        expr = {
+          inherit (package "good") forge;
+          env = (package "good") ? env;
+          test = (package "good") ? test;
+        };
+        expected = {
+          forge = {
+            recipeType = "pkgs";
+            broken = false;
+            unfree = false;
+          };
+          env = true;
+          test = true;
+        };
+      };
+      testMeta = {
+        expr = {
+          inherit ((package "good").meta)
+            description
+            homepage
+            license
+            mainProgram
+            ;
+        };
+        expected = {
+          description = "Good package.";
+          homepage = "https://example.org/good";
+          license = lib.licenses.mit;
+          mainProgram = "good";
+        };
+      };
+      testPackageIsAvailableToRecipes = {
+        expr = forge.config.forge.apps.uses-good.programs.mainPackage.drvPath == (package "good").drvPath;
+        expected = true;
+      };
+    }
+
+    # Unfree packages
+    // {
+      testUnfreeIsReplacedWithoutAllowUnfree = {
+        expr = (package "unfree").drvPath == (derivation "unfree").drvPath;
+        expected = false;
+      };
+      testUnfreeIsKeptWithAllowUnfree = {
+        expr =
+          (testLib.handleUnfree (
+            pkgs
+            // {
+              config = pkgs.config // {
+                allowUnfree = true;
+              };
+            }
+          ) packages.unfree).drvPath == (derivation "unfree").drvPath;
+        expected = true;
+      };
+    }
+  )
+)
