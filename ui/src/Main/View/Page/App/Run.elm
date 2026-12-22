@@ -185,14 +185,7 @@ viewPageAppRunProgram model pageApp =
         [ p [ style "margin-bottom" "0em" ]
             [ text "Launch the program" ]
         , br [] []
-        , bashCodeBlock <|
-            String.concat
-                [ "nix run "
-                , showForgeInputFlakes model
-                , "#"
-                , pageApp.pageApp_app.app_outputName
-                , ".program"
-                ]
+        , bashCodeBlock (showAppCommand model pageApp.pageApp_app "run" "program")
         , viewPageAppRunParameters model pageApp "run" "program"
         ]
 
@@ -203,13 +196,7 @@ viewPageAppRunShell model pageApp =
         [ p [ style "margin-bottom" "0em" ]
             [ text "Enter a shell environment with CLI or GUI programs available" ]
         , br [] []
-        , bashCodeBlock <|
-            String.concat
-                [ "nix shell "
-                , showForgeInputFlakes model
-                , "#"
-                , pageApp.pageApp_app.app_outputName
-                ]
+        , bashCodeBlock (showAppCommand model pageApp.pageApp_app "shell" "")
         , viewPageAppRunParameters model pageApp "shell" ""
         ]
 
@@ -219,14 +206,7 @@ viewPageAppRunContainer model pageApp =
     div []
         [ p [ style "margin-bottom" "0em" ] [ text "Run application services in OCI containers" ]
         , br [] []
-        , bashCodeBlock <|
-            String.concat
-                [ "nix run "
-                , showForgeInputFlakes model
-                , "#"
-                , pageApp.pageApp_app.app_outputName
-                , ".container"
-                ]
+        , bashCodeBlock (showAppCommand model pageApp.pageApp_app "run" "container")
         , viewPageAppRunParameters model pageApp "run" "container"
         , viewPageAppRunSecrets pageApp
         ]
@@ -269,6 +249,12 @@ viewPageAppRunParameters model pageApp command output =
                             :: (app.app_parameters
                                     |> Dict.toList
                                     |> List.map (\( name, parameter ) -> "--set " ++ shellQuote (name ++ "=" ++ parameter.appParameter_value))
+                               )
+                            ++ (if app.app_unfree then
+                                    [ "--allow-unfree" ]
+
+                                else
+                                    []
                                )
                 , p [ class "mt-3 mb-1" ] [ text "Parameters:" ]
                 , ul []
@@ -337,14 +323,7 @@ viewPageAppRunNixOS model pageApp =
     div []
         [ p [ style "margin-bottom" "0em" ] [ text "Run application services in a NixOS VM" ]
         , br [] []
-        , bashCodeBlock <|
-            String.concat
-                [ "nix run "
-                , showForgeInputFlakes model
-                , "#"
-                , pageApp.pageApp_app.app_outputName
-                , ".vm"
-                ]
+        , bashCodeBlock (showAppCommand model pageApp.pageApp_app "run" "vm")
         , viewPageAppRunParameters model pageApp "run" "vm"
         , viewPageAppRunSecrets pageApp
         ]
@@ -379,3 +358,41 @@ showForgeInputFlakesLatest model =
         [ model.model_config.config_repository
         , "/master"
         ]
+
+
+{-| Command to `command` (eg. `run`) the `output` of the app (eg. `program`,
+or `""` for the app itself). Unfree apps are run by `forge` command, with
+unfree packages allowed.
+-}
+showAppCommand : Model -> App -> String -> String -> String
+showAppCommand model app command output =
+    let
+        outputSuffix =
+            if String.isEmpty output then
+                ""
+
+            else
+                "." ++ output
+    in
+    if app.app_unfree then
+        String.concat
+            [ "nix run "
+            , showForgeInputFlakes model
+            , "#forge -- "
+            , command
+            , " "
+            , app.app_name
+            , outputSuffix
+            , " --allow-unfree"
+            ]
+
+    else
+        String.concat
+            [ "nix "
+            , command
+            , " "
+            , showForgeInputFlakes model
+            , "#"
+            , app.app_outputName
+            , outputSuffix
+            ]

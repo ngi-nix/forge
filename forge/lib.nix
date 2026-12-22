@@ -142,6 +142,9 @@
       else
         x;
 
+    # Forge configuration for UI (`forge-config.json`).
+    toUiConfig = import ./lib/ui-config.nix { inherit lib scrubNixContext; };
+
     isBroken =
       x: lib.attrByPath [ "forge" "broken" ] false x || lib.attrByPath [ "meta" "broken" ] false x;
 
@@ -191,16 +194,18 @@
         warnedDrv = warnOnBuild ''
           '${drvName}' is unfree or depends on an unfree package.
 
-          To build it, you must allow unfree packages in your forge flake:
+          To build it once, use its output with unfree packages allowed:
 
           ```
-          perSystem =
-            { config, pkgs, ... }:
-            {
-              forge {
-                allowUnfree = true;
-              };
-            };
+          nix build .#unfree.${drvName}
+          ```${lib.optionalString isApp "\n\nor with `forge` command:\n\n```\nnix run .#forge -- build ${drv.name} --allow-unfree\n```"}
+
+          To always build it, allow unfree packages in your forge flake:
+
+          ```
+          perSystem = {
+            forge.allowUnfree = true;
+          };
           ```
         '' pkgs.emptyFile;
       in

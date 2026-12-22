@@ -1,5 +1,7 @@
+# NixOS VM configuration for trying the app: QEMU resources from
+# `runtime.vm`, and exposed endpoints forwarded to the host.
 {
-  config,
+  runtime,
   lib,
   app,
   ...
@@ -16,7 +18,7 @@
   virtualisation = {
     graphics = false;
 
-    inherit (config.vm)
+    inherit (runtime.vm)
       cores
       diskSize
       memorySize
@@ -31,6 +33,6 @@
       proto = endpoint.protocol;
       host.port = endpoint.forwardedPort;
       guest.port = endpoint.port;
-    }) (lib.concatLists (lib.attrValues app.services.result.exposedEndpoints));
+    }) (lib.concatLists (lib.attrValues app.services.derived.exposedEndpoints));
   };
 }

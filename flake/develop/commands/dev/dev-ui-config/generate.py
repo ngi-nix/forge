@@ -45,7 +45,7 @@ pkgs."{name}" = {{
 """
 
 
-def generate_app_recipe(name, index, is_test_app=False):
+def generate_app_recipe(name, index, is_test_app=False, unfree=False):
     grants = generate_grants()
 
     grant_lines = []
@@ -82,6 +82,13 @@ def generate_app_recipe(name, index, is_test_app=False):
         if is_test_app
         else ""
     )
+    # Unfree test app has a parameter, to show its command with parameters.
+    unfree_config = (
+        "  unfree = true;\n"
+        '  parameters.port = { value = 8080; description = "Port."; };'
+        if unfree
+        else ""
+    )
 
     return f"""{{
   config,
@@ -105,6 +112,8 @@ apps."{name}" = {{
   categories = with forge-lib.categories; {cats};
 
 {screenshots}
+
+{unfree_config}
 
   services = {{
     components.{name} = {{
@@ -184,6 +193,16 @@ def main():
             (apps_dir / app_name).mkdir(parents=True)
             with open(apps_dir / app_name / "recipe.nix", "w") as f:
                 f.write(generate_app_recipe(app_name, i))
+
+        # Generate an unchanging unfree test app
+        test_unfree_app_name = "mock-test-unfree"
+        (apps_dir / test_unfree_app_name).mkdir(parents=True)
+        with open(apps_dir / test_unfree_app_name / "recipe.nix", "w") as f:
+            _ = f.write(
+                generate_app_recipe(
+                    test_unfree_app_name, 0, is_test_app=True, unfree=True
+                )
+            )
 
         # Generate a unchanging test package
         test_pkg_name = "mock-test-pkg"

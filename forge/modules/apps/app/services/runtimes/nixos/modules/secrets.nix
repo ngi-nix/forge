@@ -19,6 +19,8 @@ let
     defaultSecretsWarning
     ;
 
+  deploySettings = import ../../lib/deploy-settings.nix { inherit lib app; };
+
   generatedFile = componentName: secret: "${secretsDir componentName}/${secret.name}";
 
   # A secret is not set if its option still points to the generated file,
@@ -28,13 +30,13 @@ let
     cfg.secrets.${componentName}.${secret.name} == generatedFile componentName secret;
 
   # A secret is generated if it is not set and default secrets are not used.
-  isGenerated = componentName: secret: !cfg.useDefaultSecrets && isNotSet componentName secret;
+  isGenerated = componentName: secret: !cfg.trial && isNotSet componentName secret;
 
   # File with the secret. Default secret files are in the Nix store, hence not
   # allowed in the secret options.
   secretFile =
     componentName: secret:
-    if cfg.useDefaultSecrets && isNotSet componentName secret then
+    if cfg.trial && isNotSet componentName secret then
       secret.defaultFile
     else
       cfg.secrets.${componentName}.${secret.name};
@@ -62,33 +64,14 @@ in
           type = lib.types.externalPath;
           default = generatedFile componentName secret;
           defaultText = lib.literalMD "`${secretsDir componentName}/${secretName}`, generated on first boot";
-          description = ''
-            Absolute path to the file with the `${secretName}` secret of the `${componentName}` service.
-
-            > [!WARNING]
-            > Application secrets are generated on the target machine on its first start.
-            > For production, manage the secrets with a secrets management tool, such as `agenix` or `sops-nix`.
-          '';
-          example = "/run/agenix/${app.name}-${secretName}";
+          inherit (deploySettings."secrets.${componentName}.${secretName}") description example;
         }
       ) component.secrets
     ) componentsWithSecrets;
-
-    useDefaultSecrets = lib.mkOption {
-      type = lib.types.bool;
-      internal = true;
-      default = false;
-      description = ''
-        Whether to use the insecure default values of the secrets instead of
-        generated ones (e.g. in the NixOS VM and in tests).
-      '';
-    };
   };
 
   config = {
-    warnings = lib.optional (
-      cfg.useDefaultSecrets && componentsWithSecrets != { }
-    ) defaultSecretsWarning;
+    warnings = lib.optional (cfg.trial && componentsWithSecrets != { }) defaultSecretsWarning;
 
     systemd.services = lib.mkMerge [
       (lib.mapAttrs (componentName: component: {

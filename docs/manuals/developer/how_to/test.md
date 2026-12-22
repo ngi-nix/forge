@@ -1,21 +1,68 @@
 # How to test
 
-## How to test the UI
+## Forge backend
 
-There are two commands available to run the elm UI in the project devshell.
+Backend Forge tests are implemented in `tests/` directory and run as flake
+checks.
 
-- `forge-ui` serves the production UI locally.
-- `dev-ui` serves a UI with generated apps meant to be used for testing purposes
-  and for faster iteration on UI changes.
+App tests (`tests/apps/`):
 
-### Basic test
+- `tests-apps-eval` checks app configuration without building any app:
+  assertions for wrong recipes, option types, computed values and flake
+  outputs (`tests/apps/eval.nix`). It runs in seconds.
+- `tests-apps-features` runs a test app which uses all features of services
+  (`tests/apps/fixtures/features/recipe.nix`) in container and NixOS runtimes.
+- `tests-apps-deployment` deploys the same app with its NixOS module, as on a
+  real server (`tests/apps/deployment.nix`).
+
+Package tests (`tests/pkgs/`):
+
+- `tests-pkgs-eval` checks package configuration without building any
+  package: assertions, warnings, option types, sources, builders, test runners,
+  unfree packages and flake outputs (`tests/pkgs/eval.nix`). It runs in
+  seconds.
+- `tests-pkgs-features` builds a test package which uses features of package
+  builds (`tests/pkgs/fixtures/features/recipe.nix`) and runs its test with
+  bash runner.
+- `tests-pkgs-features-nixos` runs the same test with NixOS runner.
+
+To run tests, enter a project development environment first:
+
+```bash
+nix develop
+```
+
+Then, run all tests:
+
+```bash
+test-backend
+```
+
+Run only selected tests, or all tests of a group (`apps` or `pkgs`):
+
+```bash
+test-backend apps-eval
+test-backend apps-features apps-deployment
+test-backend apps
+test-backend pkgs
+```
+
+::: {note} `test-backend` is a shell wrapper around
+`nix build .#checks.<system>.tests-<name> --print-build-logs`.
+:::
+
+## Forge UI
+
+To run tests, enter a project development environment first:
+
+```bash
+nix develop
+```
 
 Run basic tests using [Playwright](https://playwright.dev/):
 
 ```bash
-dev-ui
-
-test-ui --project=chromium
+test-ui
 ```
 
 ::: {note} `test-ui` is a shell wrapper around `playwright test -c ui/tests/e2e`
@@ -30,25 +77,6 @@ without any extra arguments forwarded to that command.
 ```bash
 test-ui --project=chromium
 test-ui --project=firefox --project=mobile
-```
-
-- Run tests with a single worker
-
-```bash
-test-ui -j 1
-```
-
-- Open the playwright web UI to iterate on the tests
-
-```bash
-test-ui --ui
-test-ui --ui-host 127.0.0.1
-```
-
-- Run the tests using Forge production instance
-
-```bash
-env BASE_URL=https://ngi.nixos.org test-ui --ui-host 127.0.0.1
 ```
 
 ### Notes

@@ -31,16 +31,6 @@
         "vm"
       ];
 
-      isRunnable = t: (t.script or "") != "" && !(t.broken or false);
-
-      hasAppTests =
-        app:
-        (
-          isRunnable app.test.services
-          && (app.services.runtimes.container.enable || app.services.runtimes.nixos.enable)
-        )
-        || isRunnable app.test.programs;
-
       # Checks the templates provided by forge
       evalTemplate =
         name:
@@ -85,15 +75,13 @@
         ) (lib.filterAttrs (_: pkg: !pkg.broken && pkg.enable && !pkg.test.broken) config.forge.pkgs)
         # App tests (aggregate test linkFarm, only if runnable tests exist)
         // lib.concatMapAttrs (
-          appName: app:
+          appName: _:
           let
             package = config.packages."apps.${appName}" or null;
           in
-          lib.optionalAttrs
-            (package != null && hasAppTests app && package ? test && lib.isDerivation package.test)
-            {
-              "apps.${appName}.test" = lib.removeAttrs package.test subDrvs;
-            }
+          lib.optionalAttrs (package != null && package.forge.hasTests) {
+            "apps.${appName}.test" = lib.removeAttrs package.test subDrvs;
+          }
         ) (lib.filterAttrs (_: app: !app.broken && app.enable) config.forge.apps)
         # Dev shells
         // lib.concatMapAttrs (
