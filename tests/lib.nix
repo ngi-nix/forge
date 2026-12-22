@@ -42,6 +42,10 @@
   # Forge configuration for UI (`forge-config.json`), as built by Forge.
   inherit (self.lib) toUiConfig;
 
+  # Package of a package configuration, or its unfree warning stub (flake
+  # output of the package).
+  inherit (self.lib) handleUnfree;
+
   # Check which passes if `failures` (result of `lib.runTests`) is empty,
   # otherwise prints them and fails.
   mkEvalCheck =

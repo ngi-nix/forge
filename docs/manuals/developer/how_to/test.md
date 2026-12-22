@@ -15,6 +15,13 @@ App tests (`tests/apps/`):
 - `tests-apps-deployment` deploys the same app with its NixOS module, as on a
   real server (`tests/apps/deployment.nix`).
 
+Package tests (`tests/pkgs/`):
+
+- `tests-pkgs-eval` checks package configuration without building any
+  package: assertions, warnings, option types, sources, builders, test runners,
+  unfree packages and flake outputs (`tests/pkgs/eval.nix`). It runs in
+  seconds.
+
 To run tests, enter a project development environment first:
 
 ```bash
@@ -27,12 +34,13 @@ Then, run all tests:
 test-backend
 ```
 
-Run only selected tests, or all tests of a group (`apps`):
+Run only selected tests, or all tests of a group (`apps` or `pkgs`):
 
 ```bash
 test-backend apps-eval
 test-backend apps-features apps-deployment
 test-backend apps
+test-backend pkgs
 ```
 
 ::: {note} `test-backend` is a shell wrapper around
