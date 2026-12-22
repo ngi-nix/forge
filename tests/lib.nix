@@ -7,7 +7,8 @@
 }:
 let
   # Evaluates a separate Forge instance with `forgeModule` (recipes), like a
-  # Forge provider does. Returns its `config` and flake `packages`.
+  # Forge provider does. Returns its `config`, flake `packages`, and `unfree`
+  # packages (`legacyPackages.unfree`).
   #
   # With `importNixpkgs`, Forge imports Nixpkgs itself, with its own
   # configuration (eg. `forge.allowUnfree`). Otherwise it uses packages of this
@@ -41,6 +42,7 @@ let
     {
       inherit (outputs.allSystems.${system}) config;
       packages = outputs.packages.${system};
+      inherit (outputs.legacyPackages.${system}) unfree;
     };
 in
 {

@@ -293,7 +293,7 @@ let
 
   # Forge which imports Nixpkgs itself, with unfree packages allowed or not.
   # `unfree-forge` is marked unfree in Forge, `unfree-nixpkgs` runs an unfree
-  # package of Nixpkgs.
+  # package of Nixpkgs, `free` is not unfree.
   unfreeForge =
     allowUnfree:
     testLib.evalForgeWithNixpkgs (
@@ -301,6 +301,7 @@ let
       {
         inherit allowUnfree;
         apps = {
+          free = base;
           unfree-forge = lib.mkMerge [
             base
             { unfree = true; }
@@ -313,15 +314,21 @@ let
       }
     );
 
-  # Whether unfree apps evaluate, with their NixOS module in a NixOS system,
-  # and are not replaced by unfree warning.
+  denied = unfreeForge false;
+  allowed = unfreeForge true;
+
+  # Derivations of runtime outputs of an app.
+  runtimeDrvPaths = app: lib.mapAttrs (_: output: output.drvPath) { inherit (app) container vm; };
+
+  # Whether unfree apps of flake `outputs` evaluate, with their NixOS module in
+  # a NixOS system, and are not replaced by unfree warning.
   unfreeEvaluates =
-    allowUnfree:
+    outputs:
     lib.genAttrs [ "forge" "nixpkgs" ] (
       kind:
       let
         name = "unfree-${kind}";
-        app = (unfreeForge allowUnfree).packages."apps.${name}";
+        app = outputs."apps.${name}";
         system = pkgs.nixos {
           imports = [ app.nixosModules.trial ];
           system.stateVersion = lib.trivial.release;
@@ -514,14 +521,14 @@ testLib.mkEvalCheck "forge-tests-apps-eval" (
     # Unfree apps
     // {
       testUnfreeWithoutAllowUnfree = {
-        expr = unfreeEvaluates false;
+        expr = unfreeEvaluates denied.packages;
         expected = {
           forge = false;
           nixpkgs = false;
         };
       };
       testUnfreeWithAllowUnfree = {
-        expr = unfreeEvaluates true;
+        expr = unfreeEvaluates allowed.packages;
         expected = {
           forge = true;
           nixpkgs = true;
@@ -529,12 +536,35 @@ testLib.mkEvalCheck "forge-tests-apps-eval" (
       };
       testUnfreeIsReplacedByWarning = {
         expr = lib.mapAttrs (_: output: output.name) {
-          inherit ((unfreeForge false).packages."apps.unfree-forge") container vm;
+          inherit (denied.packages."apps.unfree-forge") container vm;
         };
         expected = {
           container = "empty-file";
           vm = "empty-file";
         };
+      };
+      testUnfreeOutputs = {
+        expr = unfreeEvaluates denied.unfree;
+        expected = {
+          forge = true;
+          nixpkgs = true;
+        };
+      };
+      testUnfreeOutputsWithAllowUnfree = {
+        expr = lib.genAttrs [ "unfree-forge" "unfree-nixpkgs" ] (
+          name: runtimeDrvPaths allowed.unfree."apps.${name}"
+        );
+        expected = lib.genAttrs [ "unfree-forge" "unfree-nixpkgs" ] (
+          name: runtimeDrvPaths allowed.packages."apps.${name}"
+        );
+      };
+      testFreeUnfreeOutputsAreSame = {
+        expr = runtimeDrvPaths denied.unfree."apps.free";
+        expected = runtimeDrvPaths denied.packages."apps.free";
+      };
+      testUnfreeOutputsHaveParameters = {
+        expr = (denied.unfree."apps.unfree-forge".override { port = 9090; }).config.parameters.port;
+        expected = 9090;
       };
     }
   )
