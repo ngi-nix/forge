@@ -288,7 +288,7 @@ let
   endpointNames = map (e: "${e.serviceName}.${e.endpointName}");
   ports = lib.mapAttrs (_: map (endpoint: endpoint.port));
 in
-testLib.mkEvalCheck "forge-tests-eval" (
+testLib.mkEvalCheck "forge-tests-apps-eval" (
   lib.runTests (
     # Assertions
     {

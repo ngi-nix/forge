@@ -1,4 +1,5 @@
-# Tests of Forge itself, as flake checks `tests-<name>`.
+# Tests of Forge itself, as flake checks `tests-apps-<name>` and
+# `tests-pkgs-<name>`.
 { self, ... }:
 {
   perSystem =
@@ -17,15 +18,15 @@
           system
           ;
       };
-      fixtures = testLib.evalForge { imports = [ ./fixtures/features/recipe.nix ]; };
-      features = fixtures.packages."apps.features";
+      appFixtures = testLib.evalForge { imports = [ ./apps/fixtures/features/recipe.nix ]; };
+      features = appFixtures.packages."apps.features";
     in
     {
       checks = {
-        tests-eval = import ./eval.nix { inherit lib pkgs testLib; };
-        tests-features = features.test;
+        tests-apps-eval = import ./apps/eval.nix { inherit lib pkgs testLib; };
+        tests-apps-features = features.test;
         # Without nested derivations, as other checks (see `flake/checks.nix`).
-        tests-deployment = lib.removeAttrs (import ./deployment.nix { inherit pkgs features; }) [
+        tests-apps-deployment = lib.removeAttrs (import ./apps/deployment.nix { inherit pkgs features; }) [
           "driver"
           "driverInteractive"
           "test"
