@@ -43,10 +43,8 @@ let
           # Do not require users to pin their own `inputs.nixpkgs`.
           _module.args.pkgs = lib.mkDefault (
             import forge-inputs.nixpkgs {
-              inherit (config.forge)
-                allowUnfree
-                crossSystem
-                ;
+              inherit (config.forge) crossSystem;
+              config.allowUnfree = config.forge.allowUnfree;
               inherit system;
             }
           );

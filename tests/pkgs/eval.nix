@@ -1,10 +1,11 @@
 # Evaluation tests of package configuration: assertions, warnings, option
-# types, sources, builders, test runners, unfree handling and flake outputs.
+# types, sources, builders, test runners, unfree packages and flake outputs.
 # No package is built.
 #
 # All packages are evaluated in one Forge instance. `good` is valid. Each wrong
 # package is `base` with one thing changed, and is named after what is wrong
-# with it.
+# with it. Unfree packages are evaluated in other instances, which import
+# Nixpkgs with unfree packages allowed or not.
 {
   lib,
   pkgs,
@@ -156,10 +157,6 @@ let
           base
           { broken = true; }
         ];
-        unfree = lib.mkMerge [
-          base
-          { unfree = true; }
-        ];
         test-broken = lib.mkMerge [
           base
           { test.broken = true; }
@@ -204,6 +201,39 @@ let
       };
     }
   );
+
+  # Forge which imports Nixpkgs itself, with unfree packages allowed or not.
+  # `unfree-forge` is marked unfree in Forge, `unfree-nixpkgs` depends on an
+  # unfree package of Nixpkgs.
+  unfreeForge =
+    allowUnfree:
+    testLib.evalForgeWithNixpkgs (
+      { pkgs, ... }:
+      {
+        inherit allowUnfree;
+        pkgs = {
+          unfree-forge = lib.mkMerge [
+            base
+            { unfree = true; }
+          ];
+          unfree-nixpkgs = lib.mkMerge [
+            base
+            { build.phases.build.packages.build.host = [ pkgs.unrar ]; }
+          ];
+        };
+      }
+    );
+  unfreePackages = allowUnfree: {
+    forge = (unfreeForge allowUnfree).packages."pkgs.unfree-forge";
+    nixpkgs = (unfreeForge allowUnfree).packages."pkgs.unfree-nixpkgs";
+  };
+
+  # Whether unfree packages evaluate, and are not replaced by unfree warning.
+  unfreeEvaluates =
+    allowUnfree:
+    lib.mapAttrs (_: package: !fails package.drvPath && package.name != "empty-file") (
+      unfreePackages allowUnfree
+    );
 
   packages = forge.config.forge.pkgs;
   package = name: forge.packages."pkgs.${name}";
@@ -423,21 +453,23 @@ testLib.mkEvalCheck "forge-tests-pkgs-eval" (
 
     # Unfree packages
     // {
-      testUnfreeIsReplacedWithoutAllowUnfree = {
-        expr = (package "unfree").drvPath == (derivation "unfree").drvPath;
-        expected = false;
+      testUnfreeWithoutAllowUnfree = {
+        expr = unfreeEvaluates false;
+        expected = {
+          forge = false;
+          nixpkgs = false;
+        };
       };
-      testUnfreeIsKeptWithAllowUnfree = {
-        expr =
-          (testLib.handleUnfree (
-            pkgs
-            // {
-              config = pkgs.config // {
-                allowUnfree = true;
-              };
-            }
-          ) packages.unfree).drvPath == (derivation "unfree").drvPath;
-        expected = true;
+      testUnfreeWithAllowUnfree = {
+        expr = unfreeEvaluates true;
+        expected = {
+          forge = true;
+          nixpkgs = true;
+        };
+      };
+      testUnfreeIsReplacedByWarning = {
+        expr = (unfreePackages false).forge.name;
+        expected = "empty-file";
       };
     }
   )
