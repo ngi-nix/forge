@@ -1,0 +1,8 @@
+--- a/features.in
++++ b/features.in
+@@ -2,4 +2,4 @@
+ # Prints what the package got from Forge build.
+ echo "greeting=@greeting@"
+ echo "version=@version@"
+-echo "patched=no"
++echo "patched=yes"

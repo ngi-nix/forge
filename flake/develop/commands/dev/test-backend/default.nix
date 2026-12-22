@@ -5,7 +5,7 @@
 writeShellApplication {
   name = "test-backend";
   text = ''
-    tests=(apps-eval apps-features apps-deployment pkgs-eval)
+    tests=(apps-eval apps-features apps-deployment pkgs-eval pkgs-features pkgs-features-nixos)
 
     if [ "''${1:-}" = "-h" ] || [ "''${1:-}" = "--help" ]; then
       echo "Usage: test-backend [TEST|GROUP...] [-- NIX-BUILD-ARGS...]"
