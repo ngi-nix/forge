@@ -141,6 +141,19 @@ forge.apps.my-app = {
 
 The application recipe sets the default values too, hence `lib.mkForce`.
 
+Some parameters set an environment variable of the services. You can change
+these without a rebuild. The file `/etc/forge/<app>/parameters.env` on the
+target machine lists them with their default values. Edit the file as `root`,
+then restart the services of the application:
+
+```bash
+echo "LOG_LEVEL=debug" >> /etc/forge/my-app/parameters.env
+systemctl restart my-service
+```
+
+A value in this file replaces the value from the NixOS configuration, also after
+a rebuild. The file can be read by all users, so do not write secrets in it.
+
 ### Reverse proxy
 
 If reverse proxy is used in the application, set domain name and accept the

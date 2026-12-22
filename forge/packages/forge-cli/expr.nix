@@ -27,7 +27,8 @@ let
   overriddenApp = forgeApp.override (
     forge.lib.parametersFromStrings {
       appName = app;
-      declaredParameters = forgeApp.config.parameters;
+      declaredParameters = forgeApp.config.parameterValues;
+      declaredTypes = lib.mapAttrs (_: parameter: parameter.type) forgeApp.config.environmentParameters;
       parameterStrings = lib.fromJSON parameters;
     }
   );

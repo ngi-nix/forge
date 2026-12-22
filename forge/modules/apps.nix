@@ -111,7 +111,7 @@
           override =
             newParameters:
             let
-              oldParameters = app.parameters;
+              oldParameters = app.parameterValues;
 
               # Assert that new parameters are declared by the app, with the same types.
               checkedParameters = forge-lib.checkParameters {

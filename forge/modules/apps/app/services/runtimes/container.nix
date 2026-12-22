@@ -45,11 +45,24 @@ let
     }
   ) app.services.components;
 
+  # A file here replaces the `process.configData` item with the same `path`.
+  configOverrideDir = "/config";
+
+  # The name of the image of a service component: `<app>-<service>`, or
+  # `<app>` if the service has the name of the app. `appImageReference` in
+  # `ui/src/Main/View/Page/App/Run.elm` uses the same rule.
+  imageName = serviceName: if serviceName == app.name then app.name else "${app.name}-${serviceName}";
+
   runners = lib.mapAttrs (
     serviceName: service:
     import ./lib/mk-service-runner.nix {
-      inherit lib pkgs service;
-      name = "${app.name}-${serviceName}";
+      inherit
+        lib
+        pkgs
+        service
+        configOverrideDir
+        ;
+      name = imageName serviceName;
       setup = config.components.${serviceName}.setup or "";
       generateSecrets = generateSecrets serviceName service;
       supervise = true;
@@ -61,7 +74,9 @@ let
     inherit
       componentsWithRuntimeValues
       componentsWithSecrets
+      configOverrideDir
       defaultSecretsWarning
+      imageName
       runners
       secretsDir
       ;

@@ -7,14 +7,40 @@
 }:
 { config, ... }:
 let
+  # Defined only if the reverse proxy is enabled.
+  runtimeValues = app.services.runtimeValues {
+    inherit (config.forge.apps.${app.name}.reverseProxy) domain;
+    port = config.forge.apps.${app.name}.reverseProxy.publicPort;
+  };
+
   replaceRuntimeValues = import ../../lib/replace-runtime-values.nix {
     inherit lib pkgs;
-    # Defined only if the reverse proxy is enabled.
-    values = app.services.runtimeValues {
-      inherit (config.forge.apps.${app.name}.reverseProxy) domain;
-      port = config.forge.apps.${app.name}.reverseProxy.publicPort;
-    };
+    values = runtimeValues;
   };
+
+  parametersFile = "/etc/forge/${app.name}/parameters.env";
+
+  toLine =
+    name: parameter:
+    "# ${name}="
+    + lib.optionalString (parameter.value != null) (
+      lib.escapeShellArg (replacePlaceholders (lib.generators.mkValueStringDefault { } parameter.value))
+    );
+
+  # A value can contain a placeholder of a runtime value.
+  replacePlaceholders = lib.replaceStrings (map (name: "@${name}@") (lib.attrNames runtimeValues)) (
+    lib.attrValues runtimeValues
+  );
+
+  parametersText = lib.concatLines (
+    [
+      "# Parameters of ${app.name}. Uncomment a line to change its value. Then restart the services:"
+      "# systemctl restart ${toString (lib.attrNames app.services.components)}"
+    ]
+    ++ lib.mapAttrsToList toLine app.environmentParameters
+  );
+
+  escapeTmpfilesArgument = lib.replaceStrings [ "\\" "%" "\n" ] [ "\\\\" "%%" "\\n" ];
 
   # Components which run as their own user, created for them (see `process.user`).
   componentsWithUser = lib.filterAttrs (
@@ -22,6 +48,12 @@ let
   ) app.services.components;
 in
 {
+  # Make the file only if it does not exist, to keep the changes of the user.
+  systemd.tmpfiles.rules = lib.optionals (app.environmentParameters != { }) [
+    "d ${dirOf parametersFile} 0755 root root -"
+    "f ${parametersFile} 0644 root root - ${escapeTmpfilesArgument parametersText}"
+  ];
+
   users.groups = lib.mapAttrs (_: _: { }) componentsWithUser;
 
   users.users = lib.mapAttrs (serviceName: _: {
@@ -43,7 +75,7 @@ in
     {
       description = "${app.name}: ${serviceName}";
       wantedBy = [ "default.target" ];
-      environment = service.process.environment // {
+      environment = service.process.environmentValues // {
         XDG_CONFIG_HOME = "/run/${runtimeDirectory}";
       };
       path = service.process.packages;
@@ -60,7 +92,9 @@ in
           Restart = "always";
           RestartSec = "1";
           RuntimeDirectory = runtimeDirectory;
-          PassEnvironment = lib.attrNames service.process.environment;
+          # The values in this file replace the values of `environment`.
+          EnvironmentFile = "-${parametersFile}";
+          PassEnvironment = lib.attrNames service.process.environmentValues;
           User = lib.mkDefault serviceName;
           Group = lib.mkDefault serviceName;
           StateDirectory = lib.removePrefix "/var/lib/" service.process.stateDir;

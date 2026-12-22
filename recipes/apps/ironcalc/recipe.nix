@@ -54,16 +54,22 @@ in
         value = 8000;
         description = "Port of the IronCalc web interface.";
       };
+      IRONCALC_DB_PATH = {
+        value = "/var/lib/ironcalc/ironcalc.sqlite";
+        description = "Path of the SQLite database. The service creates the database if it does not exist.";
+        environment = true;
+      };
+      ROCKET_ADDRESS = {
+        value = "0.0.0.0";
+        description = "IP address on which the web server listens.";
+        environment = true;
+      };
     };
 
     services = {
       components.ironcalc = {
         process.command = lib.getExe pkgs.ironcalc;
-        process.environment = {
-          ROCKET_ADDRESS = "0.0.0.0";
-          ROCKET_PORT = app.parameters.port;
-          IRONCALC_DB_PATH = "/var/lib/ironcalc/ironcalc.sqlite";
-        };
+        process.environment.ROCKET_PORT = app.parameters.port;
         endpoints = {
           web = {
             port = app.parameters.port;

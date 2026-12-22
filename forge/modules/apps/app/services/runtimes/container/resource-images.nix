@@ -10,6 +10,7 @@
   system,
 
   app,
+  imageName,
   ...
 }:
 lib.mapAttrs (
@@ -59,7 +60,7 @@ lib.mapAttrs (
     '';
     tag = forge-lib.nixStoreHash initScript;
     stream = pkgs.dockerTools.streamLayeredImage {
-      name = "${app.name}-${name}";
+      name = imageName name;
       inherit tag;
       contents = [ initScript ];
       config = {

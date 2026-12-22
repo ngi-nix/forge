@@ -1,6 +1,7 @@
 {
   forge-lib,
   config,
+  lib,
   pkgs,
   ...
 }:
@@ -106,6 +107,11 @@ in
         value = 8080;
         description = "Internal port of the Ties web interface, served by the reverse proxy.";
       };
+      TIES_BASE_URL = {
+        value = app.services.reverseProxy.publicUrl;
+        description = "Public URL of this instance.";
+        environment = true;
+      };
     };
 
     services = {
@@ -114,15 +120,14 @@ in
           command = pkgs.ties;
 
           environment.ADMIN_USERNAME = "admin";
-
           argv = [
             "start"
             "--database-url"
             "postgresql://postgres@database/postgres"
-            "--base-url"
-            app.services.reverseProxy.publicUrl
             "--listen"
             "0.0.0.0:${toString app.parameters.port}" # accept connections from outside the container
+            "--base-url"
+            "$TIES_BASE_URL"
           ];
         };
         secrets.admin-password = {
@@ -164,6 +169,19 @@ in
         };
       };
     };
+
+    test.services.nixosConfig = {
+      environment.variables.TIES_BASE_URL = "http://ties.test";
+    };
+
+    test.services.containerScript = ''
+      logs=$(podman logs ties_ties_1 2>&1)
+      grep --fixed-strings -- "--base-url http://ties.test" <<<"$logs"
+      podman inspect --format '{{ index .Config.Labels "ngi-forge.environment" }}' ties_ties_1 |
+        grep --fixed-strings TIES_BASE_URL
+      # The arguments replace `start ...`. Thus, `--help` without `start` shows no `--listen`.
+      podman run --rm --network none localhost/ties:latest start --help | grep --fixed-strings -- --listen
+    '';
 
     test.services.script = ''
       # Wait for Ties to become ready, through the reverse proxy, with a
