@@ -85,4 +85,4 @@ lib.mapAttrs (
     inherit tag stream;
     copyToArchive = tar: "${stream} 2>/dev/null > ${tar}";
   }
-) app.services.result.enabledResources
+) app.services.derived.enabledResources

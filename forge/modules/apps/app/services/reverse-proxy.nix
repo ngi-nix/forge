@@ -36,7 +36,7 @@ in
       internal = true;
       readOnly = true;
       type = lib.types.bool;
-      default = app.services.result.proxiedEndpoints != [ ];
+      default = app.services.derived.proxiedEndpoints != [ ];
       defaultText = lib.literalMD "`true` if any endpoint sets `proxy.path`";
       description = ''
         Whether the HTTPS reverse proxy is enabled. It is enabled if any endpoint

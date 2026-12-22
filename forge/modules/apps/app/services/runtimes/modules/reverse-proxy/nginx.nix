@@ -94,7 +94,7 @@ in
                   proxy_set_header X-Forwarded-Server $hostname;
                 '';
               }
-            ) app.services.result.proxiedEndpoints
+            ) app.services.derived.proxiedEndpoints
           );
         };
       };

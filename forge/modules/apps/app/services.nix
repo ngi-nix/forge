@@ -77,7 +77,9 @@ in
       description = "HTTPS reverse proxy of the endpoints which set `proxy.path`.";
     };
 
-    result.enabledResources = lib.mkOption {
+    # Values derived from the configuration above, read by runtimes and UI.
+    # Not to be confused with what runtimes build (`runtimes/*/results.nix`).
+    derived.enabledResources = lib.mkOption {
       internal = true;
       readOnly = true;
       type = lib.types.raw;
@@ -89,7 +91,7 @@ in
       description = "Enabled resources, including the reverse proxy, by name.";
     };
 
-    result.proxiedEndpoints = lib.mkOption {
+    derived.proxiedEndpoints = lib.mkOption {
       internal = true;
       readOnly = true;
       type = lib.types.raw;
@@ -100,7 +102,7 @@ in
       '';
     };
 
-    result.exposedEndpoints = lib.mkOption {
+    derived.exposedEndpoints = lib.mkOption {
       internal = true;
       readOnly = true;
       type = lib.types.raw;
@@ -109,7 +111,7 @@ in
         lib.sortOn (endpoint: endpoint.port) (
           lib.filter (endpoint: endpoint.proxy.path == null) (lib.attrValues service.endpoints)
         )
-      ) (config.components // config.result.enabledResources);
+      ) (config.components // config.derived.enabledResources);
       description = ''
         Endpoints exposed by the service components and enabled resources, by name,
         sorted by port. Endpoints proxied by the reverse proxy are internal, hence
@@ -144,9 +146,9 @@ in
         lib.attrNames containerRuntime.resources
       );
 
-      allEndpoints = endpointsOf (config.components // config.result.enabledResources);
+      allEndpoints = endpointsOf (config.components // config.derived.enabledResources);
       exposedEndpoints = lib.filter (e: !isProxied e) allEndpoints;
-      inherit (config.result) proxiedEndpoints;
+      inherit (config.derived) proxiedEndpoints;
 
       endpointName = e: "${e.serviceName}.${e.endpointName}";
       endpointNames = map endpointName;
