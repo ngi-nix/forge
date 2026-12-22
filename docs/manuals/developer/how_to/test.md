@@ -21,6 +21,10 @@ Package tests (`tests/pkgs/`):
   package: assertions, warnings, option types, sources, builders, test runners,
   unfree packages and flake outputs (`tests/pkgs/eval.nix`). It runs in
   seconds.
+- `tests-pkgs-features` builds a test package which uses features of package
+  builds (`tests/pkgs/fixtures/features/recipe.nix`) and runs its test with
+  bash runner.
+- `tests-pkgs-features-nixos` runs the same test with NixOS runner.
 
 To run tests, enter a project development environment first:
 

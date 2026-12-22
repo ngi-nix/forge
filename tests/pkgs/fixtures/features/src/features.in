@@ -1,0 +1,5 @@
+#!/bin/sh
+# Prints what the package got from Forge build.
+echo "greeting=@greeting@"
+echo "version=@version@"
+echo "patched=no"
