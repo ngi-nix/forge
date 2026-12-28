@@ -19,7 +19,10 @@ in
   pkgs.qlever-control = {
     build.builders.identity = {
       enable = true;
-      derivation = pkgs.pkgsOriginal.qlever-control;
+      # TODO remove once https://github.com/NixOS/nixpkgs/pull/607569 is available
+      derivation = pkgs.pkgsOriginal.qlever-control.overridePythonAttrs {
+        pname = "qlever";
+      };
     };
   };
   apps.qlever = {
