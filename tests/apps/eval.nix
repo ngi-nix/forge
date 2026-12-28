@@ -283,6 +283,14 @@ let
     lib.optionAttrSetToDocList (nixos false).options.forge.apps.good
   );
 
+  # NixOS options of `good` app which a deployment can set, i.e. not internal.
+  # `visible` is not always a bool.
+  nixosDeployableOptionNames = map (option: option.name) (
+    lib.filter (option: option.visible != false && !option.internal) (
+      lib.optionAttrSetToDocList (nixos false).options.forge.apps.good
+    )
+  );
+
   inherit (apps.good) services;
   endpointNames = map (e: "${e.serviceName}.${e.endpointName}");
   ports = lib.mapAttrs (_: map (endpoint: endpoint.port));
@@ -397,6 +405,10 @@ testLib.mkEvalCheck "forge-tests-apps-eval" (
           ];
           wrong = [ ];
         };
+      };
+      testNixosDeployOptionsAreUiDeployOptions = {
+        expr = lib.subtractLists (map (option: option.name) uiDeployOptions) nixosDeployableOptionNames;
+        expected = [ ];
       };
     }
 
