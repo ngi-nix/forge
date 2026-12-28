@@ -60,7 +60,7 @@ let
   '';
 
   run-container = pkgs.writeShellScriptBin "run-container" ''
-    ${lib.getExe run-podman} "$@"
+    exec ${lib.getExe run-podman} "$@"
   '';
 in
 lib.warnIf (trial && componentsWithSecrets != { }) defaultSecretsWarning pkgs.symlinkJoin {
