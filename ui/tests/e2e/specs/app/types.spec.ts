@@ -44,6 +44,36 @@ test.describe("App Types Filtering", () => {
     expect(await getVisibleAppResultsCount(page)).toEqual(initialResultsCount);
   });
 
+  test("changing type while searching filters all matching apps", async ({ page }) => {
+    await page.goto("./apps");
+    await expect(page.getByTestId("app-result").first()).toBeVisible();
+
+    const searchInput = page.getByTestId("main-search-bar");
+    await searchInput.fill("mock");
+    await page.waitForTimeout(500);
+    const searchResultsCount = await getVisibleAppResultsCount(page);
+
+    const dropdownButton = page.getByTestId("type-dropdown-button");
+    await dropdownButton.click();
+    await page.getByTestId("type-filter-cli").click();
+    await expect(dropdownButton).toContainText("Type: CLI Applications");
+    const cliResultsCount = await getVisibleAppResultsCount(page);
+
+    await dropdownButton.click();
+    await page.getByTestId("type-filter-desktop").click();
+    await expect(dropdownButton).toContainText("Type: Desktop Applications");
+    // Desktop and CLI applications don't overlap
+    expect(cliResultsCount + (await getVisibleAppResultsCount(page))).toBeLessThanOrEqual(searchResultsCount);
+    for (const el of await page.getByTestId("app-result").all()) {
+      if (await el.isVisible()) await expect(el.getByText("program", { exact: true })).toBeVisible();
+    }
+
+    await dropdownButton.click();
+    await page.getByTestId("type-filter-all").click();
+    await expect(dropdownButton).toHaveText("Type: All");
+    expect(await getVisibleAppResultsCount(page)).toEqual(searchResultsCount);
+  });
+
   test("Escape key closes the type dropdown", async ({ page }) => {
     await page.goto("./apps");
     await page.getByTestId("type-dropdown-button").click();

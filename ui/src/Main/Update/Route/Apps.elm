@@ -56,8 +56,19 @@ updateRouteApps route =
                         model.model_page
                         (\page ->
                             case page of
+                                -- Previous results are filtered by category and type too,
+                                -- so they can be reused only if these are the same.
                                 Page_Apps pageApps ->
-                                    Just ( pageApps.pageApps_route.routeApps_search, pageApps.pageApps_pagination.pagePagination_list )
+                                    if
+                                        pageApps.pageApps_route.routeApps_category
+                                            == route.routeApps_category
+                                            && pageApps.pageApps_route.routeApps_type
+                                            == route.routeApps_type
+                                    then
+                                        Just ( pageApps.pageApps_route.routeApps_search, pageApps.pageApps_pagination.pagePagination_list )
+
+                                    else
+                                        Nothing
 
                                 _ ->
                                     Nothing
