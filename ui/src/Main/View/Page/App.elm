@@ -580,9 +580,8 @@ viewPageAppConfiguration model pageApp =
                             route =
                                 Route_Apps { defaultRouteApps | routeApps_type = Just appType }
                         in
-                        a
-                            [ class "has-tooltip d-inline-block me-1 text-decoration-none"
-                            , attribute "data-testid" ("runtime-link-" ++ showAppRuntimeId r)
+                        viewRuntimeLink
+                            [ attribute "data-testid" ("runtime-link-" ++ showAppRuntimeId r)
                             , href (routeToString route)
                             , custom "click"
                                 (Decode.succeed
@@ -592,13 +591,8 @@ viewPageAppConfiguration model pageApp =
                                     }
                                 )
                             ]
-                            [ span [ class "badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle" ]
-                                [ text (showAppRuntime r |> String.toLower) ]
-                            , div [ class "tooltip bs-tooltip-top", attribute "role" "tooltip" ]
-                                [ div [ class "tooltip-inner" ]
-                                    [ text (showAppRuntimeDescription r ++ ". Show other " ++ (appType |> showAppType |> String.toLower) ++ ".") ]
-                                ]
-                            ]
+                            (showAppRuntimeDescription r ++ ". Show other " ++ (appType |> showAppType |> String.toLower) ++ ".")
+                            r
                     )
             )
         , let
