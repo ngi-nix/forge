@@ -544,8 +544,8 @@ showAppRuntimeDescription r =
 {-| Type of application, to filter apps by the runtimes that they supply.
 -}
 type AppType
-    = AppType_Desktop
-    | AppType_Cli
+    = AppType_Cli
+    | AppType_Desktop
     | AppType_Service
 
 
@@ -564,11 +564,11 @@ too are desktop applications.
 hasAppType : AppType -> App -> Bool
 hasAppType t app =
     case t of
-        AppType_Desktop ->
-            hasAppRuntime AppRuntime_Program app
-
         AppType_Cli ->
             hasAppRuntime AppRuntime_Shell app && not (hasAppRuntime AppRuntime_Program app)
+
+        AppType_Desktop ->
+            hasAppRuntime AppRuntime_Program app
 
         AppType_Service ->
             hasAppRuntime AppRuntime_Container app || hasAppRuntime AppRuntime_NixOS app
@@ -600,11 +600,11 @@ appTypeOfRuntime app r =
 showAppType : AppType -> String
 showAppType t =
     case t of
-        AppType_Desktop ->
-            "Desktop Applications"
-
         AppType_Cli ->
             "CLI Applications"
+
+        AppType_Desktop ->
+            "Desktop Applications"
 
         AppType_Service ->
             "Services"
@@ -615,11 +615,11 @@ showAppType t =
 showAppTypeId : AppType -> String
 showAppTypeId t =
     case t of
-        AppType_Desktop ->
-            "desktop"
-
         AppType_Cli ->
             "cli"
+
+        AppType_Desktop ->
+            "desktop"
 
         AppType_Service ->
             "service"
@@ -633,11 +633,11 @@ readAppTypeId s =
 showAppTypeDescription : AppType -> String
 showAppTypeDescription t =
     case t of
-        AppType_Desktop ->
-            "Applications that supply a program runtime"
-
         AppType_Cli ->
             "Applications that supply only a shell runtime"
+
+        AppType_Desktop ->
+            "Applications that supply a program runtime"
 
         AppType_Service ->
             "Applications that supply a container or NixOS runtime"
