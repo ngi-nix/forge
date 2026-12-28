@@ -269,8 +269,7 @@ let
   nixos =
     trial:
     pkgs.nixos {
-      imports = [ (package "good").nixosModules.default ];
-      forge.apps.good.trial = trial;
+      imports = [ (package "good").nixosModules.${if trial then "trial" else "default"} ];
       system.stateVersion = lib.trivial.release;
     };
 

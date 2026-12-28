@@ -17,10 +17,12 @@
 let
   enabledResources = app.services.derived.enabledResources;
 
-  # NixOS module of the app (`nixosModules.default` output).
-  nixosModule = {
+  # NixOS module of the app, for a deployment or, with `trial`, for trying the
+  # app: default secrets and a self-signed certificate. `trial` is a read-only
+  # option (`../modules/trial.nix`), so it is passed when importing the module.
+  mkModule = trial: {
     imports = [
-      (lib.modules.importApply ../modules/trial.nix args)
+      (lib.modules.importApply ../modules/trial.nix (args // { inherit trial; }))
       (lib.modules.importApply ./modules/firewall.nix args)
       (lib.modules.importApply ./modules/setup.nix args)
       (lib.modules.importApply ./modules/services.nix args)
@@ -44,12 +46,11 @@ let
     );
   };
 
-  # The same module with trial enabled: default secrets and a self-signed
-  # certificate.
-  trialModule = {
-    imports = [ nixosModule ];
-    forge.apps.${app.name}.trial = true;
-  };
+  # NixOS module of the app (`nixosModules.default` output).
+  nixosModule = mkModule false;
+
+  # The same module with trial enabled (`nixosModules.trial` output).
+  trialModule = mkModule true;
 
   vm = forge-inputs.nixpkgs.lib.nixosSystem {
     inherit system;
@@ -66,7 +67,7 @@ in
   };
 
   trial = {
-    # Used by the NixOS test.
+    # Used by the NixOS test and `nixosModules.trial`.
     module = trialModule;
 
     # NixOS virtual machine which runs the app (`vm` output).
