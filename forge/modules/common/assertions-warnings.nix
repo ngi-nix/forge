@@ -8,6 +8,13 @@
           modules = [
             {
               options = {
+                id = lib.mkOption {
+                  type = lib.types.nonEmptyStr;
+                  description = ''
+                    Stable identifier of the assertion, shown as `[<id>]` before
+                    its message. Tests match on it, so messages can be reworded.
+                  '';
+                };
                 condition = lib.mkOption {
                   type = lib.types.bool;
                   description = "Condition that must be true for the assertion to pass.";
@@ -34,6 +41,7 @@
       example = lib.literalExpression ''
         [
           {
+            id = "packages.missing";
             condition = config.forge.packages != { };
             message = "At least one package must be defined.";
           }

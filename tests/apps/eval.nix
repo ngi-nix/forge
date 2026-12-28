@@ -46,32 +46,31 @@ let
 
   web = config: { services.components.web = config; };
 
-  # Wrong apps which must fail exactly one assertion, with a part of its
-  # message.
+  # Wrong apps which must fail exactly one assertion, identified by its id.
   failingAssertions = {
     unknown-depends-on = {
       config = web { dependsOn = [ "nope" ]; };
-      message = "dependsOn references unknown components";
+      id = "services.components.web.dependsOn.unknown";
     };
     clashing-names = {
       config.services.resources.web = { };
-      message = "names clash with services.components names";
+      id = "services.resources.name.clashing";
     };
     invalid-resource-name = {
       config.services.resources.my_db = { };
-      message = "services.resources have invalid names";
+      id = "services.resources.name.invalid";
     };
     resource-name-with-leading-digit = {
       config.services.resources."1db" = { };
-      message = "services.resources have invalid names";
+      id = "services.resources.name.invalid";
     };
     unknown-container-component = {
       config.services.runtimes.container.components.nope = { };
-      message = "container.components references unknown components";
+      id = "services.runtimes.container.components.unknown";
     };
     unknown-container-resource = {
       config.services.runtimes.container.resources.nope = { };
-      message = "container.resources references unknown resources";
+      id = "services.runtimes.container.resources.unknown";
     };
     clashing-ports = {
       config.services.components.other = {
@@ -81,7 +80,7 @@ let
           forwardedPort = 9101;
         };
       };
-      message = "services endpoints use the same port";
+      id = "services.endpoints.port.clashing";
     };
     clashing-forwarded-ports = {
       config = web {
@@ -90,7 +89,7 @@ let
           forwardedPort = 9100;
         };
       };
-      message = "services endpoints use the same forwarded port";
+      id = "services.endpoints.forwardedPort.clashing";
     };
     proxied-udp = {
       config = web {
@@ -100,7 +99,7 @@ let
           proxy.path = "/dns";
         };
       };
-      message = "can't be proxied";
+      id = "services.endpoints.proxy.unsupported";
     };
     clashing-proxy-paths = {
       config = web {
@@ -109,7 +108,7 @@ let
           proxy.path = "/";
         };
       };
-      message = "services endpoints use the same `proxy.path`";
+      id = "services.endpoints.proxy.path.clashing";
     };
     strip-prefix-without-slash = {
       config = web {
@@ -119,22 +118,22 @@ let
           proxy.stripPrefix = true;
         };
       };
-      message = "must have `proxy.path` ending with `/`";
+      id = "services.endpoints.proxy.stripPrefix.invalid";
     };
     reserved-reverse-proxy = {
       config.services.resources.reverse-proxy = { };
-      message = "reverse-proxy is reserved";
+      id = "services.resources.reverse-proxy.reserved";
     };
     program-without-main-package = {
       config.programs.runtimes.program.enable = true;
-      message = "requires programs.mainPackage to be set";
+      id = "programs.runtimes.program.without-mainPackage";
     };
     main-package-without-main-program = {
       config.programs = {
         runtimes.program.enable = true;
         mainPackage = pkgs.emptyFile;
       };
-      message = "is missing the meta.mainProgram attribute";
+      id = "programs.mainPackage.without-mainProgram";
     };
   };
 
@@ -246,16 +245,16 @@ let
   apps = forge.config.forge.apps;
   package = name: forge.packages."apps.${name}";
 
-  failedMessages = app: map (a: a.message) (lib.filter (a: !a.condition) app.assertions);
+  failedIds = app: map (a: a.id) (lib.filter (a: !a.condition) app.assertions);
 
-  # `message` if it is a part of the only failed assertion of `app`, otherwise
-  # all failed messages, to show them in the test failure.
+  # `id` if it is the id of the only failed assertion of `app`, otherwise all
+  # failed ids, to show them in the test failure.
   onlyFailure =
-    message: app:
+    id: app:
     let
-      messages = failedMessages app;
+      ids = failedIds app;
     in
-    if lib.length messages == 1 && lib.hasInfix message (lib.head messages) then message else messages;
+    if ids == [ id ] then id else ids;
 
   fails = value: !(builtins.tryEval (lib.deepSeq value value)).success;
 
@@ -300,7 +299,7 @@ testLib.mkEvalCheck "forge-tests-apps-eval" (
     # Assertions
     {
       testGoodAppHasNoFailedAssertions = {
-        expr = failedMessages apps.good;
+        expr = failedIds apps.good;
         expected = [ ];
       };
       testWrongAppFailsToEvaluate = {
@@ -311,8 +310,8 @@ testLib.mkEvalCheck "forge-tests-apps-eval" (
     // lib.mapAttrs' (
       name: case:
       lib.nameValuePair "testAssertion-${name}" {
-        expr = onlyFailure case.message apps.${name};
-        expected = case.message;
+        expr = onlyFailure case.id apps.${name};
+        expected = case.id;
       }
     ) failingAssertions
 

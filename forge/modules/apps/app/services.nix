@@ -216,6 +216,7 @@ in
         unknownDependsOn = lib.subtractLists componentNames component.dependsOn;
       in
       {
+        id = "services.components.${componentName}.dependsOn.unknown";
         condition = unknownDependsOn == [ ];
         message = ''
           App '${app.name}': services.components.${componentName}.dependsOn references unknown components: ${prettyPrint unknownDependsOn}.
@@ -225,6 +226,7 @@ in
     ) config.components
     ++ [
       {
+        id = "services.resources.name.invalid";
         condition = invalidResourceNames == [ ];
         message = ''
           App '${app.name}': services.resources have invalid names: ${prettyPrint invalidResourceNames}.
@@ -232,6 +234,7 @@ in
         '';
       }
       {
+        id = "services.resources.name.clashing";
         condition = clashingNames == [ ];
         message = ''
           App '${app.name}': services.resources names clash with services.components names: ${prettyPrint clashingNames}.
@@ -239,6 +242,7 @@ in
         '';
       }
       {
+        id = "services.runtimes.container.components.unknown";
         condition = unknownContainerComponents == [ ];
         message = ''
           App '${app.name}': services.runtimes.container.components references unknown components: ${prettyPrint unknownContainerComponents}.
@@ -246,6 +250,7 @@ in
         '';
       }
       {
+        id = "services.runtimes.container.resources.unknown";
         condition = unknownContainerResources == [ ];
         message = ''
           App '${app.name}': services.runtimes.container.resources references unknown resources: ${prettyPrint unknownContainerResources}.
@@ -253,6 +258,7 @@ in
         '';
       }
       {
+        id = "services.endpoints.port.clashing";
         condition = config.runtimes.nixos.enable -> clashingPorts == [ ];
         message = ''
           App '${app.name}': services endpoints use the same port: ${prettyPrint clashingPorts}.
@@ -260,6 +266,7 @@ in
         '';
       }
       {
+        id = "services.endpoints.forwardedPort.clashing";
         condition = clashingForwardedPorts == [ ];
         message = ''
           App '${app.name}': services endpoints use the same forwarded port: ${prettyPrint clashingForwardedPorts}.
@@ -267,6 +274,7 @@ in
         '';
       }
       {
+        id = "services.endpoints.proxy.unsupported";
         condition = invalidProxiedEndpoints == [ ];
         message = ''
           App '${app.name}': services endpoints with `proxy.path` can't be proxied: ${prettyPrint invalidProxiedEndpoints}.
@@ -274,18 +282,21 @@ in
         '';
       }
       {
+        id = "services.endpoints.proxy.path.clashing";
         condition = clashingProxyPaths == [ ];
         message = ''
           App '${app.name}': services endpoints use the same `proxy.path`: ${prettyPrint clashingProxyPaths}.
         '';
       }
       {
+        id = "services.endpoints.proxy.stripPrefix.invalid";
         condition = invalidStripPrefixEndpoints == [ ];
         message = ''
           App '${app.name}': services endpoints with `proxy.stripPrefix` must have `proxy.path` ending with `/`: ${prettyPrint invalidStripPrefixEndpoints}.
         '';
       }
       {
+        id = "services.resources.reverse-proxy.reserved";
         condition = !(config.resources ? reverse-proxy);
         message = ''
           App '${app.name}': services.resources.reverse-proxy is reserved for the HTTPS reverse proxy.

@@ -264,6 +264,7 @@
       in
       [
         {
+          id = "source.missing";
           condition =
             !(
               config.source.git == null
@@ -277,6 +278,7 @@
           '';
         }
         {
+          id = "build.builders.clashing";
           condition = enabledBuildersCount <= 1;
           message = ''
             Package '${config.pname}': only one builder can be enabled at a time.
@@ -284,6 +286,7 @@
           '';
         }
         {
+          id = "build.builders.none";
           condition = enabledBuildersCount != 0;
           message = ''
             Package '${config.pname}': one of builder options must be enabled.
