@@ -38,7 +38,7 @@ appInCategory category app =
 -}
 appHasType : Maybe AppType -> App -> Bool
 appHasType appType app =
-    appType |> Maybe.map (\t -> appTypeRuntimes t |> List.any (\r -> hasAppRuntime r app)) |> Maybe.withDefault True
+    appType |> Maybe.map (\t -> isAppType t app) |> Maybe.withDefault True
 
 
 decodeApp : Decoder App
@@ -557,29 +557,38 @@ listAppType =
     ]
 
 
-{-| The runtimes of the type. An app has the type if it supplies one of them.
+{-| Whether the app has the type, by the runtimes that it supplies. CLI
+applications supply only a shell runtime, apps which supply a program runtime
+too are desktop applications.
 -}
-appTypeRuntimes : AppType -> List AppRuntime
-appTypeRuntimes t =
+isAppType : AppType -> App -> Bool
+isAppType t app =
     case t of
         AppType_Desktop ->
-            [ AppRuntime_Program ]
+            hasAppRuntime AppRuntime_Program app
 
         AppType_Cli ->
-            [ AppRuntime_Shell ]
+            hasAppRuntime AppRuntime_Shell app && not (hasAppRuntime AppRuntime_Program app)
 
         AppType_Service ->
-            [ AppRuntime_Container, AppRuntime_NixOS ]
+            hasAppRuntime AppRuntime_Container app || hasAppRuntime AppRuntime_NixOS app
 
 
-appTypeOfRuntime : AppRuntime -> AppType
-appTypeOfRuntime r =
+{-| Type of the app given by one of its runtimes. A shell runtime of an app
+which supplies a program runtime too is a part of a desktop application.
+-}
+appTypeOfRuntime : App -> AppRuntime -> AppType
+appTypeOfRuntime app r =
     case r of
         AppRuntime_Program ->
             AppType_Desktop
 
         AppRuntime_Shell ->
-            AppType_Cli
+            if hasAppRuntime AppRuntime_Program app then
+                AppType_Desktop
+
+            else
+                AppType_Cli
 
         AppRuntime_Container ->
             AppType_Service
@@ -623,9 +632,15 @@ readAppTypeId s =
 
 showAppTypeDescription : AppType -> String
 showAppTypeDescription t =
-    "Applications that supply a "
-        ++ (appTypeRuntimes t |> List.map (showAppRuntime >> String.toLower) |> String.join " or ")
-        ++ " runtime"
+    case t of
+        AppType_Desktop ->
+            "Applications that supply a program runtime"
+
+        AppType_Cli ->
+            "Applications that supply only a shell runtime"
+
+        AppType_Service ->
+            "Applications that supply a container or NixOS runtime"
 
 
 type alias AppLinks =

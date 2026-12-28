@@ -26,8 +26,12 @@ test.describe("App Types Filtering", () => {
     await expect(dropdownButton).toContainText("Type: CLI Applications");
 
     expect(await getVisibleAppResultsCount(page)).toBeGreaterThan(0);
+    // CLI applications supply only a shell runtime
     for (const el of await page.getByTestId("app-result").all()) {
-      if (await el.isVisible()) await expect(el).toContainText("shell");
+      if (await el.isVisible()) {
+        await expect(el.getByText("shell", { exact: true })).toBeVisible();
+        await expect(el.getByText("program", { exact: true })).toHaveCount(0);
+      }
     }
 
     // The clear button shows on hover
