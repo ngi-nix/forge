@@ -12,11 +12,24 @@ import Main.Update.Types exposing (..)
 viewRuntimeBadge : AppRuntime -> Html Update
 viewRuntimeBadge runtime =
     Html.span [ class "has-tooltip d-inline-block me-1", stopPropagationOn "click" (Json.Decode.succeed ( Update_NoOp, True )) ]
-        [ Html.span [ class "badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle" ] [ Html.text (showAppRuntime runtime |> String.toLower) ]
-        , div [ class "tooltip bs-tooltip-top", attribute "role" "tooltip" ]
-            [ div [ class "tooltip-inner" ] [ Html.text (showAppRuntimeDescription runtime) ]
-            ]
+        (viewRuntimeBadgeContent (showAppRuntimeDescription runtime) runtime)
+
+
+{-| Runtime badge which is a link, with `attributes` of the link.
+-}
+viewRuntimeLink : List (Attribute Update) -> String -> AppRuntime -> Html Update
+viewRuntimeLink attributes tooltip runtime =
+    Html.a (class "has-tooltip d-inline-block me-1 text-decoration-none" :: attributes)
+        (viewRuntimeBadgeContent tooltip runtime)
+
+
+viewRuntimeBadgeContent : String -> AppRuntime -> List (Html Update)
+viewRuntimeBadgeContent tooltip runtime =
+    [ Html.span [ class "badge rounded-pill bg-primary-subtle text-primary-emphasis border border-primary-subtle" ] [ Html.text (showAppRuntime runtime |> String.toLower) ]
+    , div [ class "tooltip bs-tooltip-top", attribute "role" "tooltip" ]
+        [ div [ class "tooltip-inner" ] [ Html.text tooltip ]
         ]
+    ]
 
 
 viewBrokenBadge : Html Update
