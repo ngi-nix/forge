@@ -9,7 +9,8 @@
   pkgs.alive2 = {
     build.builders.identity = {
       enable = true;
-      derivation = pkgs.pkgsOriginal.alive2;
+      # TODO remove once https://github.com/NixOS/nixpkgs/pull/608292 is available
+      derivation = pkgs.callPackage ../../_nixpkgs/alive2/package.nix { };
     };
   };
   apps.alive2 = {
