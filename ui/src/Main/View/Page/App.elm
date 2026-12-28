@@ -575,7 +575,7 @@ viewPageAppConfiguration model pageApp =
                     (\r ->
                         let
                             route =
-                                Route_Apps { defaultRouteApps | routeApps_type = Just (appTypeOfRuntime r) }
+                                Route_Apps { defaultRouteApps | routeApps_type = Just (appTypeOfRuntime pageApp.pageApp_app r) }
                         in
                         a
                             [ class "has-tooltip d-inline-block me-1 text-decoration-none"
@@ -593,7 +593,7 @@ viewPageAppConfiguration model pageApp =
                                 [ text (showAppRuntime r |> String.toLower) ]
                             , div [ class "tooltip bs-tooltip-top", attribute "role" "tooltip" ]
                                 [ div [ class "tooltip-inner" ]
-                                    [ text (showAppRuntimeDescription r ++ ". Show other " ++ (appTypeOfRuntime r |> showAppType |> String.toLower) ++ ".") ]
+                                    [ text (showAppRuntimeDescription r ++ ". Show other " ++ (appTypeOfRuntime pageApp.pageApp_app r |> showAppType |> String.toLower) ++ ".") ]
                                 ]
                             ]
                     )
