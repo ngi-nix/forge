@@ -4,6 +4,7 @@
   pkgs,
   self-inputs,
   forge-inputs,
+  bombon,
   system,
   ...
 }:
@@ -23,7 +24,7 @@ in
       specialArgs = {
         inherit system forgeConfig;
         inputs = self-inputs;
-        inherit forge-inputs;
+        inherit forge-inputs bombon;
         # Avoid an infinite recursion when generating `options`
         # (eg. with `forge-lib.mkAliasOptionModule`)
         # from a `forge-lib` that would otherwise be taken from `config._module.args.forge-lib`.

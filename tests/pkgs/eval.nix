@@ -348,6 +348,17 @@ testLib.mkEvalCheck "forge-tests-pkgs-eval" (
         expr = lib.filter (name: fails (package "builder-${name}").drvPath) builderNames;
         expected = [ ];
       };
+      # SBOM of each package.
+      testBuildersHaveSbom = {
+        expr = lib.filter (
+          name:
+          let
+            drv = package "builder-${name}";
+          in
+          fails drv.sbom.drvPath || drv.sbom.name != "${drv.name}.cdx.json"
+        ) builderNames;
+        expected = [ ];
+      };
     }
 
     # Test runners

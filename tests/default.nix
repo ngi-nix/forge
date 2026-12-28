@@ -38,6 +38,7 @@
         tests-apps-features = features.test;
         tests-apps-deployment = withoutNested (import ./apps/deployment.nix { inherit pkgs features; });
         tests-pkgs-eval = import ./pkgs/eval.nix { inherit lib pkgs testLib; };
+        tests-pkgs-sbom = import ./pkgs/sbom.nix { inherit lib pkgs testLib; };
         tests-pkgs-features = pkgFixtures.packages."pkgs.features".test;
         tests-pkgs-features-nixos = withoutNested pkgFixtures.packages."pkgs.features-nixos".test;
       };

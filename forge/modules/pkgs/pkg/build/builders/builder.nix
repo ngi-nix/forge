@@ -9,6 +9,7 @@
 }@builderArgs:
 {
   config,
+  bombon,
   forge-inputs,
   forge-lib,
   forgeConfig,
@@ -93,6 +94,9 @@ in
                   packages = config.develop.packages;
                   shellHook = config.develop.shellHook;
                 };
+
+                # Software Bill of Materials (CycloneDX) of the package.
+                sbom = bombon.buildBom finalAttrs.finalPackage { };
 
                 forge = {
                   recipeType = config.recipeType;
