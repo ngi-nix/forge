@@ -6,23 +6,14 @@
 }:
 let
   recipe = config.pkgs.bids;
-  # TODO remove once typecode-libmagic metadata version fix is available in nixpkgs
+  # TODO remove once https://github.com/NixOS/nixpkgs/pull/608591 is available in nixpkgs
   typecode-libmagic = pkgs.python3Packages.typecode-libmagic.overridePythonAttrs (old: {
     postPatch = (old.postPatch or "") + ''
       substituteInPlace setup.py \
         --replace-fail "version='5.39.210531'" "version='${old.version}'"
     '';
   });
-  typecode =
-    (pkgs.python3Packages.typecode.override { inherit typecode-libmagic; }).overridePythonAttrs
-      (old: {
-        # TODO remove once https://github.com/NixOS/nixpkgs/pull/577741 is available
-        disabledTests = (old.disabledTests or [ ]) ++ [
-          # fails due to change in file (libmagic) 5.48
-          "test_archive_squashfs_lzo"
-          "test_archive_squashfs_xz"
-        ];
-      });
+  typecode = pkgs.python3Packages.typecode.override { inherit typecode-libmagic; };
 in
 {
   pkgs.bids = {
