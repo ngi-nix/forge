@@ -38,7 +38,7 @@ appInCategory category app =
 -}
 appHasType : Maybe AppType -> App -> Bool
 appHasType appType app =
-    appType |> Maybe.map (\t -> isAppType t app) |> Maybe.withDefault True
+    appType |> Maybe.map (\t -> hasAppType t app) |> Maybe.withDefault True
 
 
 decodeApp : Decoder App
@@ -561,8 +561,8 @@ listAppType =
 applications supply only a shell runtime, apps which supply a program runtime
 too are desktop applications.
 -}
-isAppType : AppType -> App -> Bool
-isAppType t app =
+hasAppType : AppType -> App -> Bool
+hasAppType t app =
     case t of
         AppType_Desktop ->
             hasAppRuntime AppRuntime_Program app
