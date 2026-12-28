@@ -14,6 +14,8 @@ let
       acceptTerms = true;
       defaults.email = "admin@features.test";
     };
+    systemd.services."acme-order-renew-features.test".enable = false;
+    systemd.timers."acme-renew-features.test".enable = false;
     networking.hosts."127.0.0.1" = [ "features.test" ];
     environment.systemPackages = [ pkgs.curl ];
   };
