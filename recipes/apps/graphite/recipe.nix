@@ -16,6 +16,8 @@ in
       # Graphite's CEF bindings (`cef-dll-sys` crate) require CEF 156, but
       # Nixpkgs provides older CEF. Graphite crashes on start with
       # "Request for unsupported CEF API version".
+      # TODO remove when https://github.com/NixOS/nixpkgs/pull/604784 and subsequent bump to cef-binary lands
+      # see https://github.com/NixOS/nixpkgs/pulls?q=sort%3Aupdated-desc+is%3Apr+cef+in%3Atitle
       derivation = pkgs.pkgsOriginal.graphite.override {
         cef-binary =
           (pkgs.pkgsOriginal.cef-binary.override {
