@@ -551,8 +551,8 @@ type AppType
 
 listAppType : List AppType
 listAppType =
-    [ AppType_Desktop
-    , AppType_Cli
+    [ AppType_Cli
+    , AppType_Desktop
     , AppType_Service
     ]
 
