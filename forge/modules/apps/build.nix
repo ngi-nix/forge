@@ -1,6 +1,6 @@
 # Builds everything produced from an app configuration: shell bundle and
 # program of the programs, container images, NixOS module, virtual machine,
-# and program and service tests.
+# SBOM, and program and service tests.
 #
 # These results are kept out of the app configuration
 # (`config.forge.apps.<name>`), which only describes the app.
@@ -10,6 +10,7 @@
 {
   lib,
   pkgs,
+  bombon,
   forge-inputs,
   forge-lib,
   forgeConfig,
@@ -52,9 +53,27 @@ let
     inherit app container nixos;
     test = app.test.services;
   };
+
+  # Software Bill of Materials (CycloneDX) of the app: its programs,
+  # services and container. SBOM of a NixOS system with the app is made
+  # by `forge-lib.deploy.sbom`.
+  sbom = bombon.buildBom programs.shell {
+    # The app packages are given, because bombon finds their metadata
+    # only through `drvAttrs`, and not through the string context of
+    # eg. a container image.
+    extraPaths =
+      app.packages.programs
+      ++ app.packages.services
+      ++ lib.optional runtimes.container.enable container.trial.runContainer;
+  };
 in
 {
-  inherit programs container nixos;
+  inherit
+    programs
+    container
+    nixos
+    sbom
+    ;
 
   tests = {
     programs = import ./app/test/programs/program.nix (

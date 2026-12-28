@@ -433,6 +433,24 @@ testLib.mkEvalCheck "forge-tests-apps-eval" (
           program = true;
         };
       };
+      # SBOM of apps with services and with a program. Like the package SBOM,
+      # it is not a flake output, so it is not built by checks.
+      testOutputsHaveSbom = {
+        expr = lib.genAttrs [ "good" "program" ] (name: {
+          inherit ((package name).sbom) name;
+          isOutput = forge.packages ? "apps.${name}.sbom";
+        });
+        expected = {
+          good = {
+            name = "good.cdx.json";
+            isOutput = false;
+          };
+          program = {
+            name = "program.cdx.json";
+            isOutput = false;
+          };
+        };
+      };
       testHasTests = {
         expr = {
           good = (package "good").forge.hasTests;

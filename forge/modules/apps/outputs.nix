@@ -3,6 +3,7 @@
 {
   config,
   lib,
+  bombon,
   forge-inputs,
   forge-lib,
   pkgs,
@@ -16,6 +17,7 @@
         inherit
           lib
           pkgs
+          bombon
           forge-inputs
           forge-lib
           system
@@ -63,6 +65,7 @@
           forge.unfree = app.unfree;
           forge.hasTests = tests != { };
           packages = app.packages;
+          sbom = build.sbom;
           # Return a new version of the app with parameters overwritten.
           #
           # For example, if `apps.<name>` declares `port = 8080;`, we can:
