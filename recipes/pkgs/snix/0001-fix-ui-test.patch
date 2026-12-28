@@ -12,3 +12,33 @@
  8 |     #[nix(version = "20..", default = "Value::make_default")]
 -  |                                       ^^^^^^^^^^^^^^^^^^^^^ function or associated item not found in `Value`
 +  |                                       ^^^^^^^^^^^^^^^^^^^^^ associated function or constant not found in `Value`
+--- a/nix-compat-derive-tests/tests/ui/deserialize_bad_type.stderr
++++ b/nix-compat-derive-tests/tests/ui/deserialize_bad_type.stderr
+@@ -21,5 +21,7 @@
+ note: required by a bound in `try_read_value`
+  --> $WORKSPACE/nix-compat/src/wire/de/mod.rs
+   |
++  | pub trait NixRead: Send {
++...
+   |     fn try_read_value<V: NixDeserialize>(
+   |                          ^^^^^^^^^^^^^^ required by this bound in `NixRead::try_read_value`
+--- a/nix-compat-derive-tests/tests/ui/deserialize_from_str_error_not_display.stderr
++++ b/nix-compat-derive-tests/tests/ui/deserialize_from_str_error_not_display.stderr
+@@ -7,5 +7,7 @@
+ note: required by a bound in `invalid_data`
+  --> $WORKSPACE/nix-compat/src/wire/de/mod.rs
+   |
++  | pub trait Error: Sized + StdError {
++...
+   |     fn invalid_data<T: fmt::Display>(msg: T) -> Self {
+   |                        ^^^^^^^^^^^^ required by this bound in `Error::invalid_data`
+--- a/nix-compat-derive-tests/tests/ui/deserialize_try_from_error_not_display.stderr
++++ b/nix-compat-derive-tests/tests/ui/deserialize_try_from_error_not_display.stderr
+@@ -7,5 +7,7 @@
+ note: required by a bound in `invalid_data`
+  --> $WORKSPACE/nix-compat/src/wire/de/mod.rs
+   |
++  | pub trait Error: Sized + StdError {
++...
+   |     fn invalid_data<T: fmt::Display>(msg: T) -> Self {
+   |                        ^^^^^^^^^^^^ required by this bound in `Error::invalid_data`
