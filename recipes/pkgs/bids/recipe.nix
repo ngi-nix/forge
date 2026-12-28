@@ -6,14 +6,23 @@
 }:
 let
   recipe = config.pkgs.bids;
-  typecode = pkgs.python3Packages.typecode.overridePythonAttrs (old: {
-    # TODO remove once https://github.com/NixOS/nixpkgs/pull/577741 is available
-    disabledTests = (old.disabledTests or [ ]) ++ [
-      # fails due to change in file (libmagic) 5.48
-      "test_archive_squashfs_lzo"
-      "test_archive_squashfs_xz"
-    ];
+  # TODO remove once typecode-libmagic metadata version fix is available in nixpkgs
+  typecode-libmagic = pkgs.python3Packages.typecode-libmagic.overridePythonAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      substituteInPlace setup.py \
+        --replace-fail "version='5.39.210531'" "version='${old.version}'"
+    '';
   });
+  typecode =
+    (pkgs.python3Packages.typecode.override { inherit typecode-libmagic; }).overridePythonAttrs
+      (old: {
+        # TODO remove once https://github.com/NixOS/nixpkgs/pull/577741 is available
+        disabledTests = (old.disabledTests or [ ]) ++ [
+          # fails due to change in file (libmagic) 5.48
+          "test_archive_squashfs_lzo"
+          "test_archive_squashfs_xz"
+        ];
+      });
 in
 {
   pkgs.bids = {
@@ -32,14 +41,17 @@ in
       enable = true;
       packages = {
         build-system = [ pkgs.python3Packages.setuptools ];
-        dependencies = with pkgs.python3Packages; [
-          pyelftools
-          typecode-libmagic
-          typecode
-          lib4sbom
-          tantivy
-          textual
-        ];
+        dependencies =
+          (with pkgs.python3Packages; [
+            pyelftools
+            lib4sbom
+            tantivy
+            textual
+          ])
+          ++ [
+            typecode-libmagic
+            typecode
+          ];
       };
     };
 
