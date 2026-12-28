@@ -1,10 +1,11 @@
 # Evaluation tests of package configuration: assertions, warnings, option
-# types, sources, builders, test runners, unfree handling and flake outputs.
+# types, sources, builders, test runners, unfree packages and flake outputs.
 # No package is built.
 #
 # All packages are evaluated in one Forge instance. `good` is valid. Each wrong
 # package is `base` with one thing changed, and is named after what is wrong
-# with it.
+# with it. Unfree packages are evaluated in other instances, which import
+# Nixpkgs with unfree packages allowed or not.
 {
   lib,
   pkgs,
@@ -155,10 +156,6 @@ let
           base
           { broken = true; }
         ];
-        unfree = lib.mkMerge [
-          base
-          { unfree = true; }
-        ];
         test-broken = lib.mkMerge [
           base
           { test.broken = true; }
@@ -203,6 +200,44 @@ let
       };
     }
   );
+
+  # Forge which imports Nixpkgs itself, with unfree packages allowed or not.
+  # `unfree-forge` is marked unfree in Forge, `unfree-nixpkgs` depends on an
+  # unfree package of Nixpkgs, `free` is not unfree.
+  unfreeForge =
+    allowUnfree:
+    testLib.evalForgeWithNixpkgs (
+      { pkgs, ... }:
+      {
+        inherit allowUnfree;
+        pkgs = {
+          free = base;
+          unfree-forge = lib.mkMerge [
+            base
+            { unfree = true; }
+          ];
+          unfree-nixpkgs = lib.mkMerge [
+            base
+            { build.phases.build.packages.build.host = [ pkgs.unrar ]; }
+          ];
+        };
+      }
+    );
+  denied = unfreeForge false;
+  allowed = unfreeForge true;
+
+  unfreePackages = outputs: {
+    forge = outputs."pkgs.unfree-forge";
+    nixpkgs = outputs."pkgs.unfree-nixpkgs";
+  };
+
+  # Whether unfree packages of flake `outputs` evaluate, and are not replaced
+  # by unfree warning.
+  unfreeEvaluates =
+    outputs:
+    lib.mapAttrs (_: package: !fails package.drvPath && package.name != "empty-file") (
+      unfreePackages outputs
+    );
 
   packages = forge.config.forge.pkgs;
   package = name: forge.packages."pkgs.${name}";
@@ -426,21 +461,38 @@ testLib.mkEvalCheck "forge-tests-pkgs-eval" (
 
     # Unfree packages
     // {
-      testUnfreeIsReplacedWithoutAllowUnfree = {
-        expr = (package "unfree").drvPath == (derivation "unfree").drvPath;
-        expected = false;
+      testUnfreeWithoutAllowUnfree = {
+        expr = unfreeEvaluates denied.packages;
+        expected = {
+          forge = false;
+          nixpkgs = false;
+        };
       };
-      testUnfreeIsKeptWithAllowUnfree = {
-        expr =
-          (testLib.handleUnfree (
-            pkgs
-            // {
-              config = pkgs.config // {
-                allowUnfree = true;
-              };
-            }
-          ) packages.unfree).drvPath == (derivation "unfree").drvPath;
-        expected = true;
+      testUnfreeWithAllowUnfree = {
+        expr = unfreeEvaluates allowed.packages;
+        expected = {
+          forge = true;
+          nixpkgs = true;
+        };
+      };
+      testUnfreeIsReplacedByWarning = {
+        expr = (unfreePackages denied.packages).forge.name;
+        expected = "empty-file";
+      };
+      testUnfreeOutputs = {
+        expr = unfreeEvaluates denied.unfree;
+        expected = {
+          forge = true;
+          nixpkgs = true;
+        };
+      };
+      testUnfreeOutputsWithAllowUnfree = {
+        expr = lib.mapAttrs (_: package: package.drvPath) (unfreePackages allowed.unfree);
+        expected = lib.mapAttrs (_: package: package.drvPath) (unfreePackages allowed.packages);
+      };
+      testFreeUnfreeOutputsAreSame = {
+        expr = denied.unfree."pkgs.free".drvPath;
+        expected = denied.packages."pkgs.free".drvPath;
       };
     }
   )

@@ -1,10 +1,11 @@
 # Evaluation tests of app configuration: assertions, option types, computed
-# values, warnings, NixOS module, flake outputs and parameters. No app is
-# built.
+# values, warnings, NixOS module, flake outputs, parameters and unfree apps.
+# No app is built.
 #
 # All apps are evaluated in one Forge instance. `good`, `program` and
 # `services-warning` are valid. Each wrong app is `base` with one thing
-# changed, and is named after what is wrong with it.
+# changed, and is named after what is wrong with it. Unfree apps are evaluated
+# in other instances, which import Nixpkgs with unfree packages allowed or not.
 {
   lib,
   pkgs,
@@ -290,6 +291,58 @@ let
     )
   );
 
+  # Forge which imports Nixpkgs itself, with unfree packages allowed or not.
+  # `unfree-forge` is marked unfree in Forge, `unfree-nixpkgs` runs an unfree
+  # package of Nixpkgs, `free` is not unfree.
+  unfreeForge =
+    allowUnfree:
+    testLib.evalForgeWithNixpkgs (
+      { pkgs, ... }:
+      {
+        inherit allowUnfree;
+        apps = {
+          free = base;
+          unfree-forge = lib.mkMerge [
+            base
+            { unfree = true; }
+          ];
+          unfree-nixpkgs = lib.mkMerge [
+            base
+            (web { process.command = lib.mkForce pkgs.unrar; })
+          ];
+        };
+      }
+    );
+
+  denied = unfreeForge false;
+  allowed = unfreeForge true;
+
+  # Derivations of runtime outputs of an app.
+  runtimeDrvPaths = app: lib.mapAttrs (_: output: output.drvPath) { inherit (app) container vm; };
+
+  # Whether unfree apps of flake `outputs` evaluate, with their NixOS module in
+  # a NixOS system, and are not replaced by unfree warning.
+  unfreeEvaluates =
+    outputs:
+    lib.genAttrs [ "forge" "nixpkgs" ] (
+      kind:
+      let
+        name = "unfree-${kind}";
+        app = outputs."apps.${name}";
+        system = pkgs.nixos {
+          imports = [ app.nixosModules.trial ];
+          system.stateVersion = lib.trivial.release;
+          # Minimal bootable system.
+          fileSystems."/" = {
+            device = "/dev/sda1";
+            fsType = "ext4";
+          };
+          boot.loader.grub.enable = false;
+        };
+      in
+      app.name != "empty-file" && !fails system.config.system.build.toplevel.drvPath
+    );
+
   inherit (apps.good) services;
   endpointNames = map (e: "${e.serviceName}.${e.endpointName}");
   ports = lib.mapAttrs (_: map (endpoint: endpoint.port));
@@ -462,6 +515,56 @@ testLib.mkEvalCheck "forge-tests-apps-eval" (
       testOverrideWrongType = {
         expr = fails ((package "good").override { port = "9090"; }).drvPath;
         expected = true;
+      };
+    }
+
+    # Unfree apps
+    // {
+      testUnfreeWithoutAllowUnfree = {
+        expr = unfreeEvaluates denied.packages;
+        expected = {
+          forge = false;
+          nixpkgs = false;
+        };
+      };
+      testUnfreeWithAllowUnfree = {
+        expr = unfreeEvaluates allowed.packages;
+        expected = {
+          forge = true;
+          nixpkgs = true;
+        };
+      };
+      testUnfreeIsReplacedByWarning = {
+        expr = lib.mapAttrs (_: output: output.name) {
+          inherit (denied.packages."apps.unfree-forge") container vm;
+        };
+        expected = {
+          container = "empty-file";
+          vm = "empty-file";
+        };
+      };
+      testUnfreeOutputs = {
+        expr = unfreeEvaluates denied.unfree;
+        expected = {
+          forge = true;
+          nixpkgs = true;
+        };
+      };
+      testUnfreeOutputsWithAllowUnfree = {
+        expr = lib.genAttrs [ "unfree-forge" "unfree-nixpkgs" ] (
+          name: runtimeDrvPaths allowed.unfree."apps.${name}"
+        );
+        expected = lib.genAttrs [ "unfree-forge" "unfree-nixpkgs" ] (
+          name: runtimeDrvPaths allowed.packages."apps.${name}"
+        );
+      };
+      testFreeUnfreeOutputsAreSame = {
+        expr = runtimeDrvPaths denied.unfree."apps.free";
+        expected = runtimeDrvPaths denied.packages."apps.free";
+      };
+      testUnfreeOutputsHaveParameters = {
+        expr = (denied.unfree."apps.unfree-forge".override { port = 9090; }).config.parameters.port;
+        expected = 9090;
       };
     }
   )

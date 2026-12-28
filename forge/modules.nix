@@ -23,6 +23,7 @@ let
           system,
           config,
           forge-inputs,
+          extendModules,
           ...
         }:
         {
@@ -43,13 +44,22 @@ let
           # Do not require users to pin their own `inputs.nixpkgs`.
           _module.args.pkgs = lib.mkDefault (
             import forge-inputs.nixpkgs {
-              inherit (config.forge)
-                allowUnfree
-                crossSystem
-                ;
+              inherit (config.forge) crossSystem;
+              config.allowUnfree = config.forge.allowUnfree;
               inherit system;
             }
           );
+
+          # Flake `packages` with unfree packages and apps allowed, to use them
+          # without changing `forge.allowUnfree` of the flake, for example
+          # `nix run .#unfree.apps.<name>.program`. Evaluated only when used.
+          #
+          # A flake which sets its own `pkgs` must allow unfree packages in it.
+          legacyPackages.unfree =
+            if config.forge.allowUnfree then
+              config.packages
+            else
+              (extendModules { modules = [ { forge.allowUnfree = lib.mkForce true; } ]; }).config.packages;
 
           # See: https://github.com/ngi-nix/forge/issues/1020
           formatter = pkgs.lib.mkDefault pkgs.nixfmt-tree;

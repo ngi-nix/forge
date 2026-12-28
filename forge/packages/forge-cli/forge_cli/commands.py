@@ -12,6 +12,7 @@ def run(
     app: str,
     output: str,
     parameters: dict[str, str],
+    allow_unfree: bool,
     nix_options: list[str],
 ) -> NoReturn:
     nix = find_nix()
@@ -22,14 +23,16 @@ def run(
         fail("FORGE_EXPR is not set")
     with open(expr_file) as file:
         expr = file.read()
-    # `nix` passes the `--argstr` arguments only when an attribute is
-    # selected, hence `result`. The values of the parameters stay strings;
-    # `expr` converts them to the types of the parameters in the recipe.
+    # `nix` passes the `--argstr` and `--arg` arguments only when an
+    # attribute is selected, hence `result`. The values of the parameters
+    # stay strings; `expr` converts them to the types of the parameters in
+    # the recipe.
     nix_args = [
         "result",
         "--argstr", "app", app,
         "--argstr", "output", output,
         "--argstr", "parameters", json.dumps(parameters),
+        "--arg", "allowUnfree", "true" if allow_unfree else "false",
         *nix_options,
     ]  # fmt: skip
     # The expression is long, so print it as the file that contains it.
