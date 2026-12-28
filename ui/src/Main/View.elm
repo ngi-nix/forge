@@ -184,7 +184,14 @@ viewSearchInput model =
 
                     Page_Apps pageApps ->
                         searchIn
-                            (Dict.filter (\_ app -> appInCategory pageApps.pageApps_route.routeApps_category app) model.model_config.config_apps |> Dict.size)
+                            (Dict.filter
+                                (\_ app ->
+                                    appInCategory pageApps.pageApps_route.routeApps_category app
+                                        && appHasType pageApps.pageApps_route.routeApps_type app
+                                )
+                                model.model_config.config_apps
+                                |> Dict.size
+                            )
                             "application"
 
                     Page_Pkgs _ ->
