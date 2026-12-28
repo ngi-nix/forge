@@ -95,7 +95,8 @@
 
     # Show active warnings, then throw on failed assertions,
     # otherwise return `value`.
-    # `assertions` and `warnings` are lists of `{ condition, message }`
+    # `assertions` are lists of `{ id, condition, message }` and `warnings`
+    # lists of `{ condition, message }`
     # (see `forge/modules/common/assertions-warnings.nix`).
     checkAssertionsWarnings =
       { assertions, warnings }:
@@ -103,7 +104,8 @@
       let
         activeWarnings = lib.filter (x: x.condition) warnings;
         failedAssertions = lib.filter (x: !x.condition) assertions;
-        assertionMessages = lib.concatMapStringsSep "\n" (x: "- ${x.message}") failedAssertions;
+        assertionLine = x: "- [${x.id}] ${x.message}";
+        assertionMessages = lib.concatMapStringsSep "\n" assertionLine failedAssertions;
 
         checkedValue = lib.throwIf (
           failedAssertions != [ ]

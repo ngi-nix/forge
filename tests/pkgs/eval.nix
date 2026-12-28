@@ -21,20 +21,19 @@ let
     build.builders.standard.enable = true;
   };
 
-  # Wrong packages which must fail exactly one assertion, with a part of its
-  # message.
+  # Wrong packages which must fail exactly one assertion, identified by its id.
   failingAssertions = {
     no-source = {
       config.source.path = lib.mkForce null;
-      message = "one of sources options must be defined";
+      id = "source.missing";
     };
     two-builders = {
       config.build.builders.python.enable = true;
-      message = "only one builder can be enabled at a time";
+      id = "build.builders.clashing";
     };
     no-builder = {
       config.build.builders.standard.enable = lib.mkForce false;
-      message = "one of builder options must be enabled";
+      id = "build.builders.none";
     };
   };
 
@@ -209,8 +208,12 @@ let
   package = name: forge.packages."pkgs.${name}";
   derivation = name: packages.${name}.result.derivation;
 
-  failed = items: map (a: a.message) (lib.filter (a: !a.condition) items);
+  failedIds = items: map (a: a.id) (lib.filter (a: !a.condition) items);
   active = items: map (w: w.message) (lib.filter (w: w.condition) items);
+
+  # `id` if it is the only id of `ids`, otherwise all ids, to show them in the
+  # test failure.
+  onlyId = id: ids: if ids == [ id ] then id else ids;
 
   # `message` if it is a part of the only message of `messages`, otherwise all
   # messages, to show them in the test failure.
@@ -241,7 +244,7 @@ testLib.mkEvalCheck "forge-tests-pkgs-eval" (
     # Assertions
     {
       testGoodPackageHasNoFailedAssertions = {
-        expr = failed packages.good.assertions;
+        expr = failedIds packages.good.assertions;
         expected = [ ];
       };
       testWrongPackageFailsToEvaluate = {
@@ -252,8 +255,8 @@ testLib.mkEvalCheck "forge-tests-pkgs-eval" (
     // lib.mapAttrs' (
       name: case:
       lib.nameValuePair "testAssertion-${name}" {
-        expr = only case.message (failed packages.${name}.assertions);
-        expected = case.message;
+        expr = onlyId case.id (failedIds packages.${name}.assertions);
+        expected = case.id;
       }
     ) failingAssertions
 

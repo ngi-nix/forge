@@ -374,12 +374,14 @@
       config.services.assertions
       ++ [
         {
+          id = "programs.runtimes.program.without-mainPackage";
           condition = programRuntime.enable -> mainPackage != null;
           message = ''
             App '${config.name}': programs.runtimes.program.enable requires programs.mainPackage to be set.
           '';
         }
         {
+          id = "programs.mainPackage.without-mainProgram";
           condition =
             (programRuntime.enable && mainPackage != null)
             -> lib.hasAttrByPath [ "meta" "mainProgram" ] mainPackage;
