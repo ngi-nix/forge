@@ -53,9 +53,8 @@
 
     test.programs.script = ''
       python -c '
-      from allauth import VERSION
-      semver = ".".join(map(str, VERSION[:3]))
-      assert semver == "${pkgs.python3-django-allauth.version}"
+      import allauth
+      assert allauth.__version__ == "${pkgs.python3-django-allauth.version}"
       '
     '';
   };
