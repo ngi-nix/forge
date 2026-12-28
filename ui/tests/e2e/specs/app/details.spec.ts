@@ -154,8 +154,10 @@ test.describe("App Details Page", () => {
     const positions = await modal.evaluate((element) =>
       ["100px", "300px"].map((width) => {
         element.querySelector("img")!.style.width = width;
-        return Array.from(element.querySelectorAll(".screenshot-modal-nav"), (button) =>
-          button.getBoundingClientRect().x);
+        return Array.from(
+          element.querySelectorAll(".screenshot-modal-nav"),
+          (button) => button.getBoundingClientRect().x,
+        );
       })
     );
     expect(positions[0]).toHaveLength(2);
