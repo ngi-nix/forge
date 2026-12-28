@@ -101,6 +101,8 @@
         // lib.optionalAttrs app.services.runtimes.nixos.enable {
           vm = build.nixos.trial.vm;
           nixosModules.default = build.nixos.deployment.nixosModule;
+          # Module of the VM and tests, for trying the app with insecure defaults.
+          nixosModules.trial = build.nixos.trial.module;
         }
         // tests
         // {
