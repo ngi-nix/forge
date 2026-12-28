@@ -27,7 +27,9 @@
 
       devPkgs = {
         tools = [
-          pkgs.json-diff
+          # mocha's yargs fails under Node 26 ESM checks during npmBuildScript = "test".
+          # TODO remove once https://github.com/NixOS/nixpkgs/pull/608554 is available
+          (pkgs.json-diff.overrideAttrs { dontNpmBuild = true; })
           pkgs.nixfmt
         ];
 
