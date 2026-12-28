@@ -35,6 +35,17 @@ test.describe("Deploy Modal and Hash State", () => {
     );
   });
 
+  test("deploy modal shows the SBOM output and instruction", async ({ page }) => {
+    await page.goto(`${targetPage}#deploy-bare-metal`);
+    const modal = page.getByTestId("deploy-modal-container");
+    await expect(modal).toBeVisible();
+    await expect(modal).toContainText(
+      "packages.sbom = inputs.forge.lib.deploy.sbom self.nixosConfigurations." + TEST_APP_NAME + ";",
+    );
+    await expect(modal).toContainText("Build Software Bill of Materials (SBOM) of the system");
+    await expect(modal).toContainText("nix build .#sbom --out-link " + TEST_APP_NAME + ".cdx.json");
+  });
+
   test("clicking Hetzner tab shows Hetzner instructions and updates URL to #deploy-hetzner", async ({ page }) => {
     await page.goto(`${targetPage}#deploy-bare-metal`);
     const modal = page.getByTestId("deploy-modal-container");

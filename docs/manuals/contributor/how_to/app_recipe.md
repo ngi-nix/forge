@@ -903,6 +903,7 @@ nix build .#apps.<app-name>.test-services-nixos --print-build-logs
 Each application has a Software Bill of Materials (SBOM) in [CycloneDX](https://cyclonedx.org/) format, made with [bombon](https://github.com/nikstur/bombon).
 The SBOM lists the programs and services of the application, with their runtime dependencies and vendored dependencies.
 It also lists the runtime dependencies of the container, if the application enables it.
+The SBOM of a NixOS system with the application is described in the [deployment manual](../../user/deployment.md#sbom).
 
 Build the SBOM:
 
