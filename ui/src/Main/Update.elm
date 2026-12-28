@@ -287,36 +287,10 @@ update upd modelInit =
                     |> update (Update_Route (routeSearch model search))
 
         Update_CategoryFilter category ->
-            let
-                newRoute =
-                    case model.model_page of
-                        Page_Apps pageApps ->
-                            let
-                                routeApps =
-                                    pageApps.pageApps_route
-                            in
-                            Route_Apps { routeApps | routeApps_category = category, routeApps_pagination = defaultRoutePagination }
-
-                        _ ->
-                            Route_Apps { defaultRouteApps | routeApps_category = category }
-            in
-            update (Update_Route newRoute) model
+            update (Update_Route (filterRouteApps (\route -> { route | routeApps_category = category }) model)) model
 
         Update_TypeFilter appType ->
-            let
-                newRoute =
-                    case model.model_page of
-                        Page_Apps pageApps ->
-                            let
-                                routeApps =
-                                    pageApps.pageApps_route
-                            in
-                            Route_Apps { routeApps | routeApps_type = appType, routeApps_pagination = defaultRoutePagination }
-
-                        _ ->
-                            Route_Apps { defaultRouteApps | routeApps_type = appType }
-            in
-            update (Update_Route newRoute) model
+            update (Update_Route (filterRouteApps (\route -> { route | routeApps_type = appType }) model)) model
 
         Update_AmbientKeyPress input ->
             if input.key == "Escape" then
@@ -410,3 +384,20 @@ update upd modelInit =
 
         Update_Updater up ->
             model |> up
+
+
+{-| Route to apps with the filter changed by `setFilter`, from the first page.
+Other filters are kept on apps page.
+-}
+filterRouteApps : (RouteApps -> RouteApps) -> Model -> Route
+filterRouteApps setFilter model =
+    case model.model_page of
+        Page_Apps pageApps ->
+            let
+                routeApps =
+                    pageApps.pageApps_route
+            in
+            Route_Apps (setFilter { routeApps | routeApps_pagination = defaultRoutePagination })
+
+        _ ->
+            Route_Apps (setFilter defaultRouteApps)
