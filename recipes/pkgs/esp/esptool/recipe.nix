@@ -23,9 +23,8 @@
       packages = {
         build-system = [ pkgs.python3Packages.setuptools ];
         dependencies = with pkgs.python3Packages; [
-          # TODO: remove when https://github.com/NixOS/nixpkgs/pull/601051 is available in nixos unstable
-          # FIXME: update the upstream package to work with bitstream 5.
-          (callPackage ../../../_nixpkgs/bitstring_4/package.nix { })
+          # FIXME: update the upstream package to work with bitstring 5.
+          bitstring_4
           click
           cryptography
           intelhex
