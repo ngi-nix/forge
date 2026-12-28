@@ -22,6 +22,7 @@ in
 
     build.builders.npm = {
       enable = true;
+      nodejs = pkgs.nodejs_24;
       npmDepsHash = "sha256-RWLtRUKNPXqjALc2WNDvRriUSgdcwbon4LivZC/CIeo=";
       packages.build = with pkgs; [
         pkg-config

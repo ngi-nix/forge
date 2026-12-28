@@ -1,5 +1,6 @@
 {
   lib,
+  pkgs,
   ...
 }:
 {
@@ -14,6 +15,17 @@
       For more information, see the
       [Nixpkgs Node.js documentation](https://nixos.org/manual/nixpkgs/unstable/#language-javascript)
     '';
+
+    nodejs = lib.mkOption {
+      type = lib.types.package;
+      default = pkgs.nodejs;
+      defaultText = lib.literalExpression "pkgs.nodejs";
+      description = ''
+        Node.js package to use for building and running the package.
+
+        Mapped to `nodejs`.
+      '';
+    };
 
     dontNpmBuild = lib.mkOption {
       type = lib.types.bool;
