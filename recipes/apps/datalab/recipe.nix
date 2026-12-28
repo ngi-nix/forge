@@ -9,19 +9,33 @@
 let
   app = config.apps.datalab;
   usageSnippets = forge-lib.snippets.usage app;
+  python3 = pkgs.pkgsOriginal.python3.override {
+    self = python3;
+    packageOverrides = _final: prev: {
+      hdf5plugin = prev.hdf5plugin.overridePythonAttrs (old: {
+        # TODO remove once https://github.com/nixos/nixpkgs/pull/608550 is available
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/hdf5plugin/test.py \
+            --replace-fail \
+              'elif filter_name in ("sz", "zfp"):' \
+              'elif filter_name in ("sperr", "sz", "zfp"):'
+        '';
+      });
+    };
+  };
 in
 
 {
   pkgs.datalab = {
     build.builders.identity = {
       enable = true;
-      derivation = pkgs.pkgsOriginal.datalab;
+      derivation = python3.pkgs.toPythonApplication python3.pkgs.datalab-platform;
     };
   };
   pkgs.python3-datalab-platform = {
     build.builders.identity = {
       enable = true;
-      derivation = pkgs.pkgsOriginal.python3.pkgs.datalab-platform;
+      derivation = python3.pkgs.datalab-platform;
     };
   };
   apps.datalab = {
@@ -98,7 +112,7 @@ in
     programs = {
       mainPackage = pkgs.datalab;
       packages = [
-        (pkgs.python3.withPackages (ps: [ pkgs.python3-datalab-platform ]))
+        (python3.withPackages (ps: [ pkgs.python3-datalab-platform ]))
         pkgs.datalab # gui
       ];
 
