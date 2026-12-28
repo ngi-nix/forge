@@ -43,6 +43,9 @@ in
       };
     };
 
+    # Upstream setup.py names the package bids-analyser rather than bids.
+    build.extraAttrs.dontCheckPythonMetadata = true;
+
     build.phases = {
       patch.script.post = ''
         # using typecode-libmagic instead of typecode-libmagic-system-provided
