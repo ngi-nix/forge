@@ -9,13 +9,17 @@
 let
   app = config.apps.vacask;
   usageSnippets = forge-lib.snippets.usage app;
+  # TODO remove once https://github.com/NixOS/nixpkgs/pull/608581 is available
+  openvaf = pkgs.pkgsOriginal.openvaf.override {
+    llvmPackages = pkgs.pkgsOriginal.llvmPackages_22;
+  };
 in
 
 {
   pkgs.vacask = {
     build.builders.identity = {
       enable = true;
-      derivation = pkgs.pkgsOriginal.vacask;
+      derivation = pkgs.pkgsOriginal.vacask.override { inherit openvaf; };
     };
   };
 
