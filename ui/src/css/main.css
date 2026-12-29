@@ -423,6 +423,13 @@ details.accordion-item[open] > summary.accordion-button::after {
   transform: rotate(-180deg); /* Points up when open */
 }
 
+/* Sections of deployment instructions: neutral background of their headers,
+   instead of the primary color of accordion. */
+.deploy-sections {
+  --bs-accordion-active-bg: var(--bs-tertiary-bg);
+  --bs-accordion-active-color: var(--bs-body-color);
+}
+
 /* Collapsible sections (eg. secrets): a chevron points right when closed,
    and down when open. */
 details.collapsible > summary {
