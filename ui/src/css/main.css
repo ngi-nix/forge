@@ -55,6 +55,11 @@ body {
   font-size: 0.9em;
 }
 
+/* Without the bottom margin of the last paragraph in a table cell. */
+.table .markdown-content > :last-child {
+  margin-bottom: 0;
+}
+
 .markdown-content a,
 .button.copy {
   position: relative;
