@@ -35,6 +35,8 @@ input and defines:
   an SSH key set.
 - **Deployment environment** (`perSystem.devShells.default`) - tools needed
   for the deployment.
+- **SBOM** (`perSystem.packages.sbom`) - Software Bill of Materials of the
+  NixOS system.
 
 ### Disk partitioning
 
@@ -179,6 +181,19 @@ Then test the configuration in a local virtual machine:
 ```bash
 nix run .#nixosConfigurations.my-app.config.system.build.vm
 ```
+
+### SBOM
+
+Build a Software Bill of Materials (SBOM) of the deployed NixOS system in
+[CycloneDX](https://cyclonedx.org/) format, made with
+[bombon](https://github.com/nikstur/bombon). It lists all packages of the
+system, including the application:
+
+```bash
+nix build .#sbom --out-link my-app.cdx.json
+```
+
+The result is a `my-app.cdx.json` file.
 
 ### Deployment environment
 

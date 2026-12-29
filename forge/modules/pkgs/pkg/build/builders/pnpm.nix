@@ -1,4 +1,5 @@
 {
+  bombon,
   lib,
   pkgs,
   ...
@@ -7,6 +8,13 @@
   imports = [
     (lib.modules.importApply ./builder.nix {
       name = "pnpm";
+      # `pnpm sbom` exists only from pnpm 11.
+      passthruVendoredSbom =
+        builder: drv:
+        if lib.versionAtLeast builder.pnpm.version "11" then
+          bombon.passthruVendoredSbom.pnpm drv { inherit pkgs; }
+        else
+          drv;
       imports = pnpm/options.nix;
       mkDerivation = pkgs.stdenvNoCC.mkDerivation;
       attrs = builder: finalAttrs: previousAttrs: {

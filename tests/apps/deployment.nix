@@ -7,13 +7,8 @@
 }:
 let
   common = {
-    imports = [ features.nixosModules.default ];
-    forge.apps.features.reverseProxy.domain = "features.test";
+    imports = [ (import ./deployment-module.nix { inherit features; }) ];
     # Certificate can't be ordered in the test, the self-signed one is kept.
-    security.acme = {
-      acceptTerms = true;
-      defaults.email = "admin@features.test";
-    };
     systemd.services."acme-order-renew-features.test".enable = false;
     systemd.timers."acme-renew-features.test".enable = false;
     networking.hosts."127.0.0.1" = [ "features.test" ];

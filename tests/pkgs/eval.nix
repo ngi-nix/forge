@@ -189,7 +189,15 @@ let
           base
           config
         ]
-      ) (sources // builders);
+      ) (sources // builders)
+      // {
+        # npm package without vendored dependencies in its SBOM.
+        builder-npm-without-vendored-sbom = lib.mkMerge [
+          base
+          builders.builder-npm
+          { build.builders.npm.vendoredSbom = false; }
+        ];
+      };
 
       # Package of Forge, used by an app recipe.
       apps.uses-good = {
@@ -381,6 +389,29 @@ testLib.mkEvalCheck "forge-tests-pkgs-eval" (
     // {
       testBuildersEvaluate = {
         expr = lib.filter (name: fails (package "builder-${name}").drvPath) builderNames;
+        expected = [ ];
+      };
+      # Builders which add vendored dependencies to the SBOM. pnpm does it only
+      # from pnpm 11, but the default is pnpm 10.
+      testBuildersWithVendoredSbom = {
+        expr = lib.filter (name: (package name) ? bombonVendoredSbom) (
+          map (name: "builder-${name}") builderNames ++ [ "builder-npm-without-vendored-sbom" ]
+        );
+        expected = [
+          "builder-go"
+          "builder-npm"
+          "builder-rust"
+        ];
+      };
+      # SBOM of each package.
+      testBuildersHaveSbom = {
+        expr = lib.filter (
+          name:
+          let
+            drv = package "builder-${name}";
+          in
+          fails drv.sbom.drvPath || drv.sbom.name != "${drv.name}.cdx.json"
+        ) builderNames;
         expected = [ ];
       };
     }

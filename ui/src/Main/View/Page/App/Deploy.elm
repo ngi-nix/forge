@@ -123,6 +123,7 @@ viewPageAppDeployInstructions model pageApp deployTarget =
         [ viewPageAppDeploySection "Configuration"
             [ viewPageAppDeployConfiguration model pageApp deployTarget
             , viewPageAppDeployCheck pageApp
+            , viewPageAppDeploySbom pageApp
             ]
         , viewPageAppDeploySection "Deployment"
             ([ viewPageAppDeployEnvironment
@@ -229,6 +230,17 @@ viewPageAppDeployCheck pageApp =
             "nix eval .#nixosConfigurations."
                 ++ pageApp.pageApp_app.app_name
                 ++ ".config.system.build.toplevel"
+        ]
+
+
+viewPageAppDeploySbom : PageApp -> Html Update
+viewPageAppDeploySbom pageApp =
+    div []
+        [ viewPageAppDeployStep "Build Software Bill of Materials (SBOM) of the system" "SBOM"
+        , bashCodeBlock <|
+            "nix build .#sbom --out-link "
+                ++ pageApp.pageApp_app.app_name
+                ++ ".cdx.json"
         ]
 
 
@@ -446,6 +458,9 @@ viewPageAppDeployFlake model pageApp deployTarget =
             [ "            # Custom application recipe configuration"
             , "            # services.components.<name>.process.environment.VARIABLE = \"value\";"
             , "          };"
+            , ""
+            , "          # Software Bill of Materials (SBOM) of the NixOS system"
+            , "          packages.sbom = inputs.forge.lib.deploy.sbom self.nixosConfigurations." ++ pageApp.pageApp_app.app_name ++ ";"
             , ""
             , "          # Shell environment"
             , "          devShells.default = pkgs.mkShell {"

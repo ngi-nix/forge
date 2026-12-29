@@ -17,6 +17,8 @@
       # run by `nixbot` does not re-evaluate them as nested derivations.
       # Explanation: https://github.com/ngi-nix/infra/issues/50#issuecomment-6114094518
       subDrvs = [
+        # All packages and apps passthru attributes
+        "sbom"
         # All packages passthru attributes
         "env"
         "test"
