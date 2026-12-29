@@ -423,6 +423,36 @@ details.accordion-item[open] > summary.accordion-button::after {
   transform: rotate(-180deg); /* Points up when open */
 }
 
+/* Collapsible sections (eg. secrets): a chevron points right when closed,
+   and down when open. */
+details.collapsible > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  list-style: none;
+  cursor: pointer;
+  font-weight: 500;
+  user-select: none;
+}
+details.collapsible > summary::-webkit-details-marker {
+  display: none;
+}
+details.collapsible > summary::before {
+  content: "";
+  width: 0.45em;
+  height: 0.45em;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg);
+  transition: transform 0.15s ease-in-out;
+}
+details.collapsible[open] > summary::before {
+  transform: rotate(45deg);
+}
+details.collapsible > summary:hover {
+  text-decoration: underline;
+}
+
 /* navbar */
 
 .brand-logo-responsive {

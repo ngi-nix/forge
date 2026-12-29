@@ -255,7 +255,7 @@ viewPageAppDeployOptions pageApp =
                     else
                         name
             in
-            [ details [ class "mt-3" ]
+            [ details [ class "collapsible mt-3" ]
                 [ summary [] [ text "System configuration options" ]
                 , div [ class "mt-2" ]
                     [ viewTable "mb-2"

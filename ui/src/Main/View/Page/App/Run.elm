@@ -229,7 +229,7 @@ viewPageAppRunParameters model pageApp command output =
     else
         div []
             [ hr [] []
-            , details []
+            , details [ class "collapsible" ]
                 [ summary [] [ text "Run with customized parameters" ]
                 , br [] []
                 , bashCodeBlock <|
@@ -285,7 +285,7 @@ viewPageAppRunSecrets pageApp =
         secrets ->
             div []
                 [ hr [] []
-                , details []
+                , details [ class "collapsible" ]
                     [ summary [] [ text "Secrets" ]
                     , div [ class "mt-2" ]
                         [ viewNameDescriptionDefaultTable ""
