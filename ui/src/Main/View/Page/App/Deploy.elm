@@ -242,22 +242,41 @@ viewPageAppDeployOptions pageApp =
             []
 
         options ->
+            let
+                -- Options are shown without the prefix of the app module
+                -- (eg. `secrets.web.token` of `forge.apps.<name>.secrets.web.token`).
+                appOptionsPrefix =
+                    "forge.apps." ++ pageApp.pageApp_app.app_name
+
+                showOptionName name =
+                    if String.startsWith (appOptionsPrefix ++ ".") name then
+                        String.dropLeft (String.length appOptionsPrefix + 1) name
+
+                    else
+                        name
+            in
             [ details [ class "mt-3" ]
                 [ summary [] [ text "System configuration options" ]
-                , ul [ class "mt-2 mb-0" ]
-                    (options
-                        |> List.map
-                            (\option ->
-                                li []
-                                    [ code [] [ text option.appDeployOption_name ]
+                , div [ class "mt-2" ]
+                    [ viewTable "mb-2"
+                        [ { header = "Name", width = "35%", breakText = True }
+                        , { header = "Description", width = "65%", breakText = False }
+                        ]
+                        (options
+                            |> List.map
+                                (\option ->
+                                    [ code [] [ text (showOptionName option.appDeployOption_name) ]
                                     , Markdown.render option.appDeployOption_description
                                     ]
-                            )
-                    )
+                                )
+                        )
+                    ]
                 , p [ class "mb-0 small text-secondary" ]
-                    [ text "Set these options in the NixOS system configuration "
+                    [ text "Set these options in "
                     , code [] [ text ("flake.nixosConfigurations." ++ pageApp.pageApp_app.app_name) ]
-                    , text " section."
+                    , text " as "
+                    , code [] [ text (appOptionsPrefix ++ ".<name>") ]
+                    , text "."
                     ]
                 ]
             ]

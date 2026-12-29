@@ -1,8 +1,8 @@
 module Main.View.Page.App.Run exposing (..)
 
 import Dict
-import Html exposing (Html, a, br, button, code, col, colgroup, details, div, h5, hr, li, p, small, span, summary, table, tbody, td, text, th, thead, tr, ul)
-import Html.Attributes exposing (attribute, class, href, id, scope, style, tabindex, target, title)
+import Html exposing (Html, a, br, button, code, details, div, h5, hr, li, p, small, span, summary, text, ul)
+import Html.Attributes exposing (attribute, class, href, id, style, tabindex, target, title)
 import Html.Events exposing (stopPropagationOn)
 import Json.Decode as Decode
 import Main.Config exposing (..)
@@ -405,42 +405,19 @@ secrets. Both tables have the same column widths, so that they are aligned.
 -}
 viewNameDescriptionDefaultTable : String -> List { name : String, description : String, default : String } -> Html Update
 viewNameDescriptionDefaultTable tableClass rows =
-    div [ class "table-responsive" ]
-        [ table [ class ("table table-sm align-middle " ++ tableClass), style "table-layout" "fixed" ]
-            [ colgroup []
-                [ col [ style "width" "28%" ] []
-                , col [ style "width" "54%" ] []
-                , col [ style "width" "18%" ] []
-                ]
-            , thead []
-                [ tr []
-                    [ th [ scope "col" ] [ text "Name" ]
-                    , th [ scope "col" ] [ text "Description" ]
-                    , th [ scope "col" ] [ text "Default" ]
-                    ]
-                ]
-            , tbody []
-                (rows
-                    |> List.indexedMap
-                        (\index row ->
-                            let
-                                -- Without the bottom border of the last row, which would be
-                                -- a second line above the separator of the next section.
-                                cellClass =
-                                    if index == List.length rows - 1 then
-                                        " border-bottom-0"
+    viewTable tableClass
+        [ { header = "Name", width = "28%", breakText = True }
+        , { header = "Description", width = "54%", breakText = False }
 
-                                    else
-                                        ""
-                            in
-                            tr []
-                                [ td [ class ("text-break" ++ cellClass) ] [ code [] [ text row.name ] ]
-                                , td [ class cellClass ] [ text row.description ]
-
-                                -- Default values can be long (eg. secrets of 64 hex characters).
-                                , td [ class ("text-break" ++ cellClass) ] [ code [] [ text row.default ] ]
-                                ]
-                        )
-                )
-            ]
+        -- Default values can be long (eg. secrets of 64 hex characters).
+        , { header = "Default", width = "18%", breakText = True }
         ]
+        (rows
+            |> List.map
+                (\row ->
+                    [ code [] [ text row.name ]
+                    , text row.description
+                    , code [] [ text row.default ]
+                    ]
+                )
+        )

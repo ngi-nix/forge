@@ -1,7 +1,7 @@
 module Main.Helpers.Html exposing (..)
 
-import Html exposing (Attribute, Html, button, details, div, node, summary, text)
-import Html.Attributes exposing (attribute, class, style)
+import Html exposing (Attribute, Html, button, col, colgroup, details, div, node, summary, table, tbody, td, text, th, thead, tr)
+import Html.Attributes exposing (attribute, class, classList, scope, style)
 import Html.Events exposing (stopPropagationOn)
 import Json.Decode
 import Main.Config.App exposing (AppRuntime, showAppRuntime, showAppRuntimeDescription)
@@ -295,3 +295,43 @@ onClickStopPropagation update =
             , preventDefault = False
             }
         )
+
+
+{-| Table of `rows` of cells, one cell for each of `columns`. Cells of columns
+with `breakText` break long words (eg. names).
+-}
+viewTable : String -> List { header : String, width : String, breakText : Bool } -> List (List (Html msg)) -> Html msg
+viewTable tableClass columns rows =
+    let
+        lastIndex =
+            List.length rows - 1
+    in
+    div [ class "table-responsive" ]
+        [ table [ class ("table table-sm align-middle " ++ tableClass), style "table-layout" "fixed" ]
+            [ colgroup [] (columns |> List.map (\column -> col [ style "width" column.width ] []))
+            , thead [] [ tr [] (columns |> List.map (\column -> th [ scope "col" ] [ text column.header ])) ]
+            , tbody []
+                (rows
+                    |> List.indexedMap
+                        (\index cells ->
+                            tr []
+                                (List.map2
+                                    (\column cell ->
+                                        td
+                                            [ classList
+                                                [ ( "text-break", column.breakText )
+
+                                                -- Without the bottom border of the last row, which would be
+                                                -- a second line above the separator of the next section.
+                                                , ( "border-bottom-0", index == lastIndex )
+                                                ]
+                                            ]
+                                            [ cell ]
+                                    )
+                                    columns
+                                    cells
+                                )
+                        )
+                )
+            ]
+        ]
