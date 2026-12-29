@@ -300,7 +300,7 @@ viewPageAppRunSecrets pageApp =
                             )
                         ]
                     , div [ class "mt-3" ]
-                        [ viewGfmAlert NoteAlert
+                        [ viewGfmAlert WarningAlert
                             [ p [ class "mb-1" ]
                                 [ text "Default secrets are insecure and used only for evaluation." ]
                             ]
