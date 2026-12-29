@@ -142,9 +142,7 @@ viewPageAppDeployInstructions model pageApp deployTarget =
         [ { title = "Configuration"
           , open = True
           , steps =
-                [ deployStepConfiguration model pageApp deployTarget
-                , deployStepCheck pageApp
-                ]
+                [ deployStepConfiguration model pageApp deployTarget ]
           }
         , { title = "Deployment"
           , open = False
@@ -153,12 +151,6 @@ viewPageAppDeployInstructions model pageApp deployTarget =
                 , deployStepPreparation pageApp deployTarget
                 , deployStepNixOSAnywhere pageApp
                 ]
-                    ++ (if List.isEmpty (listAppSecrets pageApp.pageApp_app) then
-                            []
-
-                        else
-                            [ deployStepSecrets pageApp ]
-                       )
           }
         , { title = "Maintenance"
           , open = False
@@ -209,17 +201,21 @@ deployStepConfiguration model pageApp deployTarget =
     , docsSection = "Configuration"
     , content =
         viewPageAppDeployFlake model pageApp deployTarget
-            :: viewPageAppDeployOptions pageApp
+            :: viewPageAppDeployCheck pageApp
+            ++ viewPageAppDeployOptions pageApp
     }
 
 
 {-| The application secrets are generated on the target machine on its first start.
 -}
-deployStepSecrets : PageApp -> DeployStep
-deployStepSecrets pageApp =
-    deployStep "Read generated application secrets"
-        "Application secrets"
-        [ bashCodeBlock <|
+viewPageAppDeploySecrets : PageApp -> List (Html Update)
+viewPageAppDeploySecrets pageApp =
+    if List.isEmpty (listAppSecrets pageApp.pageApp_app) then
+        []
+
+    else
+        [ p [ class "mt-3 mb-1" ] [ text "Read generated application secrets:" ]
+        , bashCodeBlock <|
             "ssh root@<ip-address> grep -r . /var/lib/forge/secrets/"
                 ++ pageApp.pageApp_app.app_name
         ]
@@ -239,10 +235,10 @@ deployStepPreparation pageApp deployTarget =
             deployStep "Prepare a target machine"
                 "Bare metal preparation"
                 [ p [ class "mb-1" ]
-                    [ text "Boot from the "
+                    [ text "Boot the "
                     , a [ href nixosInstallerUrl, target "_blank" ]
                         [ text "NixOS minimal installer" ]
-                    , text ", log in and set root password and get machine IP address"
+                    , text ", set root password and get IP address"
                     ]
                 , bashCodeBlock <|
                     String.join "\n"
@@ -258,12 +254,12 @@ deployStepPreparation pageApp deployTarget =
                     [ text "Create a server in "
                     , a [ href hetznerCloudConsoleUrl, target "_blank" ]
                         [ text "Hetzner Cloud" ]
-                    , text ", and get machine IP address"
+                    , text " and get its IP address"
                     ]
-                , bashCodeBlock "export HCLOUD_TOKEN=<api-token>"
                 , bashCodeBlock <|
                     String.join "\n"
-                        [ "hcloud server create --name "
+                        [ "export HCLOUD_TOKEN=<api-token>"
+                        , "hcloud server create --name "
                             ++ pageApp.pageApp_app.app_name
                             ++ " --image "
                             ++ hetznerServerImage
@@ -274,15 +270,14 @@ deployStepPreparation pageApp deployTarget =
                 ]
 
 
-deployStepCheck : PageApp -> DeployStep
-deployStepCheck pageApp =
-    deployStep "Check the configuration"
-        "Test configuration"
-        [ bashCodeBlock <|
-            "nix eval .#nixosConfigurations."
-                ++ pageApp.pageApp_app.app_name
-                ++ ".config.system.build.toplevel"
-        ]
+viewPageAppDeployCheck : PageApp -> List (Html Update)
+viewPageAppDeployCheck pageApp =
+    [ p [ class "mt-3 mb-1" ] [ text "Check the configuration:" ]
+    , bashCodeBlock <|
+        "nix eval .#nixosConfigurations."
+            ++ pageApp.pageApp_app.app_name
+            ++ ".config.system.build.toplevel"
+    ]
 
 
 {-| User facing NixOS options of the application module, set in the NixOS
@@ -339,12 +334,14 @@ deployStepNixOSAnywhere : PageApp -> DeployStep
 deployStepNixOSAnywhere pageApp =
     deployStep "Deploy NixOS system"
         "NixOS deployment"
-        [ bashCodeBlock <|
+        ([ bashCodeBlock <|
             "nixos-anywhere --flake .#"
                 ++ pageApp.pageApp_app.app_name
                 ++ " --target-host root@<ip-address>"
-        , viewPageAppDeployDone pageApp
-        ]
+         , viewPageAppDeployDone pageApp
+         ]
+            ++ viewPageAppDeploySecrets pageApp
+        )
 
 
 viewPageAppDeployDone : PageApp -> Html Update
