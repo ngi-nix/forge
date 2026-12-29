@@ -1,0 +1,15 @@
+# Test scores
+
+```js exec
+const scores = [72, 45, 88, 91, 56, 67];
+
+// Default to 60 (pass --limit=<value> to override it)
+const cutoff = globalThis.limit ?? 60;
+const above = scores.filter((score) => score > cutoff);
+const average = above.reduce((sum, score) => sum + score, 0) / above.length;
+```
+
+`above.length`{js exec} of
+`scores.length`{js exec} scores are above
+`cutoff`{js exec}, averaging
+`average`{js exec}.
