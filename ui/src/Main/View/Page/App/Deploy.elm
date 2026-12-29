@@ -1,7 +1,7 @@
 module Main.View.Page.App.Deploy exposing (..)
 
 import Dict
-import Html exposing (Html, a, button, code, details, div, h4, h5, hr, li, p, span, summary, text, ul)
+import Html exposing (Html, a, button, code, details, div, h5, hr, li, p, span, summary, text, ul)
 import Html.Attributes exposing (attribute, class, classList, href, id, style, tabindex, target, title)
 import Html.Events exposing (stopPropagationOn)
 import Json.Decode as Decode
@@ -117,75 +117,128 @@ viewPageAppDeployTarget _ pageApp deployTarget =
         ]
 
 
+{-| A step of deployment instructions: its title, the heading of deployment
+manual which documents it, and its content (eg. commands).
+-}
+type alias DeployStep =
+    { title : List (Html Update)
+    , docsSection : String
+    , content : List (Html Update)
+    }
+
+
+{-| A collapsible section of deployment steps, open at first if `open`.
+-}
+type alias DeploySection =
+    { title : String
+    , open : Bool
+    , steps : List DeployStep
+    }
+
+
 viewPageAppDeployInstructions : Model -> PageApp -> DeployTarget -> Html Update
 viewPageAppDeployInstructions model pageApp deployTarget =
-    div []
-        [ viewPageAppDeploySection "Configuration"
-            [ viewPageAppDeployConfiguration model pageApp deployTarget
-            , viewPageAppDeployCheck pageApp
-            ]
-        , viewPageAppDeploySection "Deployment"
-            ([ viewPageAppDeployEnvironment
-             , viewPageAppDeployPreparation pageApp deployTarget
-             , viewPageAppDeployNixOSAnywhere pageApp
-             ]
-                ++ (if List.isEmpty (listAppSecrets pageApp.pageApp_app) then
-                        []
+    viewPageAppDeploySections
+        [ { title = "Configuration"
+          , open = True
+          , steps =
+                [ deployStepConfiguration model pageApp deployTarget
+                , deployStepCheck pageApp
+                ]
+          }
+        , { title = "Deployment"
+          , open = False
+          , steps =
+                [ deployStepEnvironment
+                , deployStepPreparation pageApp deployTarget
+                , deployStepNixOSAnywhere pageApp
+                ]
+                    ++ (if List.isEmpty (listAppSecrets pageApp.pageApp_app) then
+                            []
 
-                    else
-                        [ viewPageAppDeploySecrets pageApp ]
-                   )
-            )
-        , viewPageAppDeploySection "Update"
-            [ viewPageAppDeployUpdate pageApp
-            ]
+                        else
+                            [ deployStepSecrets pageApp ]
+                       )
+          }
+        , { title = "Maintenance"
+          , open = False
+          , steps = [ deployStepUpdate pageApp ]
+          }
         ]
 
 
-viewPageAppDeploySection : String -> List (Html Update) -> Html Update
-viewPageAppDeploySection sectionTitle steps =
-    div [ class "mb-4" ]
-        (h4 [ class "fw-bold border-bottom pb-2 mb-3" ] [ text sectionTitle ]
-            :: List.intersperse (hr [] []) steps
+{-| Sections with their steps numbered from 1, across sections.
+-}
+viewPageAppDeploySections : List DeploySection -> Html Update
+viewPageAppDeploySections sections =
+    sections
+        |> List.foldl
+            (\section ( firstNumber, views ) ->
+                ( firstNumber + List.length section.steps
+                , views ++ [ viewPageAppDeploySection firstNumber section ]
+                )
+            )
+            ( 1, [] )
+        |> Tuple.second
+        |> div [ class "accordion deploy-sections" ]
+
+
+viewPageAppDeploySection : Int -> DeploySection -> Html Update
+viewPageAppDeploySection firstNumber section =
+    details
+        (class "accordion-item"
+            :: (if section.open then
+                    [ attribute "open" "" ]
+
+                else
+                    []
+               )
         )
+        [ summary [ class "accordion-button accordion-header fw-bold" ] [ text section.title ]
+        , div [ class "accordion-body" ]
+            (section.steps
+                |> List.indexedMap (\index step -> viewPageAppDeployStep (firstNumber + index) step)
+                |> List.intersperse (hr [] [])
+            )
+        ]
 
 
-viewPageAppDeployConfiguration : Model -> PageApp -> DeployTarget -> Html Update
-viewPageAppDeployConfiguration model pageApp deployTarget =
-    div []
-        (viewPageAppDeployStepHtml [ text "Create a NixOS system configuration in ", code [] [ text "flake.nix" ], text " file" ] "Configuration"
-            :: viewPageAppDeployFlake model pageApp deployTarget
+deployStepConfiguration : Model -> PageApp -> DeployTarget -> DeployStep
+deployStepConfiguration model pageApp deployTarget =
+    { title = [ text "Create a NixOS system configuration in ", code [] [ text "flake.nix" ], text " file" ]
+    , docsSection = "Configuration"
+    , content =
+        viewPageAppDeployFlake model pageApp deployTarget
             :: viewPageAppDeployOptions pageApp
-        )
+    }
 
 
 {-| The application secrets are generated on the target machine on its first start.
 -}
-viewPageAppDeploySecrets : PageApp -> Html Update
-viewPageAppDeploySecrets pageApp =
-    div []
-        [ viewPageAppDeployStep "Read generated application secrets" "Application secrets"
-        , bashCodeBlock <|
+deployStepSecrets : PageApp -> DeployStep
+deployStepSecrets pageApp =
+    deployStep "Read generated application secrets"
+        "Application secrets"
+        [ bashCodeBlock <|
             "ssh root@<ip-address> grep -r . /var/lib/forge/secrets/"
                 ++ pageApp.pageApp_app.app_name
         ]
 
 
-viewPageAppDeployEnvironment : Html Update
-viewPageAppDeployEnvironment =
-    div []
-        [ viewPageAppDeployStep "Launch deployment environment (run all following commands inside it)" "Deployment environment"
-        , bashCodeBlock "nix develop"
-        ]
+deployStepEnvironment : DeployStep
+deployStepEnvironment =
+    deployStep "Launch deployment environment for the following commands"
+        "Deployment environment"
+        [ bashCodeBlock "nix develop" ]
 
 
-viewPageAppDeployPreparation : PageApp -> DeployTarget -> Html Update
-viewPageAppDeployPreparation pageApp deployTarget =
+deployStepPreparation : PageApp -> DeployTarget -> DeployStep
+deployStepPreparation pageApp deployTarget =
     case deployTarget of
         DeployTarget_BareMetal ->
-            div []
-                [ viewPageAppDeployStep "Prepare a target machine" "Bare metal preparation"
-                , p [ class "mb-1" ]
+            deployStep "Prepare a target machine"
+                "Bare metal preparation"
+                [ p [ class "mb-1" ]
                     [ text "Boot from the "
                     , a [ href nixosInstallerUrl, target "_blank" ]
                         [ text "NixOS minimal installer" ]
@@ -199,9 +252,9 @@ viewPageAppDeployPreparation pageApp deployTarget =
                 ]
 
         DeployTarget_Hetzner ->
-            div []
-                [ viewPageAppDeployStep "Prepare a target machine" "Hetzner Cloud preparation"
-                , p [ class "mb-1" ]
+            deployStep "Prepare a target machine"
+                "Hetzner Cloud preparation"
+                [ p [ class "mb-1" ]
                     [ text "Create a server in "
                     , a [ href hetznerCloudConsoleUrl, target "_blank" ]
                         [ text "Hetzner Cloud" ]
@@ -221,11 +274,11 @@ viewPageAppDeployPreparation pageApp deployTarget =
                 ]
 
 
-viewPageAppDeployCheck : PageApp -> Html Update
-viewPageAppDeployCheck pageApp =
-    div []
-        [ viewPageAppDeployStep "Check the configuration" "Test configuration"
-        , bashCodeBlock <|
+deployStepCheck : PageApp -> DeployStep
+deployStepCheck pageApp =
+    deployStep "Check the configuration"
+        "Test configuration"
+        [ bashCodeBlock <|
             "nix eval .#nixosConfigurations."
                 ++ pageApp.pageApp_app.app_name
                 ++ ".config.system.build.toplevel"
@@ -282,11 +335,11 @@ viewPageAppDeployOptions pageApp =
             ]
 
 
-viewPageAppDeployNixOSAnywhere : PageApp -> Html Update
-viewPageAppDeployNixOSAnywhere pageApp =
-    div []
-        [ viewPageAppDeployStep "Deploy NixOS system" "NixOS deployment"
-        , bashCodeBlock <|
+deployStepNixOSAnywhere : PageApp -> DeployStep
+deployStepNixOSAnywhere pageApp =
+    deployStep "Deploy NixOS system"
+        "NixOS deployment"
+        [ bashCodeBlock <|
             "nixos-anywhere --flake .#"
                 ++ pageApp.pageApp_app.app_name
                 ++ " --target-host root@<ip-address>"
@@ -311,11 +364,11 @@ viewPageAppDeployDone pageApp =
         ]
 
 
-viewPageAppDeployUpdate : PageApp -> Html Update
-viewPageAppDeployUpdate pageApp =
-    div []
-        [ viewPageAppDeployStep "Update deployed system after configuration changes" "Update"
-        , bashCodeBlock <|
+deployStepUpdate : PageApp -> DeployStep
+deployStepUpdate pageApp =
+    deployStep "Update deployed system after configuration changes"
+        "Update"
+        [ bashCodeBlock <|
             "nixos-rebuild switch --flake .#"
                 ++ pageApp.pageApp_app.app_name
                 ++ " --target-host root@<ip-address>"
@@ -492,30 +545,40 @@ viewPageAppDeployFlake model pageApp deployTarget =
         ]
 
 
-{-| The docs link points to the `docsSection` heading of the deployment manual.
+{-| Step with a plain text title.
 -}
-viewPageAppDeployStep : String -> String -> Html Update
-viewPageAppDeployStep stepText =
-    viewPageAppDeployStepHtml [ text stepText ]
+deployStep : String -> String -> List (Html Update) -> DeployStep
+deployStep stepTitle docsSection content =
+    { title = [ text stepTitle ]
+    , docsSection = docsSection
+    , content = content
+    }
 
 
-{-| Like `viewPageAppDeployStep`, with HTML in the step text.
+{-| Step `number` with its title and a link to `docsSection` heading of
+the deployment manual, followed by its content.
 -}
-viewPageAppDeployStepHtml : List (Html Update) -> String -> Html Update
-viewPageAppDeployStepHtml stepHtml docsSection =
+viewPageAppDeployStep : Int -> DeployStep -> Html Update
+viewPageAppDeployStep number step =
     let
         docsAnchor =
-            docsSection |> String.toLower |> String.replace " " "-"
+            step.docsSection |> String.toLower |> String.replace " " "-"
     in
-    div [ class "d-flex justify-content-between align-items-center mb-3" ]
-        [ p [ style "margin-bottom" "0em" ] stepHtml
-        , a
-            [ href ("docs/manuals/user/deployment.html#" ++ docsAnchor)
-            , class "d-flex align-items-center gap-1 text-decoration-none"
-            , target "_blank"
-            , title ("Deployment documentation: " ++ docsSection)
+    div []
+        (div [ class "d-flex justify-content-between align-items-center mb-3" ]
+            [ p [ style "margin-bottom" "0em" ]
+                (span [ class "fw-bold me-1" ] [ text (String.fromInt number ++ ".") ]
+                    :: step.title
+                )
+            , a
+                [ href ("docs/manuals/user/deployment.html#" ++ docsAnchor)
+                , class "d-flex align-items-center gap-1 text-decoration-none"
+                , target "_blank"
+                , title ("Deployment documentation: " ++ step.docsSection)
+                ]
+                [ iconBookHalf
+                , text "Docs"
+                ]
             ]
-            [ iconBookHalf
-            , text "Docs"
-            ]
-        ]
+            :: step.content
+        )
