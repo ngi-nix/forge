@@ -26,7 +26,7 @@
         pkgs.capnproto
       ];
       packages.run = [
-        pkgs.nettle
+        pkgs.nettle_3
         pkgs.openssl
         pkgs.sqlite
       ];

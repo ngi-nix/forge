@@ -13,28 +13,21 @@ in
   pkgs.vips = {
     build.builders.identity = {
       enable = true;
-      # TODO remove once https://github.com/NixOS/nixpkgs/pull/595694 is available
-      derivation = pkgs.callPackage ../../_nixpkgs/vips/package.nix { };
+      derivation = pkgs.pkgsOriginal.vips;
     };
   };
 
   pkgs.vipsdisp = {
     build.builders.identity = {
       enable = true;
-      # TODO remove once https://github.com/NixOS/nixpkgs/pull/595694 is available
-      derivation = pkgs.callPackage ../../_nixpkgs/vipsdisp/package.nix {
-        inherit (pkgs) vips;
-      };
+      derivation = pkgs.pkgsOriginal.vipsdisp;
     };
   };
 
   pkgs.nip4 = {
     build.builders.identity = {
       enable = true;
-      # TODO remove once https://github.com/NixOS/nixpkgs/pull/597477 is available
-      derivation = pkgs.callPackage ../../_nixpkgs/nip4/package.nix {
-        inherit (pkgs) vips;
-      };
+      derivation = pkgs.pkgsOriginal.nip4;
     };
   };
 

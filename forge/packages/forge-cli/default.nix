@@ -23,6 +23,8 @@ python3.pkgs.buildPythonApplication {
   pname = "forge-cli";
   version = forge.shortRev or forge.dirtyShortRev or "unknown";
   pyproject = true;
+  # derivation version uses git shortRev rather than pyproject.toml's static version.
+  dontCheckPythonMetadata = true;
 
   src = ./.;
 

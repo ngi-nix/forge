@@ -59,6 +59,16 @@ in
       services.nginx = {
         enable = true;
         recommendedProxySettings = true;
+        # Internal endpoints use component hostnames resolved locally (/etc/hosts in
+        # NixOS or Podman DNS in containers), where nginx `resolver` is runtime-specific.
+        # TODO simplify to [ "stale_dns_cache" ] once https://github.com/NixOS/nixpkgs/pull/608178 is available
+        checkConfig.skips = [
+          "default_server_flag"
+          "try_files_is_evil_too"
+          "proxy_buffering_off"
+          "ssl_ecdh_curve"
+          "stale_dns_cache"
+        ];
         # Port of the request (e.g. ":10443" from a forwarded port), or empty.
         # Only digits, unlike `$http_host`, which can't be validated.
         appendHttpConfig = ''

@@ -11,10 +11,11 @@
       mkDerivation = pkgs.buildNpmPackage;
       attrs = builder: finalAttrs: previousAttrs: {
         nativeBuildInputs = previousAttrs.nativeBuildInputs or [ ] ++ [
-          pkgs.nodejs
+          builder.nodejs
         ];
         inherit (builder)
           dontNpmBuild
+          nodejs
           npmDepsHash
           npmFlags
           npmInstallFlags

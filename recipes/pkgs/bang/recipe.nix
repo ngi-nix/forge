@@ -69,6 +69,9 @@ in
       importsCheck = [ "bang" ];
     };
 
+    # Upstream setup.cfg names the project binaryanalysis-ng rather than bang.
+    build.extraAttrs.dontCheckPythonMetadata = true;
+
     build.phases = {
       patch.script.post = ''
         # setup.cfg lists python-tlsh but nixpkgs provides it as tlsh
