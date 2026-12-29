@@ -41,7 +41,7 @@ test.describe("Deploy Modal and Hash State", () => {
     await expect(modal).toBeVisible();
     await modal.locator("#deploy-hetzner").click();
     expect(page.url()).toContain("#deploy-hetzner");
-    await expect(modal).toContainText("Create a server in Hetzner Cloud, and get machine IP address");
+    await expect(modal).toContainText("Create a server in Hetzner Cloud and get its IP address");
   });
 
   test("modal closes via Escape, close button, and backdrop click", async ({ page }) => {
