@@ -1,0 +1,15 @@
+app:
+  disable_signup: false
+server:
+  address: "0.0.0.0:@port@"
+  base_url: "http://localhost:@port@"
+  secure_cookie: false
+db:
+  type: "sqlite"
+  connection: "./db.sqlite3"
+storage:
+  fs:
+    root_dir: "./data"
+activitypub:
+  pubkey: "./public.pem"
+  privkey: "./private.pem"
