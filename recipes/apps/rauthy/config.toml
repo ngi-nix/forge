@@ -1,0 +1,33 @@
+[cluster]
+node_id = 1
+nodes = ["1 localhost:8100 localhost:8200"]
+data_dir = "data"
+secret_raft = "$SECRETS"
+secret_api = "$SECRETS"
+
+[database]
+hiqlite = true
+
+[email]
+rauthy_admin_email = "@adminEmail@"
+
+[bootstrap]
+admin_email = "@adminEmail@"
+
+[encryption]
+keys = ["$SECRETS"]
+key_active = "key1"
+
+[server]
+listen_address = "0.0.0.0"
+port_http = @port@
+scheme = "http"
+pub_url = "@reverseProxy.publicDomain@"
+http_workers = 1
+proxy_mode = true
+trusted_proxies = ["127.0.0.0/8", "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16", "::1/128", "fc00::/7"]
+metrics_enable = false
+
+[webauthn]
+rp_id = "@reverseProxy.publicDomain@"
+rp_origin = "https://@reverseProxy.publicDomain@:443"
