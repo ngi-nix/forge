@@ -1,0 +1,4 @@
+:@port@ {
+	root * {$WOBBLEWEB_ROOT}
+	file_server
+}
