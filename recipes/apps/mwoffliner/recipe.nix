@@ -6,12 +6,13 @@
 {
   apps.mwoffliner = {
     displayName = "MWOffliner";
-    description = "Crawls any recent MediaWiki wiki and packages it into an offline ZIM snapshot for local browsing.";
-    usage = ''
+    description = "MediaWiki scraper: all your wiki articles in one highly compressed ZIM file.";
+    longDescription = ''
       MWoffliner scrapes an online MediaWiki instance (like Wikipedia or
       Wiktionary) and packages the pages into an offline ZIM file, viewable with
       a reader like [Kiwix](https://kiwix.org).
-
+    '';
+    usage = ''
       MWoffliner requires a running Redis instance to store scrape state.
 
       Scrape a wiki into a ZIM file
