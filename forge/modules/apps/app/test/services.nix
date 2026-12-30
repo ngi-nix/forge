@@ -18,12 +18,25 @@ in
       ;
 
     script = lib.mkOption {
-      type = lib.types.str;
+      type = with lib.types; either lines (functionTo lines);
       default = "";
       description = ''
         Script to test application services inside a NixOS machine or container.
         Environment variable `FORGE_RUNTIME` is set to runtime of services,
         `nixos` or `container`.
+
+        A string is a shell script, which runs inside the machine.
+
+        A function is a Python script with access to the test driver, for instance:
+
+        ```nix
+        script =
+          { nodes, ... }:
+          '''
+            journal = machine.succeed("journalctl --unit my-service.service")
+            assert "Started" in journal
+          ''';
+        ```
 
         Launch tests with:
 
