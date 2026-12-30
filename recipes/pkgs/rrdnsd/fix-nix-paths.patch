@@ -1,0 +1,51 @@
+diff --git a/src/lib.rs b/src/lib.rs
+index 1111111..2222222 100644
+--- a/src/lib.rs
++++ b/src/lib.rs
+@@ -467,8 +467,8 @@
+     let status = endpoint_that_changed.computed_status;
+ 
+     let cmd = match update_method {
+-        ResolverUpdateMethod::Nsupdate => "/usr/bin/nsupdate",
+-        ResolverUpdateMethod::Knsupdate => "/usr/bin/knsupdate",
++        ResolverUpdateMethod::Nsupdate => "nsupdate",
++        ResolverUpdateMethod::Knsupdate => "knsupdate",
+         _ => bail!("Incorrect function call"),
+     };
+ 
+@@ -991,10 +991,9 @@
+ 
+ pub async fn run() -> Result<()> {
+     // Setup logging and metrics
+-    JournalLog::new()
+-        .context("Failed to create JournalLog")?
+-        .install()
+-        .context("Failed to setup journald logging")?;
++    if let Ok(jl) = JournalLog::new() {
++        jl.install().context("Failed to setup journald logging")?;
++    }
+ 
+     log::set_max_level(LevelFilter::Info);
+     info!("[main] starting");
+diff --git a/src/tests.rs b/src/tests.rs
+index 1111111..2222222 100644
+--- a/src/tests.rs
++++ b/src/tests.rs
+@@ -294,7 +294,7 @@
+     let log = logger.pop().unwrap();
+     assert_eq!(
+         log.args(),
+-        "--cmd--/usr/bin/nsupdate--conf--
++        "--cmd--nsupdate--conf--
+ server 127.0.0.1 1234
+ zone example.com
+ ttl 300
+@@ -338,7 +338,7 @@
+ async fn functest_run_update_command_fail() {
+     let mut log = logtest::Logger::start();
+     let ipa: IpAddr = "1.2.3.4".parse().unwrap();
+-    run_update_command("/usr/bin/false", ipa, "fqdn", "zone", Status::Up).await;
++    run_update_command("false", ipa, "fqdn", "zone", Status::Up).await;
+     assert_log!(
+         log,
+         r#"[script] running with ["1.2.3.4", "fqdn", "zone", "Up"]"#
