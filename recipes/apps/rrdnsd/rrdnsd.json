@@ -1,0 +1,19 @@
+{
+  "conf_version": 1,
+  "local_node": "0.0.0.0:@port@",
+  "nodes": [
+    "0.0.0.0:@port@"
+  ],
+  "nodes_protocol": "http",
+  "services": [],
+  "update_method": "nsupdate",
+  "update_credentials": "",
+  "update_resolvers": [
+    "127.0.0.1:53"
+  ],
+  "enable_fail_open": true,
+  "api": {
+    "enabled": true
+  },
+  "loglevel": "info"
+}
