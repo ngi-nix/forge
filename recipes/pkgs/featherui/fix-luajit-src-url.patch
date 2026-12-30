@@ -1,0 +1,27 @@
+Point `luajit-src` patch URL to upstream `mlua-rs/luajit-src-rs`.
+
+Commit `cedd331712fa5d85b99acfcf9d77de2464c6e51f` was merged upstream and the
+`Fundament-Institute/luajit-src-rs` fork is no longer available on GitHub.
+
+diff --git a/Cargo.lock b/Cargo.lock
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -1966,7 +1966,7 @@ dependencies = [
+ [[package]]
+ name = "luajit-src"
+ version = "210.6.1+f9140a6"
+-source = "git+https://github.com/Fundament-Institute/luajit-src-rs#cedd331712fa5d85b99acfcf9d77de2464c6e51f"
++source = "git+https://github.com/mlua-rs/luajit-src-rs#cedd331712fa5d85b99acfcf9d77de2464c6e51f"
+ dependencies = [
+  "cc",
+  "which",
+diff --git a/Cargo.toml b/Cargo.toml
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -34,5 +34,5 @@ cosmic-text = { version = "0.14.2" }
+ [workspace.lints]
+ 
+ [patch.crates-io]
+-luajit-src = { git = "https://github.com/Fundament-Institute/luajit-src-rs" }
++luajit-src = { git = "https://github.com/mlua-rs/luajit-src-rs" }
+ cosmic-text = { git = "https://github.com/pop-os/cosmic-text", rev = "355b7febb17ecb0522346fcc5aff6ea78e33e78a" }
