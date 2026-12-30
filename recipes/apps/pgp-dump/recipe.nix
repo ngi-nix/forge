@@ -22,9 +22,10 @@ in
     displayName = "pgp-dump";
     description = "Inspect OpenPGP data, packet by packet and byte by byte.";
     longDescription = ''
-      pgp-dump is a CLI tool built on [rPGP](https://github.com/rpgp/rpgp) that inspects OpenPGP keys,
-      signatures, and encrypted messages packet by packet and byte by byte,
-      with support for OpenPGP v6 and post-quantum cryptography.
+      pgp-dump is a CLI tool and browser-based WebAssembly inspector built on
+      rPGP that examines OpenPGP keys, signatures, and encrypted messages packet
+      by packet and byte by byte, with support for OpenPGP v6 and post-quantum
+      cryptography.
     '';
     categories = with forge-lib.categories; [
       BinaryAnalysis
@@ -32,6 +33,8 @@ in
     ];
     icon = ./icon.svg;
     usage = ''
+      #### Command-line tool
+
       First, ${usageSnippets.run-shell}.
 
       Save the sample public key as `${app.data."key.asc".name}`:
@@ -57,6 +60,13 @@ in
       ```bash
       pgp-dump --interactive ${app.data."key.asc".name}
       ```
+
+      #### Web interface (`pgp-dump-web`)
+
+      To run the offline WebAssembly inspector in your browser, ${usageSnippets.run-container} or ${usageSnippets.run-nixos}.
+
+      Then open
+      [http://localhost:${toString app.services.components.pgp-dump-web.endpoints.web.forwardedPort}](http://localhost:${toString app.services.components.pgp-dump-web.endpoints.web.forwardedPort}).
 
       ${usageSnippets.see-docs}
     '';
@@ -99,10 +109,54 @@ in
       runtimes.shell.enable = true;
     };
 
-    test.programs.script = ''
-      pgp-dump --version | grep -q "${pkgs.pgp-dump.version}"
-      pgp-dump ${app.data."key.asc".path} | grep -q "alice@autocrypt.example"
-      pgp-dump --json ${app.data."key.asc".path} | grep -q '"formatVersion": 1'
-    '';
+    parameters = {
+      port = {
+        value = 8080;
+        description = "Port of the pgp-dump web interface.";
+      };
+    };
+
+    services = {
+      components.pgp-dump-web = {
+        process.environment = {
+          PGP_DUMP_WEB_ROOT = "${pkgs.pgp-dump-web}/share/pgp-dump-web";
+        };
+        process.configData."Caddyfile" = {
+          source = ./Caddyfile;
+          path = "Caddyfile";
+          parameters = [ "port" ];
+        };
+        process.command = pkgs.caddy;
+        process.argv = [
+          "run"
+          "--adapter"
+          "caddyfile"
+          "--config"
+          "$XDG_CONFIG_HOME/Caddyfile"
+        ];
+        endpoints = {
+          web = {
+            port = app.parameters.port;
+          };
+        };
+      };
+
+      runtimes.container.enable = true;
+      runtimes.nixos.enable = true;
+    };
+
+    test = {
+      programs.script = ''
+        pgp-dump --version | grep -q "${pkgs.pgp-dump.version}"
+        pgp-dump ${app.data."key.asc".path} | grep -q "alice@autocrypt.example"
+        pgp-dump --json ${app.data."key.asc".path} | grep -q '"formatVersion": 1'
+      '';
+
+      services.script = ''
+        curl="curl --retry 10 --retry-max-time 60 --retry-all-errors"
+        $curl -fsS localhost:${toString app.parameters.port} | grep -q "<title>pgp-dump</title>"
+        $curl -fsS localhost:${toString app.parameters.port}/examples/v4-public-key.asc | grep -q "BEGIN PGP PUBLIC KEY BLOCK"
+      '';
+    };
   };
 }
