@@ -1,0 +1,4 @@
+:@port@ {
+	root * {$PGP_DUMP_WEB_ROOT}
+	file_server
+}
