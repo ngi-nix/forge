@@ -1,0 +1,27 @@
+patterns:
+  ip:
+    type: ip
+    ignore:
+      - 127.0.0.1
+streams:
+  app:
+    cmd:
+      - tail
+      - -f
+      - /dev/null
+    filters:
+      auth_alert:
+        regex:
+          - "Failed login for .* from <ip>"
+        retry: 3
+        retryperiod: 6h
+        actions:
+          notify:
+            cmd:
+              - echo
+              - "ALERT: repeated auth failures from <ip>"
+          resolved:
+            after: 10m
+            cmd:
+              - echo
+              - "RESOLVED: <ip>"
